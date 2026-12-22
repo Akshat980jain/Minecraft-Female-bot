@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:poppy"
+    },
+    "title": {
+      "translate": "advancements.golemfamily.first_baby.title"
+    },
+    "description": {
+      "translate": "advancements.golemfamily.first_baby.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "bred_golem": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

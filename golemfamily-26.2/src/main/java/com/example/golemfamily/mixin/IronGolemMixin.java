@@ -1,0 +1,493 @@
+package com.example.golemfamily.mixin;
+
+import com.example.golemfamily.GolemFamilyMod;
+import com.example.golemfamily.data.GolemFamilyData;
+import com.example.golemfamily.data.GolemGender;
+import com.example.golemfamily.data.GolemLifeStage;
+import com.example.golemfamily.data.IronGolemFamilyAccess;
+import com.example.golemfamily.data.MutationTrait;
+import com.example.golemfamily.economy.VillageResourceLedger;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+
+@Mixin(IronGolem.class)
+public abstract class IronGolemMixin implements IronGolemFamilyAccess {
+    @Unique
+    private static final Identifier IRON_INGOT_ID = Identifier.parse("minecraft:iron_ingot");
+    @Unique
+    private static final int POPPY_OFFERING_TICKS = 600; // 30 seconds to pair
+
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_GENDER =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_STAGE =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_PREGNANCY =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+
+    @Unique private boolean gfGenderInitialized = false;
+    @Unique private String gfFamilyId = "Oakridge";
+    @Unique private MutationTrait gfMutation = MutationTrait.NONE;
+    @Unique private UUID gfParentA;
+    @Unique private UUID gfParentB;
+    @Unique private UUID gfMate;
+    @Unique private UUID gfPendingFather;
+    @Unique private UUID gfLastOffererUuid;
+    @Unique private boolean gfPoppyOffering;
+    @Unique private int gfPoppyTimer;
+    @Unique private int gfAgeTicks;
+
+    @Inject(method = "defineSynchedData", at = @At("TAIL"))
+    private void gf$defineData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(GF_GENDER, 0);
+        builder.define(GF_STAGE, GolemLifeStage.ADULT.ordinal());
+        builder.define(GF_PREGNANCY, 0);
+    }
+
+    @Unique
+    private void gf$saveState(ValueOutput output) {
+        output.putInt("GolemGender", golemfamily$getGender().getCode());
+        output.putBoolean("GolemGenderInit", gfGenderInitialized);
+        output.putInt("GolemStage", golemfamily$getLifeStage().ordinal());
+        output.putInt("GolemPregnancy", golemfamily$getPregnancyTicks());
+        output.putInt("GolemAge", gfAgeTicks);
+        output.putString("GolemFamilyId", gfFamilyId == null ? "Oakridge" : gfFamilyId);
+        output.putString("GolemMutation", gfMutation == null ? MutationTrait.NONE.name() : gfMutation.name());
+        output.putString("GolemParentA", gfParentA == null ? "" : gfParentA.toString());
+        output.putString("GolemParentB", gfParentB == null ? "" : gfParentB.toString());
+        output.putString("GolemMate", gfMate == null ? "" : gfMate.toString());
+        output.putString("GolemPendingFather", gfPendingFather == null ? "" : gfPendingFather.toString());
+        output.putBoolean("GolemPoppy", gfPoppyOffering);
+        output.putInt("GolemPoppyTimer", gfPoppyTimer);
+    }
+
+    @Unique
+    private void gf$loadState(ValueInput input) {
+        IronGolem self = (IronGolem) (Object) this;
+        boolean hasInit = input.getBooleanOr("GolemGenderInit", false);
+        if (hasInit) {
+            int g = input.getIntOr("GolemGender", 0);
+            golemfamily$setGender(GolemGender.fromCode(g));
+        } else {
+            gf$ensureInitialized(self);
+        }
+        int stageIdx = input.getIntOr("GolemStage", GolemLifeStage.ADULT.ordinal());
+        GolemLifeStage[] stages = GolemLifeStage.values();
+        golemfamily$setLifeStage(stages[Math.max(0, Math.min(stages.length - 1, stageIdx))]);
+        golemfamily$setPregnancyTicks(input.getIntOr("GolemPregnancy", 0));
+        gfAgeTicks = input.getIntOr("GolemAge", 0);
+        String fam = input.getStringOr("GolemFamilyId", "Oakridge");
+        gfFamilyId = (fam == null || fam.isEmpty()) ? "Oakridge" : fam;
+        String mut = input.getStringOr("GolemMutation", "NONE");
+        try {
+            gfMutation = MutationTrait.valueOf(mut);
+        } catch (IllegalArgumentException ignored) {
+            gfMutation = MutationTrait.NONE;
+        }
+        gfParentA = gf$parseUuid(input.getStringOr("GolemParentA", ""));
+        gfParentB = gf$parseUuid(input.getStringOr("GolemParentB", ""));
+        gfMate = gf$parseUuid(input.getStringOr("GolemMate", ""));
+        gfPendingFather = gf$parseUuid(input.getStringOr("GolemPendingFather", ""));
+        gfPoppyOffering = input.getBooleanOr("GolemPoppy", false);
+        gfPoppyTimer = input.getIntOr("GolemPoppyTimer", 0);
+    }
+
+    @Unique
+    private static UUID gf$parseUuid(String raw) {
+        if (raw == null || raw.isEmpty()) return null;
+        try {
+            return UUID.fromString(raw);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void gf$addSaveData(ValueOutput output, CallbackInfo ci) {
+        gf$saveState(output);
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
+    private void gf$readSaveData(ValueInput input, CallbackInfo ci) {
+        gf$loadState(input);
+    }
+
+    @Unique
+    private void gf$ensureInitialized(IronGolem self) {
+        if (gfGenderInitialized) return;
+        GolemGender assigned = GolemFamilyData.assignDeterministic(self.getUUID());
+        golemfamily$setGender(assigned);
+    }
+
+    @Unique
+    private static void gf$notify(Player player, String message) {
+        if (player != null) {
+            player.displayClientMessage(Component.literal(message), true);
+        }
+    }
+
+    @Inject(method = "mobInteract", at = @At("HEAD"), cancellable = true)
+    private void gf$onInteract(Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> cir) {
+        IronGolem self = (IronGolem) (Object) this;
+        ItemStack stack = player.getItemInHand(hand);
+
+        if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+            VillageResourceLedger.ensureLoaded(
+                    serverLevel.getServer().getWorldPath(LevelResource.ROOT).resolve(GolemFamilyMod.MOD_ID + "_ledger.txt")
+            );
+            gf$ensureInitialized(self);
+        }
+
+        // Sneak + right-click with Iron Ingot deposits into Shared Village Resource Ledger
+        if (true && player.isShiftKeyDown() && stack.is(Items.IRON_INGOT)) {
+            if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                String key = VillageResourceLedger.villageKey(self.blockPosition());
+                int amount = stack.getCount();
+                VillageResourceLedger.deposit(key, IRON_INGOT_ID, amount);
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(amount);
+                }
+                int total = VillageResourceLedger.getCount(key, IRON_INGOT_ID);
+                serverLevel.sendParticles(ParticleTypes.WAX_ON, self.getX(), self.getY() + 1.5, self.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
+                self.playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.7f, 1.2f);
+                gf$notify(player, "Deposited +" + amount + " iron ingots to village ledger [" + key + "] (total: " + total + ")");
+            }
+            cir.setReturnValue(InteractionResult.SUCCESS);
+            return;
+        }
+
+        // Poppy-based breeding offering
+        if (true && stack.is(Items.POPPY)) {
+            if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                if (golemfamily$getLifeStage() != GolemLifeStage.ADULT) {
+                    gf$notify(player, "Only adult iron golems can breed.");
+                    cir.setReturnValue(InteractionResult.SUCCESS);
+                    return;
+                }
+                if (golemfamily$getPregnancyTicks() > 0) {
+                    int secsLeft = Math.max(1, golemfamily$getPregnancyTicks() / 20);
+                    gf$notify(player, "This female golem is already pregnant (" + secsLeft + "s left).");
+                    cir.setReturnValue(InteractionResult.SUCCESS);
+                    return;
+                }
+                golemfamily$setPoppyOffering(true);
+                gfPoppyTimer = POPPY_OFFERING_TICKS;
+                gfLastOffererUuid = player.getUUID();
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                serverLevel.sendParticles(ParticleTypes.HEART, self.getX(), self.getY() + 2.2, self.getZ(), 6, 0.35, 0.3, 0.35, 0.05);
+                self.playSound(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5f, 1.3f);
+                String failReason = gf$tryPairNearby(serverLevel, self, player);
+                if (failReason != null) {
+                    gf$notify(player, failReason);
+                }
+            }
+            cir.setReturnValue(InteractionResult.SUCCESS);
+            return;
+        }
+
+        // Extended #2: Iron ingot accelerates baby growth
+        if (true && stack.is(Items.IRON_INGOT) && golemfamily$getLifeStage() == GolemLifeStage.BABY) {
+            if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                gfAgeTicks += 2400;
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, self.getX(), self.getY() + 1.2, self.getZ(), 6, 0.25, 0.25, 0.25, 0.05);
+                if (gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
+                    golemfamily$setLifeStage(GolemLifeStage.ADULT);
+                    gf$notify(player, "Baby golem grew into an adult " + golemfamily$getGender().name() + " golem!");
+                } else {
+                    int pct = Math.min(99, (gfAgeTicks * 100) / Math.max(1, GolemFamilyMod.GROWTH_DURATION_TICKS));
+                    gf$notify(player, "Baby golem growth boosted (" + pct + "%).");
+                }
+            }
+            cir.setReturnValue(InteractionResult.SUCCESS);
+            return;
+        }
+
+        // Extended #13: Adoption via name tag for orphan baby golems
+        if (true && stack.is(Items.NAME_TAG) && golemfamily$getLifeStage() == GolemLifeStage.BABY && gfParentA == null) {
+            if (!self.level().isClientSide()) {
+                gfFamilyId = "Adopted";
+                gf$notify(player, "Adopted orphan baby golem into your village family!");
+            }
+        }
+    }
+
+    @Inject(method = "aiStep", at = @At("TAIL"))
+    private void gf$tickLifecycle(CallbackInfo ci) {
+        IronGolem self = (IronGolem) (Object) this;
+        Level level = self.level();
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) return;
+
+        VillageResourceLedger.ensureLoaded(
+                serverLevel.getServer().getWorldPath(LevelResource.ROOT).resolve(GolemFamilyMod.MOD_ID + "_ledger.txt")
+        );
+        gf$ensureInitialized(self);
+
+        gfAgeTicks++;
+        GolemLifeStage stage = golemfamily$getLifeStage();
+        if (stage == GolemLifeStage.BABY && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
+            golemfamily$setLifeStage(GolemLifeStage.ADULT);
+        } else if (true && stage == GolemLifeStage.ADULT && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS * 4) {
+            golemfamily$setLifeStage(GolemLifeStage.ELDER);
+        } else if (true && stage == GolemLifeStage.ELDER && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS * 6) {
+            self.playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.8f, 0.85f);
+            self.discard();
+            return;
+        }
+
+        // Active poppy timer: retry pairing every 20 ticks so golems walking closer still breed!
+        if (gfPoppyOffering) {
+            gfPoppyTimer--;
+            if (gfPoppyTimer <= 0) {
+                gfPoppyOffering = false;
+                gfLastOffererUuid = null;
+            } else if (gfPoppyTimer % 20 == 0) {
+                serverLevel.sendParticles(ParticleTypes.HEART, self.getX(), self.getY() + 2.1, self.getZ(), 1, 0.25, 0.2, 0.25, 0.01);
+                Player offerer = gfLastOffererUuid != null ? serverLevel.getPlayerByUUID(gfLastOffererUuid) : null;
+                gf$tryPairNearby(serverLevel, self, offerer);
+            }
+        }
+
+        // Pregnancy timer countdown -> spawn baby golem
+        int preg = golemfamily$getPregnancyTicks();
+        if (true && preg > 0) {
+            if (preg % 100 == 0) {
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, self.getX(), self.getY() + 2.0, self.getZ(), 2, 0.3, 0.2, 0.3, 0.02);
+            }
+            if (preg == 1) {
+                gf$birthBaby(serverLevel, self, gfPendingFather);
+                gfPendingFather = null;
+            }
+            golemfamily$setPregnancyTicks(preg - 1);
+        }
+    }
+
+    @Unique
+    private int gf$countPlayerIron(Player player) {
+        if (player == null) return 0;
+        int total = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(Items.IRON_INGOT)) total += s.getCount();
+        }
+        return total;
+    }
+
+    @Unique
+    private void gf$consumePlayerIron(Player player, int needed) {
+        if (player == null || needed <= 0) return;
+        int remaining = needed;
+        for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (!s.is(Items.IRON_INGOT)) continue;
+            int take = Math.min(remaining, s.getCount());
+            s.shrink(take);
+            remaining -= take;
+        }
+    }
+
+    @Unique
+    private String gf$tryPairNearby(ServerLevel level, IronGolem self, Player player) {
+        List<IronGolem> candidates = level.getEntitiesOfClass(
+                IronGolem.class,
+                self.getBoundingBox().inflate(16.0),
+                other -> other != self && other.isAlive()
+        );
+        String lastReject = null;
+        for (IronGolem other : candidates) {
+            IronGolemFamilyAccess o = (IronGolemFamilyAccess) other;
+            o.golemfamily$ensureInitialized();
+            if (!o.golemfamily$hasPoppyOffering()) continue;
+            if (o.golemfamily$getLifeStage() != GolemLifeStage.ADULT) continue;
+            if (o.golemfamily$getPregnancyTicks() > 0) {
+                lastReject = "Nearby partner golem is already pregnant.";
+                continue;
+            }
+            if (o.golemfamily$getGender() == golemfamily$getGender()) {
+                lastReject = "Same gender (both " + golemfamily$getGender().name() + ") — need one Male and one Female golem.";
+                continue;
+            }
+            if (true
+                    && GolemFamilyData.areCloseRelatives(this, self.getUUID(), o, other.getUUID())) {
+                lastReject = "Blocked by inbreeding prevention (parents/children/siblings).";
+                continue;
+            }
+
+            if (true) {
+                boolean creativeBypass = true && player != null && player.getAbilities().instabuild;
+                if (!creativeBypass) {
+                    String key = VillageResourceLedger.villageKey(self.blockPosition());
+                    int cost = GolemFamilyMod.IRON_COST_PER_BIRTH;
+                    int inLedger = VillageResourceLedger.getCount(key, IRON_INGOT_ID);
+                    int inInv = gf$countPlayerIron(player);
+                    if (inLedger >= cost) {
+                        VillageResourceLedger.consumeIfAvailable(key, IRON_INGOT_ID, cost);
+                    } else if (player != null && (inLedger + inInv) >= cost) {
+                        int fromLedger = inLedger;
+                        if (fromLedger > 0) {
+                            VillageResourceLedger.consumeIfAvailable(key, IRON_INGOT_ID, fromLedger);
+                        }
+                        gf$consumePlayerIron(player, cost - fromLedger);
+                    } else {
+                        return "Need " + cost + " iron ingots to breed (ledger: " + inLedger + ", inventory: " + inInv + "). Sneak+click a golem with iron or run /golemfamily ledger add " + cost;
+                    }
+                }
+            }
+
+            boolean selfIsFemale = golemfamily$getGender() == GolemGender.FEMALE;
+            IronGolem motherEntity = selfIsFemale ? self : other;
+            IronGolem fatherEntity = selfIsFemale ? other : self;
+            IronGolemFamilyAccess mother = (IronGolemFamilyAccess) motherEntity;
+            IronGolemFamilyAccess father = (IronGolemFamilyAccess) fatherEntity;
+
+            golemfamily$setPoppyOffering(false);
+            o.golemfamily$setPoppyOffering(false);
+            gfPoppyTimer = 0;
+            mother.golemfamily$setMate(fatherEntity.getUUID());
+            father.golemfamily$setMate(motherEntity.getUUID());
+
+            if (true && GolemFamilyMod.PREGNANCY_DURATION_TICKS > 0) {
+                mother.golemfamily$setPendingFather(fatherEntity.getUUID());
+                mother.golemfamily$setPregnancyTicks(GolemFamilyMod.PREGNANCY_DURATION_TICKS);
+                int secs = Math.max(1, GolemFamilyMod.PREGNANCY_DURATION_TICKS / 20);
+                level.sendParticles(ParticleTypes.HEART, motherEntity.getX(), motherEntity.getY() + 2.4, motherEntity.getZ(), 10, 0.5, 0.3, 0.5, 0.06);
+                gf$notify(player, "Paired! Female golem is pregnant — baby arrives in " + secs + "s.");
+            } else {
+                gf$birthBaby(level, motherEntity, fatherEntity.getUUID());
+                gf$notify(player, "Paired! A baby iron golem was born!");
+            }
+            return null;
+        }
+        if (lastReject != null) return lastReject;
+        GolemGender needed = golemfamily$getGender() == GolemGender.FEMALE ? GolemGender.MALE : GolemGender.FEMALE;
+        return golemfamily$getGender().name() + " golem accepted poppy! Offer a poppy to an adult " + needed.name() + " golem within 16 blocks.";
+    }
+
+    @Unique
+    private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
+        IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+        if (baby == null) return;
+        baby.snapTo(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
+        IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
+        bAccess.golemfamily$setGender(GolemFamilyData.assignDeterministic(baby.getUUID()));
+        bAccess.golemfamily$setLifeStage(GolemLifeStage.BABY);
+        bAccess.golemfamily$setAgeTicks(0);
+        bAccess.golemfamily$setParents(mother.getUUID(), fatherId);
+        bAccess.golemfamily$setFamilyId(((IronGolemFamilyAccess) mother).golemfamily$getFamilyId());
+        bAccess.golemfamily$setMutationTrait(GolemFamilyData.rollMutation(new Random()));
+        if (true) {
+            baby.setHealth((float) GolemLifeStage.BABY.maxHealth);
+        }
+        level.addFreshEntity(baby);
+        if (true) {
+            level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
+            mother.playSound(SoundEvents.ANVIL_USE, 0.7f, 1.35f);
+            for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(mother) <= 256.0)) {
+                nearby.displayClientMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"), true);
+            }
+        }
+    }
+
+    @Override public GolemGender golemfamily$getGender() {
+        IronGolem self = (IronGolem) (Object) this;
+        if (!gfGenderInitialized && !self.level().isClientSide()) {
+            gf$ensureInitialized(self);
+        }
+        return GolemGender.fromCode(self.getEntityData().get(GF_GENDER));
+    }
+    @Override public void golemfamily$setGender(GolemGender gender) {
+        ((IronGolem) (Object) this).getEntityData().set(GF_GENDER, gender.getCode());
+        this.gfGenderInitialized = true;
+    }
+    @Override public boolean golemfamily$isGenderInitialized() { return gfGenderInitialized; }
+    @Override public void golemfamily$ensureInitialized() { gf$ensureInitialized((IronGolem) (Object) this); }
+    @Override public GolemLifeStage golemfamily$getLifeStage() {
+        int idx = ((IronGolem) (Object) this).getEntityData().get(GF_STAGE);
+        GolemLifeStage[] values = GolemLifeStage.values();
+        return values[Math.max(0, Math.min(values.length - 1, idx))];
+    }
+    @Override public void golemfamily$setLifeStage(GolemLifeStage stage) {
+        ((IronGolem) (Object) this).getEntityData().set(GF_STAGE, stage.ordinal());
+    }
+    @Override public String golemfamily$getFamilyId() { return gfFamilyId; }
+    @Override public void golemfamily$setFamilyId(String familyId) { this.gfFamilyId = familyId; }
+    @Override public MutationTrait golemfamily$getMutationTrait() { return gfMutation; }
+    @Override public void golemfamily$setMutationTrait(MutationTrait trait) { this.gfMutation = trait; }
+    @Override public UUID golemfamily$getParentA() { return gfParentA; }
+    @Override public UUID golemfamily$getParentB() { return gfParentB; }
+    @Override public void golemfamily$setParents(UUID parentA, UUID parentB) {
+        this.gfParentA = parentA;
+        this.gfParentB = parentB;
+    }
+    @Override public UUID golemfamily$getMate() { return gfMate; }
+    @Override public void golemfamily$setMate(UUID mate) { this.gfMate = mate; }
+    @Override public int golemfamily$getPregnancyTicks() {
+        return ((IronGolem) (Object) this).getEntityData().get(GF_PREGNANCY);
+    }
+    @Override public void golemfamily$setPregnancyTicks(int ticks) {
+        ((IronGolem) (Object) this).getEntityData().set(GF_PREGNANCY, Math.max(0, ticks));
+    }
+    @Override public int golemfamily$getAgeTicks() { return gfAgeTicks; }
+    @Override public void golemfamily$setAgeTicks(int ticks) { this.gfAgeTicks = Math.max(0, ticks); }
+    @Override public boolean golemfamily$hasPoppyOffering() { return gfPoppyOffering; }
+    @Override public void golemfamily$setPoppyOffering(boolean value) {
+        this.gfPoppyOffering = value;
+        if (!value) this.gfPoppyTimer = 0;
+    }
+    @Override public int golemfamily$getPoppyTimer() { return gfPoppyTimer; }
+    @Override public void golemfamily$setPendingFather(UUID fatherId) { this.gfPendingFather = fatherId; }
+
+    @Inject(method = "getName", at = @At("RETURN"), cancellable = true)
+    private void gf$decorateName(CallbackInfoReturnable<Component> cir) {
+        IronGolem self = (IronGolem) (Object) this;
+        if (self.hasCustomName()) return;
+        Component base = cir.getReturnValue();
+        if (base == null) return;
+        String text = base.getString();
+        if (text.contains("♀") || text.contains("♂")) return;
+        GolemGender g = GolemGender.fromCode(self.getEntityData().get(GF_GENDER));
+        GolemLifeStage stage = golemfamily$getLifeStage();
+        String symbol = g == GolemGender.FEMALE ? " ♀" : " ♂";
+        int color = g == GolemGender.FEMALE ? 0xFF7FA3 : 0x7DD3FC;
+        String prefix = stage == GolemLifeStage.BABY ? "Baby " : (stage == GolemLifeStage.ELDER ? "Elder " : "");
+        Component suffix = Component.literal(symbol).withStyle(s -> s.withColor(color));
+        Component decorated = prefix.isEmpty()
+                ? base.copy().append(suffix)
+                : Component.literal(prefix).append(base.copy()).append(suffix);
+        cir.setReturnValue(decorated);
+    }
+}

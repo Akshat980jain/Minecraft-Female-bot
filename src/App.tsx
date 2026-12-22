@@ -15,6 +15,10 @@ import { DEFAULT_GOLEM_MOD_CONFIG } from './utils/golemConfigDefaults';
 import { buildGolemZipManifest, exportGolemModZip } from './utils/golemZipExporter';
 import { exportBundleModZip } from './utils/bundleZipExporter';
 import {
+  DEFAULT_GITHUB_CI_PREFS,
+  type GitHubCiPreferences,
+} from './utils/githubCiGenerator';
+import {
   BUILD_SUB_TABS,
   resolveStudioTarget,
   STUDIO_SUB_TABS,
@@ -41,6 +45,7 @@ const STORAGE_KEYS = {
   v2Config: 'villager-gender-studio.config.v2',
   legacyConfig: 'villager-gender-studio.config.v1',
   golemConfig: 'golem-family-studio.config.v1',
+  githubCi: 'villager-gender-studio.github-ci.v1',
   steps: 'villager-gender-studio.steps.v1',
   theme: 'villager-gender-studio.theme.v1',
 };
@@ -276,6 +281,37 @@ export default function App() {
     setGolemConfig((prev) => ({ ...prev, ...patch }));
   };
 
+  const [ciPrefs, setCiPrefs] = useState<GitHubCiPreferences>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.githubCi);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_GITHUB_CI_PREFS,
+          ...parsed,
+          completedChecklistIds: Array.isArray(parsed.completedChecklistIds)
+            ? parsed.completedChecklistIds
+            : [],
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_GITHUB_CI_PREFS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.githubCi, JSON.stringify(ciPrefs));
+    } catch {
+      // ignore
+    }
+  }, [ciPrefs]);
+
+  const handleUpdateCiPrefs = (patch: Partial<GitHubCiPreferences>) => {
+    setCiPrefs((prev) => ({ ...prev, ...patch }));
+  };
+
   const handleExportGolemZip = async () => {
     try {
       setIsExportingGolem(true);
@@ -318,6 +354,7 @@ export default function App() {
         config,
         golemConfig,
         customTextureUrl,
+        ciPrefs,
       );
       showToast(
         'success',
@@ -379,6 +416,7 @@ export default function App() {
             onExportBundle={handleExportBundleZip}
             onPreviewVillager={() => setZipPreviewOpen(true)}
             onPreviewGolem={() => setGolemZipPreviewOpen(true)}
+            onOpenCiGuide={() => setBuildGuideOpen(true)}
             isExportingVillager={isExporting}
             isExportingGolem={isExportingGolem}
             isExportingBundle={isExportingBundle}
@@ -503,8 +541,13 @@ export default function App() {
         open={buildGuideOpen}
         onClose={() => setBuildGuideOpen(false)}
         config={config}
+        golemConfig={golemConfig}
+        ciPrefs={ciPrefs}
+        onUpdateCiPrefs={handleUpdateCiPrefs}
         onExportZip={handleExportZip}
         isExporting={isExporting}
+        onExportBundle={handleExportBundleZip}
+        isExportingBundle={isExportingBundle}
       />
 
       <ZipPreviewDrawer

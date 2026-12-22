@@ -1,17 +1,71 @@
-import { useEffect, useState } from 'react';
-import { Check, Copy, Download, Terminal, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  GitBranch,
+  Layers,
+  RotateCcw,
+  Terminal,
+  X,
+} from 'lucide-react';
 import type { ModConfig } from '../types/mod';
+import type { GolemModConfig } from '../types/golemMod';
 import { sanitizeModId } from '../utils/modGenerator';
+import { sanitizeGolemModId } from '../utils/golemModGenerator';
+import {
+  buildGitHubRepoUrls,
+  buildGitPushCommands,
+  buildMonoRepoWorkflowYaml,
+  buildReleaseTagCommands,
+  DEFAULT_GITHUB_CI_PREFS,
+  resolveGradleVersion,
+  type GitHubCiPreferences,
+} from '../utils/githubCiGenerator';
 
 interface BuildGuideModalProps {
   open: boolean;
   onClose: () => void;
   config: ModConfig;
+  golemConfig: GolemModConfig;
+  ciPrefs: GitHubCiPreferences;
+  onUpdateCiPrefs: (patch: Partial<GitHubCiPreferences>) => void;
   onExportZip: () => void;
   isExporting: boolean;
+  onExportBundle: () => void;
+  isExportingBundle: boolean;
 }
 
-type GuideTab = 'github' | 'windows' | 'unix';
+type GuideTab = 'monorepo' | 'workflow' | 'single' | 'windows' | 'unix';
+
+const READINESS_STEPS: { id: string; title: string; detail: string }[] = [
+  {
+    id: 'files',
+    title: 'Repo contains both mod folders & workflow',
+    detail: 'Confirm both standalone Gradle folders and .github/workflows/build-all.yml are present at the repo root.',
+  },
+  {
+    id: 'permissions',
+    title: 'Enable Read & write workflow permissions',
+    detail: 'In GitHub Settings → Actions → General, allow workflows to publish Releases and commit generated wrapper files.',
+  },
+  {
+    id: 'push',
+    title: 'Push to main (or sync from studio)',
+    detail: 'Trigger the first GitHub Actions run automatically on push, or run manually from the Actions tab.',
+  },
+  {
+    id: 'wrapper',
+    title: 'Verify green build & wrapper commit',
+    detail: 'CI bootstraps gradle-wrapper.jar automatically on first run and commits it back with [skip ci].',
+  },
+  {
+    id: 'release',
+    title: 'Download both .jar files from Releases',
+    detail: 'Grab both standalone .jar files (not -sources.jar) and place them in your Minecraft mods/ folder with Fabric API.',
+  },
+];
 
 function CopyBlock({ code, label }: { code: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -22,18 +76,18 @@ function CopyBlock({ code, label }: { code: string; label?: string }) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      // clipboard unavailable
+      // clipboard unavailable in restricted iframe
     }
   };
 
   return (
     <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-950 text-slate-100 overflow-hidden">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[11px] text-slate-400">
-        <span className="font-mono">{label || 'Command'}</span>
+      <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900 border-b border-slate-800 text-[11px] text-slate-400">
+        <span className="font-mono truncate">{label || 'Command'}</span>
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-slate-800 text-slate-200 cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded hover:bg-slate-800 text-slate-200 cursor-pointer shrink-0 whitespace-nowrap"
         >
           {copied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
           {copied ? 'Copied' : 'Copy'}
@@ -50,11 +104,71 @@ export function BuildGuideModal({
   open,
   onClose,
   config,
+  golemConfig,
+  ciPrefs,
+  onUpdateCiPrefs,
   onExportZip,
   isExporting,
+  onExportBundle,
+  isExportingBundle,
 }: BuildGuideModalProps) {
-  const [tab, setTab] = useState<GuideTab>('github');
+  const [tab, setTab] = useState<GuideTab>('monorepo');
   const modId = sanitizeModId(config.modId);
+  const golemModId = sanitizeGolemModId(golemConfig.modId);
+  const villagerFolder = `${modId}-${config.minecraftVersion}`;
+  const rawGolemFolder = `${golemModId}-${golemConfig.minecraftVersion}`;
+  const golemFolder =
+    rawGolemFolder === villagerFolder ? `${rawGolemFolder}-golem` : rawGolemFolder;
+
+  const urls = useMemo(() => buildGitHubRepoUrls(ciPrefs), [ciPrefs]);
+  const villagerGradle = resolveGradleVersion(config.targetMcVersion);
+  const golemGradle = resolveGradleVersion(golemConfig.targetMcVersion);
+
+  const workflowYaml = useMemo(
+    () =>
+      buildMonoRepoWorkflowYaml({
+        villagerModId: modId,
+        villagerMcVersion: config.minecraftVersion,
+        villagerTargetMcVersion: config.targetMcVersion,
+        villagerJavaTarget: config.javaTarget,
+        villagerFolder,
+        golemModId,
+        golemMcVersion: golemConfig.minecraftVersion,
+        golemTargetMcVersion: golemConfig.targetMcVersion,
+        golemJavaTarget: golemConfig.javaTarget,
+        golemFolder,
+        options: {
+          autoCommitWrapper: ciPrefs.autoCommitWrapper,
+          publishRollingRelease: ciPrefs.publishRollingRelease,
+          defaultBranch: ciPrefs.defaultBranch,
+        },
+      }),
+    [
+      modId,
+      config.minecraftVersion,
+      config.targetMcVersion,
+      config.javaTarget,
+      villagerFolder,
+      golemModId,
+      golemConfig.minecraftVersion,
+      golemConfig.targetMcVersion,
+      golemConfig.javaTarget,
+      golemFolder,
+      ciPrefs.autoCommitWrapper,
+      ciPrefs.publishRollingRelease,
+      ciPrefs.defaultBranch,
+    ],
+  );
+
+  const pushCommands = useMemo(() => buildGitPushCommands({ prefs: ciPrefs }), [ciPrefs]);
+  const tagCommands = useMemo(
+    () => buildReleaseTagCommands(`v${config.modVersion || '1.0.0'}`),
+    [config.modVersion],
+  );
+
+  const completedCount = READINESS_STEPS.filter((s) =>
+    ciPrefs.completedChecklistIds.includes(s.id),
+  ).length;
 
   useEffect(() => {
     if (!open) return;
@@ -67,7 +181,28 @@ export function BuildGuideModal({
 
   if (!open) return null;
 
-  const testCommands = `/${modId} info\n/${modId} spawn female 10\n/${modId} spawn male 10\n/${modId} set female`;
+  const toggleChecklist = (id: string) => {
+    const exists = ciPrefs.completedChecklistIds.includes(id);
+    onUpdateCiPrefs({
+      completedChecklistIds: exists
+        ? ciPrefs.completedChecklistIds.filter((item) => item !== id)
+        : [...ciPrefs.completedChecklistIds, id],
+    });
+  };
+
+  const handleDownloadWorkflow = () => {
+    const blob = new Blob([workflowYaml], { type: 'text/yaml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'build-all.yml';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const testCommands = `/${modId} breedstatus\n/${modId} breed\n/${golemModId} info`;
 
   return (
     <div
@@ -79,26 +214,29 @@ export function BuildGuideModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2 text-xs font-medium text-pine-700 dark:text-emerald-400">
-              <Terminal className="w-3.5 h-3.5" />
-              <span>Playable .JAR Build &amp; Install Guide</span>
+              <GitBranch className="w-3.5 h-3.5 shrink-0" />
+              <span>GitHub Actions &amp; Gradle CI Guide</span>
             </div>
             <h2
               id="build-guide-title"
               className="text-lg font-semibold text-slate-900 dark:text-slate-50"
             >
-              Turn the Exported ZIP into a Minecraft Mod
+              Build &amp; Release Both Mod JARs on GitHub
             </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {villagerFolder} (Gradle {villagerGradle}) · {golemFolder} (Gradle {golemGradle}) · Artifacts &amp; Releases
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close build guide"
-            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            aria-label="Close GitHub CI guide"
+            className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -106,22 +244,130 @@ export function BuildGuideModal({
 
         {/* Body */}
         <div className="p-5 overflow-y-auto space-y-5 text-sm text-slate-700 dark:text-slate-300">
-          <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-            Minecraft loads a compiled <code className="font-mono text-slate-900 dark:text-slate-100">.jar</code> file inside your <code className="font-mono text-slate-900 dark:text-slate-100">mods/</code> folder — not raw <code className="font-mono">.java</code> files. Choose the easiest way to build your <code className="font-mono text-slate-900 dark:text-slate-100">{modId}</code> mod below.
-          </p>
+          {/* Repository Identity & Workflow Options */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                GitHub username
+              </span>
+              <input
+                type="text"
+                value={ciPrefs.githubOwner}
+                onChange={(e) => onUpdateCiPrefs({ githubOwner: e.target.value })}
+                placeholder="Akshat980jain"
+                className="w-full px-3 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono focus-visible:outline-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                Repository name
+              </span>
+              <input
+                type="text"
+                value={ciPrefs.githubRepo}
+                onChange={(e) => onUpdateCiPrefs({ githubRepo: e.target.value })}
+                placeholder="Minecraft-Female-bot"
+                className="w-full px-3 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono focus-visible:outline-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                Default branch
+              </span>
+              <input
+                type="text"
+                value={ciPrefs.defaultBranch}
+                onChange={(e) => onUpdateCiPrefs({ defaultBranch: e.target.value })}
+                placeholder="main"
+                className="w-full px-3 py-1.5 text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-mono focus-visible:outline-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 pb-3 border-b border-slate-200 dark:border-slate-800 text-xs">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={ciPrefs.autoCommitWrapper}
+                  onChange={(e) => onUpdateCiPrefs({ autoCommitWrapper: e.target.checked })}
+                  className="rounded border-slate-300 dark:border-slate-700 accent-pine-700"
+                />
+                <span>Auto-commit Gradle wrapper ([skip ci])</span>
+              </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={ciPrefs.publishRollingRelease}
+                  onChange={(e) => onUpdateCiPrefs({ publishRollingRelease: e.target.checked })}
+                  className="rounded border-slate-300 dark:border-slate-700 accent-pine-700"
+                />
+                <span>Publish rolling latest release on push</span>
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => onUpdateCiPrefs(DEFAULT_GITHUB_CI_PREFS)}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer whitespace-nowrap"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Reset defaults
+            </button>
+          </div>
+
+          {/* Direct repo quick links */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+            <a
+              href={urls.actionsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Actions tab
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+            <a
+              href={urls.releasesUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Releases page
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+            <a
+              href={urls.settingsActionsUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+            >
+              Workflow permissions
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
 
           {/* Tabs */}
-          <div className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80">
+          <div
+            role="tablist"
+            aria-label="Build guide sections"
+            className="flex flex-wrap gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800/80"
+          >
             {(
               [
-                { id: 'github', label: 'GitHub Actions (No Setup)' },
-                { id: 'windows', label: 'Windows PowerShell' },
+                { id: 'monorepo', label: 'GitHub Mono-Repo' },
+                { id: 'workflow', label: 'Workflow YAML' },
+                { id: 'single', label: 'Single Mod' },
+                { id: 'windows', label: 'Windows' },
                 { id: 'unix', label: 'macOS / Linux' },
               ] as const
             ).map((item) => (
               <button
                 key={item.id}
+                role="tab"
                 type="button"
+                aria-selected={tab === item.id}
                 onClick={() => setTab(item.id)}
                 className={`flex-1 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
                   tab === item.id
@@ -134,34 +380,96 @@ export function BuildGuideModal({
             ))}
           </div>
 
-          {tab === 'github' && (
+          {tab === 'monorepo' && (
+            <div className="space-y-4 text-xs leading-relaxed">
+              <p className="text-slate-600 dark:text-slate-400">
+                Both Fabric mods stay <strong>100% separate</strong> inside one repository (<code className="font-mono text-slate-900 dark:text-slate-100">{villagerFolder}/</code> and <code className="font-mono text-slate-900 dark:text-slate-100">{golemFolder}/</code>). GitHub Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, generates it automatically when missing, compiles both <code className="font-mono">.jar</code> files in parallel, and publishes them to Artifacts and Releases.
+              </p>
+
+              <CopyBlock label="Push mono-repo bundle to GitHub" code={pushCommands} />
+              <CopyBlock label="Create a versioned GitHub Release (optional)" code={tagCommands} />
+
+              {/* Persistent Readiness Checklist */}
+              <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                    Setup checklist
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {completedCount}/{READINESS_STEPS.length} complete
+                  </span>
+                </div>
+                <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  {READINESS_STEPS.map((step) => {
+                    const checked = ciPrefs.completedChecklistIds.includes(step.id);
+                    return (
+                      <label
+                        key={step.id}
+                        className="flex items-start gap-3 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleChecklist(step.id)}
+                          className="mt-0.5 rounded border-slate-300 dark:border-slate-700 accent-pine-700 shrink-0"
+                        />
+                        <span className="min-w-0 space-y-0.5">
+                          <span
+                            className={`block text-xs font-medium ${
+                              checked
+                                ? 'line-through text-slate-400 dark:text-slate-500'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            {step.title}
+                          </span>
+                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                            {step.detail}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'workflow' && (
+            <div className="space-y-3 text-xs leading-relaxed">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-600 dark:text-slate-400">
+                  Live preview of <code className="font-mono text-slate-900 dark:text-slate-100">.github/workflows/build-all.yml</code> matching your toggles above.
+                </span>
+                <button
+                  type="button"
+                  onClick={handleDownloadWorkflow}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download YAML
+                </button>
+              </div>
+              <CopyBlock label=".github/workflows/build-all.yml" code={workflowYaml} />
+            </div>
+          )}
+
+          {tab === 'single' && (
             <div className="space-y-3 text-xs leading-relaxed">
               <ol className="list-decimal pl-5 space-y-2">
                 <li>
-                  Click <strong>Download Mod</strong> and unzip the archive. It already includes{' '}
-                  <code className="font-mono text-pine-700 dark:text-emerald-400">
-                    .github/workflows/build.yml
-                  </code>
-                  .
+                  Export a single standalone ZIP (<code className="font-mono">{modId}</code> or <code className="font-mono">{golemModId}</code>). Each ZIP includes its own <code className="font-mono">.github/workflows/build.yml</code>, <code className="font-mono">.gitignore</code>, and <code className="font-mono">.gitattributes</code>.
                 </li>
                 <li>
-                  Create a new GitHub repository and push/upload the extracted folder (ensure the hidden <code className="font-mono">.github</code> folder is uploaded).
+                  Push all extracted files (including hidden <code className="font-mono">.github/</code>) to its repository.
                 </li>
                 <li>
-                  Open the repository&apos;s <strong>Actions</strong> tab, select{' '}
-                  <strong>Build Fabric Mod (.jar)</strong>, and click <strong>Run workflow</strong>.
-                </li>
-                <li>
-                  When green, download{' '}
-                  <code className="font-mono">
-                    {modId}-fabric-{config.minecraftVersion}-jars
-                  </code>{' '}
-                  from <strong>Artifacts</strong> and copy the main <code className="font-mono">.jar</code> (ignore <code className="font-mono">-sources.jar</code>) into your Minecraft <code className="font-mono">mods/</code> folder alongside Fabric Loader {config.fabricLoaderVersion} &amp; Fabric API.
+                  Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, runs <code className="font-mono">gradle wrapper --gradle-version {villagerGradle}</code> if missing, builds with <code className="font-mono">./gradlew build --no-daemon</code>, uploads the artifact, and publishes the <code className="font-mono">.jar</code> to Releases.
                 </li>
               </ol>
               <CopyBlock
-                label="Upload via Git (optional)"
-                code={`git init\ngit add .\ngit commit -m "Initial ${modId} Fabric ${config.minecraftVersion} mod"\ngit branch -M main\ngit remote add origin https://github.com/YOUR_NAME/${modId}.git\ngit push -u origin main`}
+                label={`Push standalone ${modId}`}
+                code={`git init\ngit add .\ngit commit -m "Initial ${modId} Fabric ${config.minecraftVersion} mod"\ngit branch -M ${ciPrefs.defaultBranch || 'main'}\ngit remote add origin https://github.com/${urls.owner}/${modId}.git\ngit push -u origin ${ciPrefs.defaultBranch || 'main'}`}
               />
             </div>
           )}
@@ -170,22 +478,19 @@ export function BuildGuideModal({
             <div className="space-y-3 text-xs leading-relaxed">
               <ol className="list-decimal pl-5 space-y-2">
                 <li>
-                  Install <strong>Eclipse Temurin JDK {config.javaTarget}</strong> and verify in PowerShell.
+                  Install <strong>Eclipse Temurin JDK {config.javaTarget}</strong> and confirm <code className="font-mono">java -version</code>.
                 </li>
                 <li>
-                  Extract the ZIP, open PowerShell inside the folder (or open in IntelliJ IDEA), and build the <code className="font-mono">.jar</code>.
+                  Wait for the first GitHub Actions run to commit <code className="font-mono">gradle-wrapper.jar</code> (or run <code className="font-mono">gradle wrapper --gradle-version {villagerGradle}</code> once locally).
                 </li>
                 <li>
-                  Copy the generated <code className="font-mono">build\libs\{modId}-1.0.0.jar</code> plus Fabric API into <code className="font-mono">%APPDATA%\.minecraft\mods</code>.
+                  Build each mod folder independently and copy the main <code className="font-mono">.jar</code> plus Fabric API into <code className="font-mono">%APPDATA%\.minecraft\mods</code>.
                 </li>
               </ol>
               <CopyBlock
                 label="PowerShell"
-                code={`java -version\n.\\gradlew.bat build`}
+                code={`cd ${villagerFolder}\n.\\gradlew.bat build\n\ncd ..\\${golemFolder}\n.\\gradlew.bat build`}
               />
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Tip: If you only want to test quickly before installing into your main launcher, run <code className="font-mono">.\gradlew.bat runClient</code>.
-              </p>
             </div>
           )}
 
@@ -193,53 +498,61 @@ export function BuildGuideModal({
             <div className="space-y-3 text-xs leading-relaxed">
               <ol className="list-decimal pl-5 space-y-2">
                 <li>
-                  Install <strong>JDK {config.javaTarget}</strong> and confirm <code className="font-mono">java -version</code>.
+                  Install <strong>JDK {config.javaTarget}</strong> and verify <code className="font-mono">java -version</code>.
                 </li>
                 <li>
-                  Run Gradle inside the extracted folder to produce <code className="font-mono">build/libs/{modId}-1.0.0.jar</code>.
+                  Pull the branch after the first GitHub Actions run (so <code className="font-mono">gradle-wrapper.jar</code> is present) and build each folder separately.
                 </li>
                 <li>
-                  Copy the main <code className="font-mono">.jar</code> (not <code className="font-mono">-sources.jar</code>) and Fabric API into <code className="font-mono">~/Library/Application Support/minecraft/mods</code> (macOS) or <code className="font-mono">~/.minecraft/mods</code> (Linux).
+                  Copy the main <code className="font-mono">.jar</code> (ignore <code className="font-mono">-sources.jar</code>) and Fabric API into your Minecraft <code className="font-mono">mods/</code> folder.
                 </li>
               </ol>
               <CopyBlock
                 label="Terminal"
-                code={`java -version\nchmod +x gradlew\n./gradlew build`}
+                code={`cd ${villagerFolder} && chmod +x gradlew && ./gradlew build\ncd ../${golemFolder} && chmod +x gradlew && ./gradlew build`}
               />
             </div>
           )}
 
-          {config.includeTestCommand && (
-            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-              <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-                In-Game Test Commands (Singleplayer with Cheats / Ops)
-              </div>
-              <CopyBlock label={`/${modId} commands`} code={testCommands} />
+          <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100">
+              <Terminal className="w-3.5 h-3.5 text-slate-500" />
+              <span>Quick In-Game Diagnostic Commands</span>
             </div>
-          )}
+            <CopyBlock label="Singleplayer with Cheats / Ops" code={testCommands} />
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Also saved inside ZIP as <code className="font-mono">BUILD_AND_INSTALL.md</code>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            Includes <code className="font-mono">README.md</code> &amp; <code className="font-mono">build-all.yml</code>
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              className="px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
             >
               Close
             </button>
             <button
               type="button"
-              disabled={isExporting}
+              disabled={isExporting || isExportingBundle}
               onClick={onExportZip}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-60 cursor-pointer whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
-              {isExporting ? 'Packaging…' : 'Download Mod ZIP'}
+              {isExporting ? 'Packaging…' : 'Villager ZIP'}
+            </button>
+            <button
+              type="button"
+              disabled={isExporting || isExportingBundle}
+              onClick={onExportBundle}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white cursor-pointer whitespace-nowrap"
+            >
+              <Layers className="w-3.5 h-3.5" />
+              {isExportingBundle ? 'Bundling…' : 'Download Both (.zip)'}
             </button>
           </div>
         </div>

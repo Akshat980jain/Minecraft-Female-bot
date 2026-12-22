@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:poppy"
+    },
+    "title": {
+      "translate": "advancement.villagergender.wedding_bells.title"
+    },
+    "description": {
+      "translate": "advancement.villagergender.wedding_bells.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "villagergender:first_family",
+  "criteria": {
+    "paired": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

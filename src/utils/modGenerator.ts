@@ -1,6 +1,11 @@
 import type { GeneratedFile, ModConfig } from '../types/mod';
 import { DEFAULT_MOD_CONFIG } from './modConfigDefaults';
 import { generateExtraModFiles, getMergedNamePool } from './extraGenerators';
+import {
+  buildGitAttributes,
+  buildModGitIgnore,
+  buildSingleModWorkflowYaml,
+} from './githubCiGenerator';
 
 export { DEFAULT_MOD_CONFIG };
 
@@ -1552,59 +1557,38 @@ public abstract class VillagerBreedingMixin {
     });
   }
 
-  files.push({
-    path: '.github/workflows/build.yml',
-    name: 'build.yml',
-    language: 'text',
-    category: 'build',
-    description:
-      'GitHub Actions cloud build workflow — compiles your mod into a downloadable playable .jar without installing Gradle locally.',
-    content: `name: Build Fabric Mod (.jar)
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Java ${javaVer}
-        uses: actions/setup-java@v4
-        with:
-          java-version: '${javaVer}'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make gradlew executable (if present)
-        run: |
-          if [ -f gradlew ]; then chmod +x gradlew; fi
-
-      - name: Build Mod JAR
-        run: |
-          if [ -f gradlew ]; then
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-
-      - name: Upload compiled JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${modId}-fabric-${rawConfig.minecraftVersion}-jars
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
-`,
-  });
+  files.push(
+    {
+      path: '.gitignore',
+      name: '.gitignore',
+      language: 'text',
+      category: 'build',
+      description: 'Keeps Gradle caches, compiled build outputs, run folders, and IDE files out of Git while preserving gradle-wrapper.jar.',
+      content: buildModGitIgnore(),
+    },
+    {
+      path: '.gitattributes',
+      name: '.gitattributes',
+      language: 'text',
+      category: 'build',
+      description: 'Enforces LF line endings for gradlew and workflow files so Linux GitHub Actions runners execute cleanly.',
+      content: buildGitAttributes(),
+    },
+    {
+      path: '.github/workflows/build.yml',
+      name: 'build.yml',
+      language: 'text',
+      category: 'build',
+      description:
+        'GitHub Actions workflow — bootstraps the binary Gradle wrapper if missing, builds the .jar, commits the wrapper back once, and publishes to Artifacts & GitHub Releases.',
+      content: buildSingleModWorkflowYaml({
+        modId,
+        minecraftVersion: rawConfig.minecraftVersion,
+        targetMcVersion: rawConfig.targetMcVersion,
+        javaTarget: javaVer,
+      }),
+    },
+  );
 
   files.push({
     path: 'BUILD_AND_INSTALL.md',

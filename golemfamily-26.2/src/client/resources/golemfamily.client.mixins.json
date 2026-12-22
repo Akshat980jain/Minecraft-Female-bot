@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.example.golemfamily.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "IronGolemRenderStateMixin",
+    "IronGolemRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

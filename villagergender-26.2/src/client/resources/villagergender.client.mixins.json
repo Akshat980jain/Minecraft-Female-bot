@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.example.villagergender.client.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "VillagerRenderStateMixin",
+    "VillagerRendererMixin",
+    "VillagerProfessionLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

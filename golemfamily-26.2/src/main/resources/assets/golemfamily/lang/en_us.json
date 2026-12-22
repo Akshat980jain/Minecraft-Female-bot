@@ -1,0 +1,10 @@
+{
+  "block.golemfamily.builder_workbench": "Builder Workbench",
+  "screen.golemfamily.builder_order": "Builder Order",
+  "screen.golemfamily.golem_journal": "Golem Family Journal",
+  "advancements.golemfamily.first_baby.title": "Iron Blossom",
+  "advancements.golemfamily.first_baby.description": "Welcome a baby iron golem using poppy-based breeding.",
+  "advancements.golemfamily.golem_village.title": "Foundry Hamlet",
+  "advancements.golemfamily.golem_village.description": "Reach the village golem threshold to establish a Golem Village.",
+  "text.golemfamily.locked_by_other": "Currently working for %s (read-only view)."
+}

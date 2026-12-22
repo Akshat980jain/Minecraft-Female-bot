@@ -1,0 +1,33 @@
+{
+  "entity.villager.ambient_female": {
+    "subtitle": "subtitles.villagergender.villager_female.ambient",
+    "sounds": [
+      "villagergender:villager/female/idle1",
+      "villagergender:villager/female/idle2"
+    ]
+  },
+  "entity.villager.trade_female": {
+    "subtitle": "subtitles.villagergender.villager_female.trade",
+    "sounds": [
+      "villagergender:villager/female/trade1"
+    ]
+  },
+  "entity.villager.yes_female": {
+    "subtitle": "subtitles.villagergender.villager_female.yes",
+    "sounds": [
+      "villagergender:villager/female/yes1"
+    ]
+  },
+  "entity.villager.no_female": {
+    "subtitle": "subtitles.villagergender.villager_female.no",
+    "sounds": [
+      "villagergender:villager/female/no1"
+    ]
+  },
+  "entity.villager.hurt_female": {
+    "subtitle": "subtitles.villagergender.villager_female.hurt",
+    "sounds": [
+      "villagergender:villager/female/hurt1"
+    ]
+  }
+}

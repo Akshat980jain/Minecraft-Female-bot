@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, ChevronDown, Download, Layers } from 'lucide-react';
+import { Archive, ChevronDown, Download, GitBranch, Layers } from 'lucide-react';
 
 interface ExportMenuProps {
   onExportVillager: () => void;
@@ -7,6 +7,7 @@ interface ExportMenuProps {
   onExportBundle: () => void;
   onPreviewVillager: () => void;
   onPreviewGolem: () => void;
+  onOpenCiGuide: () => void;
   isExportingVillager: boolean;
   isExportingGolem: boolean;
   isExportingBundle: boolean;
@@ -18,6 +19,7 @@ export function ExportMenu({
   onExportBundle,
   onPreviewVillager,
   onPreviewGolem,
+  onOpenCiGuide,
   isExportingVillager,
   isExportingGolem,
   isExportingBundle,
@@ -168,6 +170,25 @@ export function ExportMenu({
           >
             <Archive className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
             <span>Preview Golem ZIP</span>
+          </button>
+
+          <div className="my-1.5 border-t border-slate-200 dark:border-slate-800" role="separator" />
+
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => handleAction(onOpenCiGuide)}
+            className="w-full px-3 py-2 flex items-start gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
+          >
+            <GitBranch className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
+                GitHub CI &amp; Release Guide
+              </span>
+              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                Push commands &amp; workflow YAML
+              </span>
+            </span>
           </button>
         </div>
       )}

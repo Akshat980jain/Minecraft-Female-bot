@@ -1,0 +1,208 @@
+name: Build Both Fabric Mods (Separate JARs)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish both compiled .jar files to GitHub Releases'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-villager-mod:
+    name: Build villagergender
+    runs-on: ubuntu-latest
+    outputs:
+      wrapper_generated: ${{ steps.wrapper.outputs.generated }}
+    defaults:
+      run:
+        working-directory: villagergender-26.2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.0.0'
+
+      - name: Ensure binary Gradle wrapper exists
+        id: wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Bootstrapping Gradle 9.0.0 wrapper for villagergender-26.2..."
+            gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          fi
+          chmod +x gradlew
+
+      - name: Build villagergender JAR
+        run: ./gradlew build --no-daemon
+
+      - name: Upload villagergender JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: villagergender-fabric-26.2-jar
+          path: |
+            villagergender-26.2/build/libs/*.jar
+            !villagergender-26.2/build/libs/*-sources.jar
+            !villagergender-26.2/build/libs/*-dev.jar
+
+      - name: Upload villagergender generated wrapper
+        if: steps.wrapper.outputs.generated == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: villagergender-gradle-wrapper
+          path: |
+            villagergender-26.2/gradlew
+            villagergender-26.2/gradlew.bat
+            villagergender-26.2/gradle/wrapper/gradle-wrapper.jar
+            villagergender-26.2/gradle/wrapper/gradle-wrapper.properties
+
+  build-golem-mod:
+    name: Build golemfamily
+    runs-on: ubuntu-latest
+    outputs:
+      wrapper_generated: ${{ steps.wrapper.outputs.generated }}
+    defaults:
+      run:
+        working-directory: golemfamily-26.2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.0.0'
+
+      - name: Ensure binary Gradle wrapper exists
+        id: wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Bootstrapping Gradle 9.0.0 wrapper for golemfamily-26.2..."
+            gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          fi
+          chmod +x gradlew
+
+      - name: Build golemfamily JAR
+        run: ./gradlew build --no-daemon
+
+      - name: Upload golemfamily JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: golemfamily-fabric-26.2-jar
+          path: |
+            golemfamily-26.2/build/libs/*.jar
+            !golemfamily-26.2/build/libs/*-sources.jar
+            !golemfamily-26.2/build/libs/*-dev.jar
+
+      - name: Upload golemfamily generated wrapper
+        if: steps.wrapper.outputs.generated == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: golemfamily-gradle-wrapper
+          path: |
+            golemfamily-26.2/gradlew
+            golemfamily-26.2/gradlew.bat
+            golemfamily-26.2/gradle/wrapper/gradle-wrapper.jar
+            golemfamily-26.2/gradle/wrapper/gradle-wrapper.properties
+
+  commit-wrappers:
+    name: Commit generated Gradle wrappers
+    needs: [build-villager-mod, build-golem-mod]
+    if: github.event_name != 'pull_request' && (needs.build-villager-mod.outputs.wrapper_generated == 'true' || needs.build-golem-mod.outputs.wrapper_generated == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Download villagergender wrapper
+        if: needs.build-villager-mod.outputs.wrapper_generated == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: villagergender-gradle-wrapper
+          path: villagergender-26.2
+
+      - name: Download golemfamily wrapper
+        if: needs.build-golem-mod.outputs.wrapper_generated == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: golemfamily-gradle-wrapper
+          path: golemfamily-26.2
+
+      - name: Commit generated wrappers back to repository
+        run: |
+          if [ -f "villagergender-26.2/gradlew" ]; then chmod +x "villagergender-26.2/gradlew"; fi
+          if [ -f "golemfamily-26.2/gradlew" ]; then chmod +x "golemfamily-26.2/gradlew"; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for dir in "villagergender-26.2" "golemfamily-26.2"; do
+            if [ -f "$dir/gradle/wrapper/gradle-wrapper.jar" ]; then
+              git add "$dir/gradlew" "$dir/gradlew.bat" "$dir/gradle/wrapper/gradle-wrapper.jar" "$dir/gradle/wrapper/gradle-wrapper.properties"
+              git update-index --chmod=+x "$dir/gradlew" || true
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "No new wrapper changes to commit."
+          else
+            git commit -m "chore(gradle): add generated Gradle wrapper files [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}" || echo "::warning::Could not push wrapper files (enable Actions Read & Write workflow permissions in Settings -> Actions -> General)."
+          fi
+
+  publish-release:
+    name: Publish GitHub Release (Both JARs)
+    needs: [build-villager-mod, build-golem-mod]
+    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download villagergender JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: villagergender-fabric-26.2-jar
+          path: release-assets
+
+      - name: Download golemfamily JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: golemfamily-fabric-26.2-jar
+          path: release-assets
+
+      - name: Publish both JARs to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest Build (Both Fabric Mods)' }}
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+          make_latest: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+          generate_release_notes: true
+          files: release-assets/*.jar

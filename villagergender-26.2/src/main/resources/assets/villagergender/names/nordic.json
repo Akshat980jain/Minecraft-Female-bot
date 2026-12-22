@@ -1,0 +1,42 @@
+{
+  "male": [
+    "Bjorn",
+    "Eirik",
+    "Halvar",
+    "Ivar",
+    "Leif",
+    "Magnus",
+    "Odin",
+    "Ragnar",
+    "Soren",
+    "Torsten",
+    "Ulrik",
+    "Viggo"
+  ],
+  "female": [
+    "Astrid",
+    "Birgit",
+    "Eira",
+    "Freja",
+    "Gudrun",
+    "Helga",
+    "Ingrid",
+    "Liv",
+    "Ragna",
+    "Runa",
+    "Signe",
+    "Thyra"
+  ],
+  "surnames": [
+    "Skold",
+    "Frostholm",
+    "Ironbark",
+    "Lindholm",
+    "Bjornsson",
+    "Stormvik",
+    "Fjord",
+    "Ashwood",
+    "Haldors",
+    "Solberg"
+  ]
+}

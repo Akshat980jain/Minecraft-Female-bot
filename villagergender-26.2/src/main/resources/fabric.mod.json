@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "villagergender",
+  "version": "${version}",
+  "name": "Villager Gender",
+  "description": "Assigns persistent MALE / FEMALE gender attributes to villagers with custom female textures and optional nametag symbols.",
+  "authors": [
+    "ModAuthor"
+  ],
+  "license": "MIT",
+  "icon": "assets/villagergender/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.villagergender.VillagerGenderMod"
+    ],
+    "client": [
+      "com.example.villagergender.client.VillagerGenderClient"
+    ]
+  },
+  "mixins": [
+    "villagergender.mixins.json",
+    {
+      "config": "villagergender.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "male": [
+    "Haruto",
+    "Ren",
+    "Sota",
+    "Kaito",
+    "Takumi",
+    "Kenji",
+    "Akira",
+    "Daiki",
+    "Yuto",
+    "Riku",
+    "Hinata",
+    "Shin"
+  ],
+  "female": [
+    "Aoi",
+    "Hana",
+    "Mei",
+    "Sakura",
+    "Yuki",
+    "Kana",
+    "Mio",
+    "Nana",
+    "Rei",
+    "Sora",
+    "Yui",
+    "Emi"
+  ],
+  "surnames": [
+    "Tanaka",
+    "Sato",
+    "Kuroda",
+    "Mori",
+    "Hayashi",
+    "Aoki",
+    "Fujimoto",
+    "Hoshino",
+    "Kobayashi",
+    "Watanabe"
+  ]
+}

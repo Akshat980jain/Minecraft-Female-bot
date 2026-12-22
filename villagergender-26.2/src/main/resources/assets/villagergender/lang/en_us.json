@@ -1,0 +1,22 @@
+{
+  "item.villagergender.villager_inspector": "Villager Inspector",
+  "item.villagergender.wedding_ring": "Wedding Ring",
+  "item.villagergender.name_scroll": "Villager Name Scroll",
+  "item.villagergender.male_villager_spawn_egg": "Male Villager Spawn Egg",
+  "item.villagergender.female_villager_spawn_egg": "Female Villager Spawn Egg",
+  "advancement.villagergender.first_family.title": "First Family",
+  "advancement.villagergender.first_family.description": "Welcome a newborn villager baby.",
+  "advancement.villagergender.wedding_bells.title": "Wedding Bells",
+  "advancement.villagergender.wedding_bells.description": "Witness two villagers pair up.",
+  "advancement.villagergender.thriving_village.title": "Thriving Village",
+  "advancement.villagergender.thriving_village.description": "Build a multi-generation village.",
+  "subtitles.villagergender.villager_female.ambient": "Villager hums",
+  "subtitles.villagergender.villager_female.trade": "Villager greets",
+  "subtitles.villagergender.villager_female.yes": "Villager agrees",
+  "subtitles.villagergender.villager_female.no": "Villager disagrees",
+  "subtitles.villagergender.villager_female.hurt": "Villager hurts",
+  "message.villagergender.greeting.1": "Lovely weather for trading!",
+  "message.villagergender.greeting.2": "Good to see a friendly face in the village.",
+  "message.villagergender.greeting.3": "Fresh goods ready if you have emeralds.",
+  "message.villagergender.greeting.4": "Safe travels out beyond the village fence!"
+}

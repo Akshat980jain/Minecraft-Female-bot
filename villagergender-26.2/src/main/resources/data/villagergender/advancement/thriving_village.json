@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancement.villagergender.thriving_village.title"
+    },
+    "description": {
+      "translate": "advancement.villagergender.thriving_village.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "villagergender:wedding_bells",
+  "criteria": {
+    "thriving": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,5 +1,10 @@
 import type { GolemGeneratedFile, GolemModConfig } from '../types/golemMod';
 import { generateGolemBuilderAndDocs } from './golemBuilderGenerator';
+import {
+  buildGitAttributes,
+  buildModGitIgnore,
+  buildSingleModWorkflowYaml,
+} from './githubCiGenerator';
 
 export function sanitizeGolemModId(raw: string): string {
   const cleaned = raw.toLowerCase().replace(/[^a-z0-9_]/g, '');
@@ -148,55 +153,33 @@ java {
 `,
     },
     {
+      path: '.gitignore',
+      name: '.gitignore',
+      language: 'text',
+      category: 'build',
+      description: 'Keeps Gradle caches, compiled outputs, run folders, and IDE files out of Git while preserving gradle-wrapper.jar.',
+      content: buildModGitIgnore(),
+    },
+    {
+      path: '.gitattributes',
+      name: '.gitattributes',
+      language: 'text',
+      category: 'build',
+      description: 'Enforces LF line endings for gradlew and workflow files so Linux GitHub Actions runners execute cleanly.',
+      content: buildGitAttributes(),
+    },
+    {
       path: '.github/workflows/build.yml',
       name: 'build.yml',
       language: 'text',
       category: 'build',
-      description: 'GitHub Actions cloud build compiling the standalone Golem mod JAR.',
-      content: `name: Build Fabric Mod (.jar)
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Java ${javaVer}
-        uses: actions/setup-java@v4
-        with:
-          java-version: '${javaVer}'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Make gradlew executable (if present)
-        run: |
-          if [ -f gradlew ]; then chmod +x gradlew; fi
-
-      - name: Build Mod JAR
-        run: |
-          if [ -f gradlew ]; then
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-
-      - name: Upload compiled JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${modId}-fabric-${cfg.minecraftVersion}-jars
-          path: |
-            build/libs/*.jar
-`,
+      description: 'GitHub Actions cloud build — bootstraps the binary Gradle wrapper if missing, compiles the standalone Golem mod JAR, and publishes to Artifacts & Releases.',
+      content: buildSingleModWorkflowYaml({
+        modId,
+        minecraftVersion: cfg.minecraftVersion,
+        targetMcVersion: cfg.targetMcVersion,
+        javaTarget: javaVer,
+      }),
     },
     {
       path: 'src/main/resources/fabric.mod.json',

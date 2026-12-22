@@ -3,6 +3,13 @@ import type { ModConfig } from '../types/mod';
 import type { GolemModConfig } from '../types/golemMod';
 import { sanitizeModId } from './modGenerator';
 import { sanitizeGolemModId } from './golemModGenerator';
+import {
+  buildGitAttributes,
+  buildMonoRepoReadme,
+  buildMonoRepoWorkflowYaml,
+  buildRootGitIgnore,
+  type GitHubCiPreferences,
+} from './githubCiGenerator';
 import { buildModZipManifest, type ModZipManifest, type ZipManifestEntry } from './zipExporter';
 import { buildGolemZipManifest } from './golemZipExporter';
 
@@ -14,162 +21,105 @@ export interface BundleMeta {
   golemFolder: string;
   readme: string;
   workflowYaml: string;
+  gitignore: string;
+  gitattributes: string;
 }
 
 export function buildBundleMeta(
   villagerConfig: ModConfig,
   golemConfig: GolemModConfig,
+  ciPrefs?: Partial<GitHubCiPreferences>,
 ): BundleMeta {
   const villagerModId = sanitizeModId(villagerConfig.modId);
   const golemModId = sanitizeGolemModId(golemConfig.modId);
   const villagerFolder = `${villagerModId}-${villagerConfig.minecraftVersion}`;
-  const golemFolder = `${golemModId}-${golemConfig.minecraftVersion}`;
-  const mcTag = villagerConfig.minecraftVersion === golemConfig.minecraftVersion
-    ? villagerConfig.minecraftVersion
-    : `${villagerConfig.minecraftVersion}-${golemConfig.minecraftVersion}`;
+  const rawGolemFolder = `${golemModId}-${golemConfig.minecraftVersion}`;
+  const golemFolder =
+    rawGolemFolder === villagerFolder ? `${rawGolemFolder}-golem` : rawGolemFolder;
+  const mcTag =
+    villagerConfig.minecraftVersion === golemConfig.minecraftVersion
+      ? villagerConfig.minecraftVersion
+      : `${villagerConfig.minecraftVersion}-${golemConfig.minecraftVersion}`;
   const filename = `villager-and-golem-bundle-${mcTag}.zip`;
 
-  const readme = `# Combined Download — Two Completely Separate Fabric Mods
+  const readme = buildMonoRepoReadme({
+    villagerConfig,
+    golemConfig,
+    villagerModId,
+    golemModId,
+    villagerFolder,
+    golemFolder,
+    prefs: ciPrefs,
+  });
 
-This archive clubs **both** standalone Fabric mod projects into one download while keeping them **100% separate** — zero shared code and zero cross-mod dependencies.
+  const workflowYaml = buildMonoRepoWorkflowYaml({
+    villagerModId,
+    villagerMcVersion: villagerConfig.minecraftVersion,
+    villagerTargetMcVersion: villagerConfig.targetMcVersion,
+    villagerJavaTarget: villagerConfig.javaTarget,
+    villagerFolder,
+    golemModId,
+    golemMcVersion: golemConfig.minecraftVersion,
+    golemTargetMcVersion: golemConfig.targetMcVersion,
+    golemJavaTarget: golemConfig.javaTarget,
+    golemFolder,
+    options: {
+      autoCommitWrapper: ciPrefs?.autoCommitWrapper,
+      publishRollingRelease: ciPrefs?.publishRollingRelease,
+      defaultBranch: ciPrefs?.defaultBranch,
+    },
+  });
 
-## Folder Layout
-- \`${villagerFolder}/\` — **${villagerConfig.modName}** (\`${villagerModId}\`)
-  - Compiles to its own independent \`.jar\` (e.g. \`${villagerModId}-${villagerConfig.modVersion}.jar\`)
-  - Target: Minecraft \`${villagerConfig.minecraftVersion}\`, Fabric Loader \`>=${villagerConfig.fabricLoaderVersion}\`, Java \`${villagerConfig.javaTarget}\`
-- \`${golemFolder}/\` — **${golemConfig.modName}** (\`${golemModId}\`)
-  - Compiles to its own independent \`.jar\` (e.g. \`${golemModId}-${golemConfig.modVersion}.jar\`)
-  - Target: Minecraft \`${golemConfig.minecraftVersion}\`, Fabric Loader \`>=${golemConfig.fabricLoaderVersion}\`, Java \`${golemConfig.javaTarget}\`
-- \`.github/workflows/build-all.yml\` — Optional GitHub Actions workflow that compiles **both** separate JARs in one run and uploads two separate artifacts.
-
-## How to Build Both Separate JARs
-
-### Option A — GitHub Actions (Recommended, Zero Local Gradle Setup)
-1. Push/upload the entire extracted contents of this bundle (including \`.github/workflows/build-all.yml\`) to a new GitHub repository.
-2. Open **Actions** → select **Build Both Fabric Mods (Separate JARs)** → click **Run workflow**.
-3. Download both separate artifacts:
-   - \`${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar\`
-   - \`${golemModId}-fabric-${golemConfig.minecraftVersion}-jar\`
-4. Place whichever \`.jar\` (or both) you want into your Minecraft \`mods/\` folder alongside Fabric API.
-
-### Option B — Local Build (IntelliJ IDEA or VS Code)
-Build each folder independently as its own Gradle project:
-- Open \`${villagerFolder}/\` and run \`gradle build\` (or \`gradle wrapper\` once, then \`./gradlew.bat build\`).
-- Open \`${golemFolder}/\` and run \`gradle build\` (or \`gradle wrapper\` once, then \`./gradlew.bat build\`).
-
-You can install both JARs together in Minecraft or remove either one at any time without affecting the other.
-
-## Quick Breeding Reference
-- **Villagers (\`/${villagerModId} breedstatus\`):** Needs one Male + one Female adult, vanilla food (3 bread or 12 carrots/potatoes/beetroots each), and 1 unclaimed bed per baby.
-- **Iron Golems (\`/${golemModId} info\`):** Needs one Male + one Female adult within 16 blocks given poppies within 30s, plus ${golemConfig.ironCostPerBirth} iron ingots (Sneak + right-click a golem with iron, carry iron in inventory, run \`/${golemModId} ledger add ${golemConfig.ironCostPerBirth}\`, or use Creative mode).
-`;
-
-  const workflowYaml = `name: Build Both Fabric Mods (Separate JARs)
-
-on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build-villager-mod:
-    name: Build ${villagerModId}
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ${villagerFolder}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java ${villagerConfig.javaTarget}
-        uses: actions/setup-java@v4
-        with:
-          java-version: '${villagerConfig.javaTarget}'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build ${villagerModId} JAR
-        run: |
-          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            chmod +x gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-
-      - name: Upload ${villagerModId} JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar
-          path: |
-            ${villagerFolder}/build/libs/*.jar
-            !${villagerFolder}/build/libs/*-sources.jar
-
-  build-golem-mod:
-    name: Build ${golemModId}
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ${golemFolder}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java ${golemConfig.javaTarget}
-        uses: actions/setup-java@v4
-        with:
-          java-version: '${golemConfig.javaTarget}'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Build ${golemModId} JAR
-        run: |
-          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            chmod +x gradlew
-            ./gradlew build --no-daemon
-          else
-            gradle build --no-daemon
-          fi
-
-      - name: Upload ${golemModId} JAR artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${golemModId}-fabric-${golemConfig.minecraftVersion}-jar
-          path: |
-            ${golemFolder}/build/libs/*.jar
-            !${golemFolder}/build/libs/*-sources.jar
-`;
-
-  return { filename, villagerFolder, golemFolder, readme, workflowYaml };
+  return {
+    filename,
+    villagerFolder,
+    golemFolder,
+    readme,
+    workflowYaml,
+    gitignore: buildRootGitIgnore(),
+    gitattributes: buildGitAttributes(),
+  };
 }
 
 export async function buildBundleZipManifest(
   villagerConfig: ModConfig,
   golemConfig: GolemModConfig,
   customTextureUrl?: string | null,
+  ciPrefs?: Partial<GitHubCiPreferences>,
 ): Promise<ModZipManifest> {
   const [villagerManifest, golemManifest] = await Promise.all([
     buildModZipManifest(villagerConfig, customTextureUrl),
     buildGolemZipManifest(golemConfig),
   ]);
-  const meta = buildBundleMeta(villagerConfig, golemConfig);
+  const meta = buildBundleMeta(villagerConfig, golemConfig, ciPrefs);
 
   const entries: ZipManifestEntry[] = [
     {
-      path: 'README_BUNDLE.md',
-      name: 'README_BUNDLE.md',
+      path: 'README.md',
+      name: 'README.md',
       group: 'docs',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.readme).byteLength,
-      description: 'Guide explaining both separate mod folders, independent builds, and breeding rules.',
+      description: 'Mono-repo guide explaining both separate mod folders, Actions builds, Releases, and breeding diagnostics.',
       textContent: meta.readme,
+    },
+    {
+      path: '.gitignore',
+      name: '.gitignore',
+      group: 'config',
+      kind: 'text',
+      sizeBytes: textEncoder.encode(meta.gitignore).byteLength,
+      description: 'Root ignore rules keeping Gradle caches and build outputs out of Git while preserving gradle-wrapper.jar.',
+      textContent: meta.gitignore,
+    },
+    {
+      path: '.gitattributes',
+      name: '.gitattributes',
+      group: 'config',
+      kind: 'text',
+      sizeBytes: textEncoder.encode(meta.gitattributes).byteLength,
+      description: 'Enforces LF line endings on gradlew and YAML workflows so Linux GitHub Actions runners stay reliable.',
+      textContent: meta.gitattributes,
     },
     {
       path: '.github/workflows/build-all.yml',
@@ -177,20 +127,16 @@ export async function buildBundleZipManifest(
       group: 'config',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.workflowYaml).byteLength,
-      description: 'GitHub Actions workflow compiling BOTH standalone JARs as two separate artifacts.',
+      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling BOTH standalone JARs, and publishing Artifacts & GitHub Releases.',
       textContent: meta.workflowYaml,
     },
   ];
-
-  // Keep the two projects strictly isolated in separate top-level folders
-  const safeGolemFolder =
-    meta.golemFolder === meta.villagerFolder ? `${meta.golemFolder}-golem` : meta.golemFolder;
 
   for (const entry of villagerManifest.entries) {
     entries.push({ ...entry, path: `${meta.villagerFolder}/${entry.path}` });
   }
   for (const entry of golemManifest.entries) {
-    entries.push({ ...entry, path: `${safeGolemFolder}/${entry.path}` });
+    entries.push({ ...entry, path: `${meta.golemFolder}/${entry.path}` });
   }
 
   const totalBytes = entries.reduce((sum, e) => sum + e.sizeBytes, 0);
@@ -212,8 +158,9 @@ export async function exportBundleModZip(
   villagerConfig: ModConfig,
   golemConfig: GolemModConfig,
   customTextureUrl?: string | null,
+  ciPrefs?: Partial<GitHubCiPreferences>,
 ): Promise<{ filename: string; fileCount: number }> {
-  const manifest = await buildBundleZipManifest(villagerConfig, golemConfig, customTextureUrl);
+  const manifest = await buildBundleZipManifest(villagerConfig, golemConfig, customTextureUrl, ciPrefs);
   const zip = new JSZip();
 
   for (const entry of manifest.entries) {

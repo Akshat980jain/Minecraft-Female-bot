@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_block"
+    },
+    "title": {
+      "translate": "advancements.golemfamily.golem_village.title"
+    },
+    "description": {
+      "translate": "advancements.golemfamily.golem_village.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "parent": "golemfamily:first_baby_golem",
+  "criteria": {
+    "village_placed": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

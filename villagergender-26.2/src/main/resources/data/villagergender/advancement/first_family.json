@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": {
+      "translate": "advancement.villagergender.first_family.title"
+    },
+    "description": {
+      "translate": "advancement.villagergender.first_family.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "bred_pair": {
+      "trigger": "minecraft:bred_animals"
+    }
+  }
+}

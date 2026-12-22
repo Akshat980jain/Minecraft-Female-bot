@@ -92,7 +92,7 @@ export function CodeStudioView({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Terminal className="w-3.5 h-3.5" />
-            Build .JAR Guide
+            GitHub CI Guide
           </button>
           <div className="flex items-center p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 shrink-0">
             <button

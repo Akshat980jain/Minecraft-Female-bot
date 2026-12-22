@@ -1,0 +1,42 @@
+{
+  "male": [
+    "Aelar",
+    "Caelum",
+    "Darius",
+    "Eldrin",
+    "Faelar",
+    "Garrick",
+    "Kaelen",
+    "Lyrian",
+    "Orin",
+    "Sylas",
+    "Theron",
+    "Zephyr"
+  ],
+  "female": [
+    "Alora",
+    "Brielle",
+    "Celeste",
+    "Elara",
+    "Fiora",
+    "Isolde",
+    "Lyra",
+    "Mirael",
+    "Nyssa",
+    "Seraphina",
+    "Thalia",
+    "Vespera"
+  ],
+  "surnames": [
+    "Silverleaf",
+    "Dawnwhisper",
+    "Emberforge",
+    "Starbrook",
+    "Briarstone",
+    "Mossvale",
+    "Windrunner",
+    "Sunmeadow",
+    "Moonhollow",
+    "Stonehearth"
+  ]
+}
