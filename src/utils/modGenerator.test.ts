@@ -188,6 +188,7 @@ test('villager breeding fixes prevent /summon MALE-lock, check siblings, spawn r
   assert.ok(breedMixin.includes('EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING)'));
   assert.ok(breedMixin.includes('.snapTo('));
   assert.ok(cmd.includes('Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)'));
+  assert.ok(cmd.includes('final String summary = String.format('));
   assert.ok(cmd.includes('breedstatus'));
 
   // Zero stale pre-26.2 package/method references on MC 26.2

@@ -1204,12 +1204,13 @@ public final class VillagerGenderCommand {
                 males++;
             }
         }
-        int total = females + males;
-        int femalePct = total > 0 ? Math.round((females * 100.0F) / total) : 0;
-        source.sendSuccess(() -> Component.literal(
-            String.format("Nearby villagers (%d): %d Female (%d%%) / %d Male (%d%%)",
-                total, females, femalePct, males, total > 0 ? 100 - femalePct : 0)
-        ), false);
+        final int total = females + males;
+        final int femalePct = total > 0 ? Math.round((females * 100.0F) / total) : 0;
+        final String summary = String.format(
+            "Nearby villagers (%d): %d Female (%d%%) / %d Male (%d%%)",
+            total, females, femalePct, males, total > 0 ? 100 - femalePct : 0
+        );
+        source.sendSuccess(() -> Component.literal(summary), false);
         return total;
     }
 
