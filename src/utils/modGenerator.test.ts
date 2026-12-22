@@ -141,7 +141,7 @@ test('generateModFiles wires automatic biome switching, custom names, voice pitc
   const cmd = files.find((f) => f.name === 'VillagerGenderCommand.java')!;
   assert.ok(breedingHelper?.content.includes('canPairBreed'));
   assert.ok(breedingMixin?.content.includes('getBreedOffspring'));
-  assert.ok(breedingMixin?.content.includes('displayClientMessage'));
+  assert.ok(breedingMixin?.content.includes('sendOverlayMessage'));
   assert.ok(breedingMixin?.content.includes('baby.setAge(-24000)'));
   assert.ok(breedingMixin?.content.includes('eraseMemory(MemoryModuleType.BREED_TARGET)'));
   assert.ok(breedingMixin?.content.includes('catch (Throwable ex)'));
@@ -185,18 +185,33 @@ test('villager breeding fixes prevent /summon MALE-lock, check siblings, spawn r
   assert.ok(familyData.includes('shareParentA'));
   assert.ok(breedMixin.includes('ANGRY_VILLAGER'));
   assert.ok(breedMixin.includes('applyOffspringMetadata'));
-  assert.ok(breedMixin.includes('EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING)'));
+  assert.ok(breedMixin.includes('EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING)'));
   assert.ok(breedMixin.includes('.snapTo('));
+  assert.ok(cmd.includes('Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)'));
   assert.ok(cmd.includes('breedstatus'));
 
-  // Zero stale util.Identifier references on MC 26.2
+  // Zero stale pre-26.2 package/method references on MC 26.2
   for (const f of files) {
     if (f.language === 'java') {
-      assert.equal(
-        f.content.includes('net.minecraft.util.Identifier'),
-        false,
-        `Unexpected net.minecraft.util.Identifier in ${f.path}`,
-      );
+      assert.equal(f.content.includes('net.minecraft.util.Identifier'), false, `Unexpected net.minecraft.util.Identifier in ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.npc.Villager'), false, `Unexpected old Villager import in ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.npc.AbstractVillager'), false, `Unexpected old AbstractVillager import in ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.npc.WanderingTrader'), false, `Unexpected old WanderingTrader import in ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.monster.ZombieVillager'), false, `Unexpected old ZombieVillager import in ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.animal.IronGolem'), false, `Unexpected old IronGolem import in ${f.path}`);
+      assert.equal(f.content.includes('EntityType.VILLAGER'), false, `Unexpected EntityType.VILLAGER in ${f.path}`);
+      assert.equal(f.content.includes('displayClientMessage'), false, `Unexpected displayClientMessage in ${f.path}`);
+      assert.equal(f.content.includes('source.hasPermission(2)'), false, `Unexpected source.hasPermission(2) in ${f.path}`);
+      assert.equal(f.content.includes('Lnet/minecraft/world/entity/npc/Villager;'), false, `Unexpected old Villager Mixin descriptor in ${f.path}`);
     }
   }
+
+  // Legacy MC 1.21.5 must still emit pre-26.2 imports/methods
+  const legacyFiles = generateModFiles({ ...DEFAULT_MOD_CONFIG, targetMcVersion: '1.21.5', minecraftVersion: '1.21.5', javaTarget: '21' });
+  const legacyCmd = legacyFiles.find((f) => f.name === 'VillagerGenderCommand.java')!.content;
+  assert.ok(legacyCmd.includes('import net.minecraft.world.entity.npc.Villager;'));
+  assert.ok(legacyCmd.includes('source -> source.hasPermission(2)'));
+  assert.ok(legacyCmd.includes('EntityType.VILLAGER.create'));
+  const legacyBreed = legacyFiles.find((f) => f.name === 'VillagerBreedingMixin.java')!.content;
+  assert.ok(legacyBreed.includes('displayClientMessage'));
 });

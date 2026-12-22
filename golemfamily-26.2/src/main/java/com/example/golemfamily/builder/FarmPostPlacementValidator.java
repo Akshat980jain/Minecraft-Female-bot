@@ -4,7 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -22,7 +22,7 @@ public final class FarmPostPlacementValidator {
                     cursor.set(x, y, z);
                     BlockState state = level.getBlockState(cursor);
                     if (state.is(Blocks.FARMLAND) && hasNearbyWater(level, cursor)) {
-                        level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                        level.setBlock(cursor, state.setValue(FarmlandBlock.MOISTURE, FarmlandBlock.MAX_MOISTURE), 3);
                         BlockPos above = cursor.above();
                         if (level.getBlockState(above).isAir()) {
                             level.setBlock(above, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0), 3);

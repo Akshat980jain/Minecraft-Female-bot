@@ -12,9 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -50,7 +50,7 @@ public abstract class VillagerBreedingMixin {
                         3, 0.3, 0.2, 0.3, 0.02
                 );
                 for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(self) <= 256.0)) {
-                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                    nearby.sendOverlayMessage(Component.literal("Breeding blocked: " + blockReason));
                 }
             }
         }
@@ -76,7 +76,7 @@ public abstract class VillagerBreedingMixin {
                         3, 0.3, 0.2, 0.3, 0.02
                 );
                 for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(self) <= 256.0)) {
-                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                    nearby.sendOverlayMessage(Component.literal("Breeding blocked: " + blockReason));
                 }
                 VillagerGenderMod.LOGGER.info("[{}] Blocked villager breeding: {}", VillagerGenderMod.MOD_ID, blockReason);
                 cir.setReturnValue(null);
@@ -98,14 +98,14 @@ public abstract class VillagerBreedingMixin {
         String genderLabel = baby instanceof VillagerGenderAccess acc ? acc.villagergender$getGender().name() : "UNKNOWN";
         VillagerGenderMod.LOGGER.info("[{}] Baby {} villager born!", VillagerGenderMod.MOD_ID, genderLabel);
         for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(baby) <= 256.0)) {
-            nearby.displayClientMessage(Component.literal("A baby " + genderLabel + " villager was born!"), true);
+            nearby.sendOverlayMessage(Component.literal("A baby " + genderLabel + " villager was born!"));
         }
         if (!villagergender$spawningTwin) {
             double twinChance = Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0;
             if (baby.getRandom().nextDouble() < twinChance) {
                 villagergender$spawningTwin = true;
                 try {
-                    Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+                    Villager twin = EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING);
                     if (twin != null) {
                         twin.setVillagerData(baby.getVillagerData());
                         twin.setAge(-24000);

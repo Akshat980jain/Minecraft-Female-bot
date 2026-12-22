@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,7 +31,7 @@ public class VillagerInspectorItem extends Item {
                         villager.getVillagerData().type().unwrapKey()
                                 .map(k -> k.identifier().getPath()).orElse("plains")
                 );
-                player.displayClientMessage(Component.literal(summary), false);
+                player.sendSystemMessage(Component.literal(summary));
             }
             return InteractionResult.SUCCESS;
         }

@@ -32,6 +32,17 @@ export function generateGolemModFiles(cfg: GolemModConfig): GolemGeneratedFile[]
   const idClass = cfg.targetMcVersion === '26.2' ? 'Identifier' : 'ResourceLocation';
   const idImport = `net.minecraft.resources.${idClass}`;
   const posMethod = cfg.targetMcVersion === '1.21.4' ? 'moveTo' : 'snapTo';
+  const ironGolemImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.animal.IronGolem'
+    : 'net.minecraft.world.entity.animal.golem.IronGolem';
+  const ironGolemDesc = isLegacyLoom
+    ? 'Lnet/minecraft/world/entity/animal/IronGolem;'
+    : 'Lnet/minecraft/world/entity/animal/golem/IronGolem;';
+  const entityTypesClass = isLegacyLoom ? 'EntityType' : 'EntityTypes';
+  const overlayMsg = (playerVar: string, expr: string) =>
+    isLegacyLoom
+      ? `${playerVar}.displayClientMessage(${expr}, true)`
+      : `${playerVar}.sendOverlayMessage(${expr})`;
   const femaleProb = (Math.max(0, Math.min(100, Math.round(cfg.femaleChance))) / 100).toFixed(2);
 
   const commonMixins = ['IronGolemMixin'];
@@ -474,8 +485,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.${entityTypesClass};
+import ${ironGolemImport};
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -609,7 +620,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     @Unique
     private static void gf$notify(Player player, String message) {
         if (player != null) {
-            player.displayClientMessage(Component.literal(message), true);
+            ${overlayMsg('player', 'Component.literal(message)')};
         }
     }
 
@@ -856,7 +867,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
 
     @Unique
     private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
-        IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+        IronGolem baby = ${entityTypesClass}.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
         if (baby == null) return;
         baby.${posMethod}(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
@@ -874,7 +885,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
             mother.playSound(SoundEvents.ANVIL_USE, 0.7f, 1.35f);
             for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(mother) <= 256.0)) {
-                nearby.displayClientMessage(Component.literal("A baby " + bAccess.${modId}$getGender().name() + " Iron Golem was born!"), true);
+                ${overlayMsg('nearby', `Component.literal("A baby " + bAccess.${modId}$getGender().name() + " Iron Golem was born!")`)};
             }
         }
     }
@@ -971,8 +982,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import ${idImport};
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.${entityTypesClass};
+import ${ironGolemImport};
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import java.util.Comparator;
@@ -1024,7 +1035,7 @@ public final class GolemFamilyCommand {
                                 .executes(ctx -> {
                                     String variant = StringArgumentType.getString(ctx, "variant").toLowerCase();
                                     CommandSourceStack src = ctx.getSource();
-                                    IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                    IronGolem golem = ${entityTypesClass}.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
                                     if (golem == null) return 0;
                                     golem.${posMethod}(src.getPosition().x, src.getPosition().y, src.getPosition().z, 0.0f, 0.0f);
                                     IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
@@ -1117,7 +1128,7 @@ public final class GolemFamilyCommand {
       content: `package ${pkg}.ai;
 
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.IronGolem;
+import ${ironGolemImport};
 
 /** Extended #4: Parental protection AI — parents target hostiles attacking offspring. */
 public class IronGolemProtectionGoal extends Goal {
@@ -1143,7 +1154,7 @@ public class IronGolemProtectionGoal extends Goal {
       content: `package ${pkg}.ai;
 
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.IronGolem;
+import ${ironGolemImport};
 
 /** Extended #5: Family following behavior for baby iron golems. */
 public class IronGolemFollowFamilyGoal extends Goal {
@@ -1169,7 +1180,7 @@ public class IronGolemFollowFamilyGoal extends Goal {
       content: `package ${pkg}.ai;
 
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.IronGolem;
+import ${ironGolemImport};
 
 /** Extended #6: Mourning behavior — pauses and offers poppies when a relative dies. */
 public class IronGolemMourningGoal extends Goal {
@@ -1277,7 +1288,7 @@ import ${pkg}.data.IronGolemFamilyAccess;
 import net.minecraft.client.renderer.entity.IronGolemRenderer;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
 import ${idImport};
-import net.minecraft.world.entity.animal.IronGolem;
+import ${ironGolemImport};
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -1287,7 +1298,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(IronGolemRenderer.class)
 public abstract class IronGolemRendererMixin {
     @Inject(
-            method = "extractRenderState(Lnet/minecraft/world/entity/animal/IronGolem;Lnet/minecraft/client/renderer/entity/state/IronGolemRenderState;F)V",
+            method = "extractRenderState(${ironGolemDesc}Lnet/minecraft/client/renderer/entity/state/IronGolemRenderState;F)V",
             at = @At("TAIL")
     )
     private void gf$extract(IronGolem entity, IronGolemRenderState state, float tickDelta, CallbackInfo ci) {

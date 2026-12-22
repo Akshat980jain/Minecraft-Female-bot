@@ -1,0 +1,590 @@
+Run ./gradlew build --no-daemon
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.5.0-bin.zip
+.............10%.............20%..............30%.............40%.............50%..............60%.............70%..............80%.............90%.............100%
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.17.1
+
+> Task :compileJava
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:17: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:4: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:8: error: cannot find symbol
+    private final IronGolem golem;
+                  ^
+  symbol:   class IronGolem
+  location: class IronGolemMourningGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:10: error: cannot find symbol
+    public IronGolemMourningGoal(IronGolem golem) {
+                                 ^
+  symbol:   class IronGolem
+  location: class IronGolemMourningGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:4: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:8: error: cannot find symbol
+    private final IronGolem parent;
+                  ^
+  symbol:   class IronGolem
+  location: class IronGolemProtectionGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:10: error: cannot find symbol
+    public IronGolemProtectionGoal(IronGolem parent) {
+                                   ^
+  symbol:   class IronGolem
+  location: class IronGolemProtectionGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:4: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:8: error: cannot find symbol
+    private final IronGolem child;
+                  ^
+  symbol:   class IronGolem
+  location: class IronGolemFollowFamilyGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:10: error: cannot find symbol
+    public IronGolemFollowFamilyGoal(IronGolem child) {
+                                     ^
+  symbol:   class IronGolem
+  location: class IronGolemFollowFamilyGoal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:7: error: cannot find symbol
+import net.minecraft.world.level.block.FarmBlock;
+                                      ^
+  symbol:   class FarmBlock
+  location: package net.minecraft.world.level.block
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/village/GolemVillagePlacer.java:8: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:23: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:146: error: cannot find symbol
+    private void gf$ensureInitialized(IronGolem self) {
+                                      ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:324: error: cannot find symbol
+    private String gf$tryPairNearby(ServerLevel level, IronGolem self, Player player) {
+                                                       ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:401: error: cannot find symbol
+    private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
+                                                 ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:41: error: cannot find symbol
+@Mixin(IronGolem.class)
+       ^
+  symbol: class IronGolem
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:36: error: cannot find symbol
+                            IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                            ^
+  symbol:   class IronGolem
+  location: class GolemFamilyCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:36: error: cannot find symbol
+                            IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                                                                  ^
+  symbol:   class IronGolem
+  location: class GolemFamilyCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:37: error: cannot find symbol
+                                    .min(Comparator.comparingDouble(g -> g.distanceToSqr(src.getPosition())))
+                                                                          ^
+  symbol:   method distanceToSqr(Vec3)
+  location: variable g of type Object
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:69: error: cannot find symbol
+                                    IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                    ^
+  symbol:   class IronGolem
+  location: class GolemFamilyCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:69: error: cannot find symbol
+                                    IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                                                ^
+  symbol:   variable IRON_GOLEM
+  location: class EntityType
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:94: error: cannot find symbol
+                                    IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                    ^
+  symbol:   class IronGolem
+  location: class GolemFamilyCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:94: error: cannot find symbol
+                                    IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                                                                          ^
+  symbol:   class IronGolem
+  location: class GolemFamilyCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:95: error: cannot find symbol
+                                            .min(Comparator.comparingDouble(g -> g.distanceToSqr(src.getPosition())))
+                                                                                  ^
+  symbol:   method distanceToSqr(Vec3)
+  location: variable g of type Object
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:25: error: cannot find symbol
+                        level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                                                              ^
+  symbol:   variable FarmBlock
+  location: class FarmPostPlacementValidator
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:25: error: cannot find symbol
+                        level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                                                                                  ^
+  symbol:   variable FarmBlock
+  location: class FarmPostPlacementValidator
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/village/GolemVillagePlacer.java:30: error: cannot find symbol
+        int golemCount = level.getEntitiesOfClass(IronGolem.class, box).size();
+                                                  ^
+  symbol:   class IronGolem
+  location: class GolemVillagePlacer
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:50: error: cannot find symbol
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                       ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:53: error: cannot find symbol
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                       ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:56: error: cannot find symbol
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                       ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:96: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:96: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+                          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:155: error: cannot find symbol
+            player.displayClientMessage(Component.literal(message), true);
+                  ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable player of type Player
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:161: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:161: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+                          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:251: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:251: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+                          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:325: error: cannot find symbol
+        List<IronGolem> candidates = level.getEntitiesOfClass(
+             ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:326: error: cannot find symbol
+                IronGolem.class,
+                ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:331: error: cannot find symbol
+        for (IronGolem other : candidates) {
+             ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:372: error: cannot find symbol
+            IronGolem motherEntity = selfIsFemale ? self : other;
+            ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:373: error: cannot find symbol
+            IronGolem fatherEntity = selfIsFemale ? other : self;
+            ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:402: error: cannot find symbol
+        IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:402: error: cannot find symbol
+        IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+                                   ^
+  symbol:   variable IRON_GOLEM
+  location: class EntityType
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:420: error: cannot find symbol
+                nearby.displayClientMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"), true);
+                      ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable nearby of type ServerPlayer
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:426: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:426: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+                          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:433: error: cannot find symbol
+        ((IronGolem) (Object) this).getEntityData().set(GF_GENDER, gender.getCode());
+          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:437: error: cannot find symbol
+    @Override public void golemfamily$ensureInitialized() { gf$ensureInitialized((IronGolem) (Object) this); }
+                                                                                  ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:439: error: cannot find symbol
+        int idx = ((IronGolem) (Object) this).getEntityData().get(GF_STAGE);
+                    ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:444: error: cannot find symbol
+        ((IronGolem) (Object) this).getEntityData().set(GF_STAGE, stage.ordinal());
+          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:459: error: cannot find symbol
+        return ((IronGolem) (Object) this).getEntityData().get(GF_PREGNANCY);
+                 ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:462: error: cannot find symbol
+        ((IronGolem) (Object) this).getEntityData().set(GF_PREGNANCY, Math.max(0, ticks));
+          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:476: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+        ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:476: error: cannot find symbol
+        IronGolem self = (IronGolem) (Object) this;
+                          ^
+  symbol:   class IronGolem
+  location: class IronGolemMixin
+56 errors
+
+
+> Task :compileJava FAILED
+FAILURE: Build failed with an exception.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797933865438.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/build/reports/problems/problems-report.html
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:17: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:4: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:8: error: cannot find symbol
+      private final IronGolem golem;
+                    ^
+    symbol:   class IronGolem
+    location: class IronGolemMourningGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemMourningGoal.java:10: error: cannot find symbol
+      public IronGolemMourningGoal(IronGolem golem) {
+                                   ^
+    symbol:   class IronGolem
+    location: class IronGolemMourningGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:4: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:8: error: cannot find symbol
+      private final IronGolem parent;
+                    ^
+    symbol:   class IronGolem
+    location: class IronGolemProtectionGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemProtectionGoal.java:10: error: cannot find symbol
+      public IronGolemProtectionGoal(IronGolem parent) {
+                                     ^
+    symbol:   class IronGolem
+    location: class IronGolemProtectionGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:4: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:8: error: cannot find symbol
+      private final IronGolem child;
+                    ^
+    symbol:   class IronGolem
+    location: class IronGolemFollowFamilyGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/ai/IronGolemFollowFamilyGoal.java:10: error: cannot find symbol
+      public IronGolemFollowFamilyGoal(IronGolem child) {
+                                       ^
+    symbol:   class IronGolem
+    location: class IronGolemFollowFamilyGoal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:7: error: cannot find symbol
+  import net.minecraft.world.level.block.FarmBlock;
+                                        ^
+    symbol:   class FarmBlock
+    location: package net.minecraft.world.level.block
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/village/GolemVillagePlacer.java:8: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:23: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:146: error: cannot find symbol
+      private void gf$ensureInitialized(IronGolem self) {
+                                        ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:324: error: cannot find symbol
+      private String gf$tryPairNearby(ServerLevel level, IronGolem self, Player player) {
+                                                         ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:401: error: cannot find symbol
+      private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
+                                                   ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:36: error: cannot find symbol
+                              IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                              ^
+    symbol:   class IronGolem
+    location: class GolemFamilyCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:36: error: cannot find symbol
+                              IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                                                                    ^
+    symbol:   class IronGolem
+    location: class GolemFamilyCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:69: error: cannot find symbol
+                                      IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                      ^
+    symbol:   class IronGolem
+    location: class GolemFamilyCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:69: error: cannot find symbol
+                                      IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                                                  ^
+    symbol:   variable IRON_GOLEM
+    location: class EntityType
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:94: error: cannot find symbol
+                                      IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                      ^
+    symbol:   class IronGolem
+    location: class GolemFamilyCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:94: error: cannot find symbol
+                                      IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                                                                            ^
+    symbol:   class IronGolem
+    location: class GolemFamilyCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:25: error: cannot find symbol
+                          level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                                                                ^
+    symbol:   variable FarmBlock
+    location: class FarmPostPlacementValidator
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/builder/FarmPostPlacementValidator.java:25: error: cannot find symbol
+                          level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                                                                                    ^
+    symbol:   variable FarmBlock
+    location: class FarmPostPlacementValidator
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/village/GolemVillagePlacer.java:30: error: cannot find symbol
+          int golemCount = level.getEntitiesOfClass(IronGolem.class, box).size();
+                                                    ^
+    symbol:   class IronGolem
+    location: class GolemVillagePlacer
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:50: error: cannot find symbol
+              SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                         ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:53: error: cannot find symbol
+              SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                         ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:56: error: cannot find symbol
+              SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+                                         ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:96: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:96: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+                            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:161: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:161: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+                            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:251: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:251: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+                            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:325: error: cannot find symbol
+          List<IronGolem> candidates = level.getEntitiesOfClass(
+               ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:326: error: cannot find symbol
+                  IronGolem.class,
+                  ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:331: error: cannot find symbol
+          for (IronGolem other : candidates) {
+               ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:372: error: cannot find symbol
+              IronGolem motherEntity = selfIsFemale ? self : other;
+              ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:373: error: cannot find symbol
+              IronGolem fatherEntity = selfIsFemale ? other : self;
+              ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:402: error: cannot find symbol
+          IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:402: error: cannot find symbol
+          IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+                                     ^
+    symbol:   variable IRON_GOLEM
+    location: class EntityType
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:426: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:426: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+                            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:433: error: cannot find symbol
+          ((IronGolem) (Object) this).getEntityData().set(GF_GENDER, gender.getCode());
+            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:437: error: cannot find symbol
+      @Override public void golemfamily$ensureInitialized() { gf$ensureInitialized((IronGolem) (Object) this); }
+                                                                                    ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:439: error: cannot find symbol
+          int idx = ((IronGolem) (Object) this).getEntityData().get(GF_STAGE);
+                      ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:444: error: cannot find symbol
+          ((IronGolem) (Object) this).getEntityData().set(GF_STAGE, stage.ordinal());
+            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:459: error: cannot find symbol
+          return ((IronGolem) (Object) this).getEntityData().get(GF_PREGNANCY);
+                   ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:462: error: cannot find symbol
+          ((IronGolem) (Object) this).getEntityData().set(GF_PREGNANCY, Math.max(0, ticks));
+            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:476: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+          ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:476: error: cannot find symbol
+          IronGolem self = (IronGolem) (Object) this;
+                            ^
+    symbol:   class IronGolem
+    location: class IronGolemMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:41: error: cannot find symbol
+  @Mixin(IronGolem.class)
+         ^
+    symbol: class IronGolem
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:37: error: cannot find symbol
+                                      .min(Comparator.comparingDouble(g -> g.distanceToSqr(src.getPosition())))
+                                                                            ^
+    symbol:   method distanceToSqr(Vec3)
+    location: variable g of type Object
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/GolemFamilyCommand.java:95: error: cannot find symbol
+                                              .min(Comparator.comparingDouble(g -> g.distanceToSqr(src.getPosition())))
+                                                                                    ^
+    symbol:   method distanceToSqr(Vec3)
+    location: variable g of type Object
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:155: error: cannot find symbol
+              player.displayClientMessage(Component.literal(message), true);
+                    ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+    location: variable player of type Player
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/golemfamily-26.2/src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java:420: error: cannot find symbol
+                  nearby.displayClientMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"), true);
+                        ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+1 actionable task: 1 executed
+    location: variable nearby of type ServerPlayer
+  56 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 19s
+Error: Process completed with exit code 1.

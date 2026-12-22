@@ -19,8 +19,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -152,7 +152,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     @Unique
     private static void gf$notify(Player player, String message) {
         if (player != null) {
-            player.displayClientMessage(Component.literal(message), true);
+            player.sendOverlayMessage(Component.literal(message));
         }
     }
 
@@ -399,7 +399,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
 
     @Unique
     private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
-        IronGolem baby = EntityType.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
+        IronGolem baby = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
         if (baby == null) return;
         baby.snapTo(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
@@ -417,7 +417,7 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
             mother.playSound(SoundEvents.ANVIL_USE, 0.7f, 1.35f);
             for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(mother) <= 256.0)) {
-                nearby.displayClientMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"), true);
+                nearby.sendOverlayMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"));
             }
         }
     }

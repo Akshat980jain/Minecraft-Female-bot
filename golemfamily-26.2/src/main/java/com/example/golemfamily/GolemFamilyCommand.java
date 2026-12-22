@@ -13,8 +13,8 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import java.util.Comparator;
@@ -66,7 +66,7 @@ public final class GolemFamilyCommand {
                                 .executes(ctx -> {
                                     String variant = StringArgumentType.getString(ctx, "variant").toLowerCase();
                                     CommandSourceStack src = ctx.getSource();
-                                    IronGolem golem = EntityType.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+                                    IronGolem golem = EntityTypes.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
                                     if (golem == null) return 0;
                                     golem.snapTo(src.getPosition().x, src.getPosition().y, src.getPosition().z, 0.0f, 0.0f);
                                     IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;

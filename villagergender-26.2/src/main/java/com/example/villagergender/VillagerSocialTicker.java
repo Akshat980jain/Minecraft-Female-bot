@@ -2,7 +2,7 @@ package com.example.villagergender;
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
  * Periodically spawns subtle heart particles between paired villagers and forms spouse bonds.

@@ -5,7 +5,7 @@ import com.example.golemfamily.builder.BuildReservationTable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.phys.AABB;
 import java.util.HashSet;
 import java.util.Set;

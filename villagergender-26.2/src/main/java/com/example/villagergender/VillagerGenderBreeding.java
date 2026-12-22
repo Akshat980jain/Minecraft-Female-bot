@@ -1,6 +1,6 @@
 package com.example.villagergender;
 
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
  * Validates that two villagers have opposite genders and are not close relatives (parents/children/siblings) before breeding.

@@ -1,0 +1,954 @@
+Run ./gradlew build --no-daemon
+Fetching distribution.
+Downloading https://services.gradle.org/distributions/gradle-9.5.0-bin.zip
+.............10%.............20%..............30%.............40%.............50%..............60%.............70%..............80%.............90%.............100%
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.5.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.17.1
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:5: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+
+  symbol:   class Villager
+> Task :compileJava
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:13: error: cannot find symbol
+    public static void emitCoupleHearts(ServerLevel level, Villager a, Villager b) {
+                                                           ^
+  symbol:   class Villager
+  location: class VillagerSocialTicker
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:13: error: cannot find symbol
+    public static void emitCoupleHearts(ServerLevel level, Villager a, Villager b) {
+                                                                       ^
+  symbol:   class Villager
+  location: class VillagerSocialTicker
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:3: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:11: error: cannot find symbol
+    public static boolean canPairBreed(Villager first, Villager second) {
+                                       ^
+  symbol:   class Villager
+  location: class VillagerGenderBreeding
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:11: error: cannot find symbol
+    public static boolean canPairBreed(Villager first, Villager second) {
+                                                       ^
+  symbol:   class Villager
+  location: class VillagerGenderBreeding
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:16: error: cannot find symbol
+    public static String getBreedBlockReason(Villager first, Villager second) {
+                                             ^
+  symbol:   class Villager
+  location: class VillagerGenderBreeding
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:16: error: cannot find symbol
+    public static String getBreedBlockReason(Villager first, Villager second) {
+                                                             ^
+  symbol:   class Villager
+  location: class VillagerGenderBreeding
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:13: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:5: error: cannot find symbol
+import net.minecraft.world.entity.npc.WanderingTrader;
+                                     ^
+  symbol:   class WanderingTrader
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:18: error: cannot find symbol
+import net.minecraft.world.entity.npc.AbstractVillager;
+                                     ^
+  symbol:   class AbstractVillager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:19: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:32: error: cannot find symbol
+public abstract class VillagerMixin extends AbstractVillager implements VillagerGenderAccess {
+                                            ^
+  symbol: class AbstractVillager
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:55: error: cannot find symbol
+    protected VillagerMixin(EntityType<? extends AbstractVillager> entityType, Level level) {
+                                                 ^
+  symbol:   class AbstractVillager
+  location: class VillagerMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/ZombieVillagerMixin.java:6: error: cannot find symbol
+import net.minecraft.world.entity.monster.ZombieVillager;
+                                         ^
+  symbol:   class ZombieVillager
+  location: package net.minecraft.world.entity.monster
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:17: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:63: error: cannot find symbol
+            CallbackInfoReturnable<Villager> cir
+                                   ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:91: error: cannot find symbol
+            CallbackInfoReturnable<Villager> cir
+                                   ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:127: error: cannot find symbol
+    private static void villagergender$applyOffspringMetadata(Villager self, AgeableMob otherParent, Villager baby) {
+                                                              ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:127: error: cannot find symbol
+    private static void villagergender$applyOffspringMetadata(Villager self, AgeableMob otherParent, Villager baby) {
+                                                                                                     ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:5: error: cannot find symbol
+import net.minecraft.world.entity.animal.IronGolem;
+                                        ^
+  symbol:   class IronGolem
+  location: package net.minecraft.world.entity.animal
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:6: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:17: error: cannot find symbol
+    public static void alertVillageDefenders(ServerLevel level, Villager victim, LivingEntity attacker) {
+                                                                ^
+  symbol:   class Villager
+  location: class VillagerProtectionHelper
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:8: error: cannot find symbol
+import net.minecraft.world.entity.npc.Villager;
+                                     ^
+  symbol:   class Villager
+  location: package net.minecraft.world.entity.npc
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:18: error: cannot find symbol
+@Mixin(WanderingTrader.class)
+       ^
+  symbol: class WanderingTrader
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:31: error: cannot find symbol
+@Mixin(Villager.class)
+       ^
+  symbol: class Villager
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/ZombieVillagerMixin.java:19: error: cannot find symbol
+@Mixin(ZombieVillager.class)
+       ^
+  symbol: class ZombieVillager
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:29: error: cannot find symbol
+@Mixin(Villager.class)
+       ^
+  symbol: class Villager
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:34: error: cannot find symbol
+                .requires(source -> source.hasPermission(2))
+                                          ^
+  symbol:   method hasPermission(int)
+  location: variable source of type CommandSourceStack
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:96: error: cannot find symbol
+        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+             ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:96: error: cannot find symbol
+        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+                                                            ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:99: error: cannot find symbol
+        for (Villager v : villagers) {
+             ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:120: error: cannot find symbol
+            Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:120: error: cannot find symbol
+            Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+                                          ^
+  symbol:   variable VILLAGER
+  location: class EntityType
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:143: error: cannot find symbol
+        Villager nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:143: error: cannot find symbol
+        Villager nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                    ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:144: error: cannot find symbol
+            .min(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                  ^
+  symbol:   method distanceToSqr(Vec3)
+  location: variable v of type Object
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:164: error: cannot find symbol
+        List<Villager> nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+             ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:164: error: cannot find symbol
+        List<Villager> nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                          ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:165: error: cannot find symbol
+            .sorted(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                     ^
+  symbol:   method distanceToSqr(Vec3)
+  location: variable v of type Object
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:173: error: cannot find symbol
+        Villager a = nearest.get(0);
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:174: error: cannot find symbol
+        Villager b = nearest.get(1);
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:193: error: cannot find symbol
+        List<Villager> adults = level.getEntitiesOfClass(Villager.class, box).stream()
+             ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:193: error: cannot find symbol
+        List<Villager> adults = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                         ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:195: error: cannot find symbol
+            .sorted(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                     ^
+  symbol:   method distanceToSqr(Vec3)
+  location: variable v of type Object
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:202: error: cannot find symbol
+        Villager a = adults.get(0);
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:203: error: cannot find symbol
+        Villager b = adults.get(1);
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:209: error: cannot find symbol
+        Villager baby = a.getBreedOffspring(level, b);
+        ^
+  symbol:   class Villager
+  location: class VillagerGenderCommand
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:25: error: cannot find symbol
+        WanderingTrader self = (WanderingTrader) (Object) this;
+        ^
+  symbol:   class WanderingTrader
+  location: class WanderingTraderMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:25: error: cannot find symbol
+        WanderingTrader self = (WanderingTrader) (Object) this;
+                                ^
+  symbol:   class WanderingTrader
+  location: class WanderingTraderMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:35: error: cannot find symbol
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+                                       ^
+  symbol:   class Villager
+  location: class VillagerMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:39: error: cannot find symbol
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+                                       ^
+  symbol:   class Villager
+  location: class VillagerMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:43: error: cannot find symbol
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+                                       ^
+  symbol:   class Villager
+  location: class VillagerMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:47: error: cannot find symbol
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+                                       ^
+  symbol:   class Villager
+  location: class VillagerMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:78: error: cannot find symbol
+            boolean isFemale = this.getRandom().nextDouble() < VillagerGenderMod.FEMALE_SPAWN_CHANCE;
+                                   ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:82: error: cannot find symbol
+                this.villagergender$setFirstName(VillagerGenderNames.pickName(assigned, this.getRandom()));
+                                                                                            ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:85: error: cannot find symbol
+                this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                                   ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:88: error: cannot find symbol
+            this.villagergender$setVariantIndex(Math.floorMod(this.getUUID().hashCode(), count));
+                                                                  ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:115: error: cannot find symbol
+            boolean isFemale = Math.floorMod(this.getUUID().hashCode(), 100) < (VillagerGenderMod.FEMALE_SPAWN_CHANCE * 100);
+                                                 ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:122: error: cannot find symbol
+            this.villagergender$setFirstName(VillagerGenderNames.pickName(this.villagergender$getGender(), this.getRandom()));
+                                                                                                               ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:128: error: cannot find symbol
+            this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                               ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:130: error: cannot find symbol
+        int fallbackVar = Math.floorMod(this.getUUID().hashCode(), this.villagergender$getGender().isFemale() ? 4 : 3);
+                                            ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:145: error: cannot find symbol
+        Component resolved = (!this.hasCustomName() && !fullLabel.isEmpty())
+                                   ^
+  symbol: method hasCustomName()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:164: error: cannot find symbol
+        if (this.isBaby()) {
+                ^
+  symbol: method isBaby()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:167: error: cannot find symbol
+        int jitterBucket = Math.floorMod(this.getUUID().hashCode(), 13) - 6;
+                                             ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:175: error: cannot find symbol
+        if (!this.villagergender$genderInitialized && !this.level().isClientSide()) {
+                                                           ^
+  symbol: method level()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:178: error: cannot find symbol
+        return Gender.fromId(this.entityData.get(GENDER_DATA));
+                                 ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:184: error: cannot find symbol
+        this.entityData.set(GENDER_DATA, gender.id());
+            ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:200: error: cannot find symbol
+        boolean isFemale = Math.floorMod(this.getUUID().hashCode(), 100) < (VillagerGenderMod.FEMALE_SPAWN_CHANCE * 100);
+                                             ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:204: error: cannot find symbol
+            this.villagergender$setFirstName(VillagerGenderNames.pickName(assigned, this.getRandom()));
+                                                                                        ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:207: error: cannot find symbol
+            this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                               ^
+  symbol: method getRandom()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:210: error: cannot find symbol
+        this.villagergender$setVariantIndex(Math.floorMod(this.getUUID().hashCode(), count));
+                                                              ^
+  symbol: method getUUID()
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:216: error: cannot find symbol
+        return this.entityData.get(FIRST_NAME_DATA);
+                   ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:222: error: cannot find symbol
+        this.entityData.set(FIRST_NAME_DATA, name == null ? "" : name);
+            ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:228: error: cannot find symbol
+        return this.entityData.get(SURNAME_DATA);
+                   ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:234: error: cannot find symbol
+        this.entityData.set(SURNAME_DATA, surname == null ? "" : surname);
+            ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:240: error: cannot find symbol
+        return this.entityData.get(VARIANT_DATA);
+                   ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:246: error: cannot find symbol
+        this.entityData.set(VARIANT_DATA, Math.max(0, index));
+            ^
+  symbol: variable entityData
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:37: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+        ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:37: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+                         ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:40: error: cannot find symbol
+        if (target instanceof Villager partner) {
+                              ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:53: error: cannot find symbol
+                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                          ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable nearby of type ServerPlayer
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:65: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+        ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:65: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+                         ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:66: error: cannot find symbol
+        if (otherParent instanceof Villager partner) {
+                                   ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:79: error: cannot find symbol
+                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                          ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable nearby of type ServerPlayer
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:93: error: cannot find symbol
+        Villager baby = cir.getReturnValue();
+        ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:96: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+        ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:96: error: cannot find symbol
+        Villager self = (Villager) (Object) this;
+                         ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:101: error: cannot find symbol
+            nearby.displayClientMessage(Component.literal("A baby " + genderLabel + " villager was born!"), true);
+                  ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable nearby of type ServerPlayer
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:108: error: cannot find symbol
+                    Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+                    ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:108: error: cannot find symbol
+                    Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+                                              ^
+  symbol:   variable VILLAGER
+  location: class EntityType
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:146: error: cannot find symbol
+        if (otherParent instanceof Villager partner && self instanceof VillagerGenderAccess pA && partner instanceof VillagerGenderAccess pB) {
+                                   ^
+  symbol:   class Villager
+  location: class VillagerBreedingMixin
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:20: error: cannot find symbol
+        List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, radius);
+             ^
+  symbol:   class IronGolem
+  location: class VillagerProtectionHelper
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:20: error: cannot find symbol
+        List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, radius);
+                                                          ^
+  symbol:   class IronGolem
+  location: class VillagerProtectionHelper
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:21: error: cannot find symbol
+        for (IronGolem golem : golems) {
+             ^
+  symbol:   class IronGolem
+  location: class VillagerProtectionHelper
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:25: error: cannot find symbol
+        if (target instanceof Villager villager && !player.level().isClientSide()) {
+                              ^
+  symbol:   class Villager
+  location: class VillagerInspectorItem
+/home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:34: error: cannot find symbol
+                player.displayClientMessage(Component.literal(summary), false);
+                      ^
+  symbol:   method displayClientMessage(MutableComponent,boolean)
+  location: variable player of type Player
+98 errors
+
+
+FAILURE: Build failed with an exception.
+> Task :compileJava FAILED
+
+* What went wrong:
+Execution failed for task ':compileJava' (registered by plugin class 'org.gradle.api.plugins.JavaBasePlugin').
+> Compilation failed; see the compiler output below.
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797933884259.json
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:78: error: cannot find symbol
+              boolean isFemale = this.getRandom().nextDouble() < VillagerGenderMod.FEMALE_SPAWN_CHANCE;
+                                     ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:82: error: cannot find symbol
+                  this.villagergender$setFirstName(VillagerGenderNames.pickName(assigned, this.getRandom()));
+                                                                                              ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:85: error: cannot find symbol
+                  this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                                     ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:88: error: cannot find symbol
+              this.villagergender$setVariantIndex(Math.floorMod(this.getUUID().hashCode(), count));
+                                                                    ^
+    symbol: method getUUID()
+
+[Incubating] Problems report is available at: file:///home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/build/reports/problems/problems-report.html
+1 actionable task: 1 executed
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:115: error: cannot find symbol
+              boolean isFemale = Math.floorMod(this.getUUID().hashCode(), 100) < (VillagerGenderMod.FEMALE_SPAWN_CHANCE * 100);
+                                                   ^
+    symbol: method getUUID()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:122: error: cannot find symbol
+              this.villagergender$setFirstName(VillagerGenderNames.pickName(this.villagergender$getGender(), this.getRandom()));
+                                                                                                                 ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:128: error: cannot find symbol
+              this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                                 ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:130: error: cannot find symbol
+          int fallbackVar = Math.floorMod(this.getUUID().hashCode(), this.villagergender$getGender().isFemale() ? 4 : 3);
+                                              ^
+    symbol: method getUUID()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:145: error: cannot find symbol
+          Component resolved = (!this.hasCustomName() && !fullLabel.isEmpty())
+                                     ^
+    symbol: method hasCustomName()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:164: error: cannot find symbol
+          if (this.isBaby()) {
+                  ^
+    symbol: method isBaby()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:167: error: cannot find symbol
+          int jitterBucket = Math.floorMod(this.getUUID().hashCode(), 13) - 6;
+                                               ^
+    symbol: method getUUID()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:175: error: cannot find symbol
+          if (!this.villagergender$genderInitialized && !this.level().isClientSide()) {
+                                                             ^
+    symbol: method level()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:200: error: cannot find symbol
+          boolean isFemale = Math.floorMod(this.getUUID().hashCode(), 100) < (VillagerGenderMod.FEMALE_SPAWN_CHANCE * 100);
+                                               ^
+    symbol: method getUUID()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:204: error: cannot find symbol
+              this.villagergender$setFirstName(VillagerGenderNames.pickName(assigned, this.getRandom()));
+                                                                                          ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:207: error: cannot find symbol
+              this.villagergender$setSurname(VillagerGenderNames.pickSurname(this.getRandom()));
+                                                                                 ^
+    symbol: method getRandom()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:210: error: cannot find symbol
+          this.villagergender$setVariantIndex(Math.floorMod(this.getUUID().hashCode(), count));
+                                                                ^
+    symbol: method getUUID()
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:5: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:13: error: cannot find symbol
+      public static void emitCoupleHearts(ServerLevel level, Villager a, Villager b) {
+                                                             ^
+    symbol:   class Villager
+    location: class VillagerSocialTicker
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerSocialTicker.java:13: error: cannot find symbol
+      public static void emitCoupleHearts(ServerLevel level, Villager a, Villager b) {
+                                                                         ^
+    symbol:   class Villager
+    location: class VillagerSocialTicker
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:3: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:11: error: cannot find symbol
+      public static boolean canPairBreed(Villager first, Villager second) {
+                                         ^
+    symbol:   class Villager
+    location: class VillagerGenderBreeding
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:11: error: cannot find symbol
+      public static boolean canPairBreed(Villager first, Villager second) {
+                                                         ^
+    symbol:   class Villager
+    location: class VillagerGenderBreeding
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:16: error: cannot find symbol
+      public static String getBreedBlockReason(Villager first, Villager second) {
+                                               ^
+    symbol:   class Villager
+    location: class VillagerGenderBreeding
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderBreeding.java:16: error: cannot find symbol
+      public static String getBreedBlockReason(Villager first, Villager second) {
+                                                               ^
+    symbol:   class Villager
+    location: class VillagerGenderBreeding
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:13: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:5: error: cannot find symbol
+  import net.minecraft.world.entity.npc.WanderingTrader;
+                                       ^
+    symbol:   class WanderingTrader
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:18: error: cannot find symbol
+  import net.minecraft.world.entity.npc.AbstractVillager;
+                                       ^
+    symbol:   class AbstractVillager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:19: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:55: error: cannot find symbol
+      protected VillagerMixin(EntityType<? extends AbstractVillager> entityType, Level level) {
+                                                   ^
+    symbol:   class AbstractVillager
+    location: class VillagerMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/ZombieVillagerMixin.java:6: error: cannot find symbol
+  import net.minecraft.world.entity.monster.ZombieVillager;
+                                           ^
+    symbol:   class ZombieVillager
+    location: package net.minecraft.world.entity.monster
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:17: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:63: error: cannot find symbol
+              CallbackInfoReturnable<Villager> cir
+                                     ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:91: error: cannot find symbol
+              CallbackInfoReturnable<Villager> cir
+                                     ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:127: error: cannot find symbol
+      private static void villagergender$applyOffspringMetadata(Villager self, AgeableMob otherParent, Villager baby) {
+                                                                ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:127: error: cannot find symbol
+      private static void villagergender$applyOffspringMetadata(Villager self, AgeableMob otherParent, Villager baby) {
+                                                                                                       ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:5: error: cannot find symbol
+  import net.minecraft.world.entity.animal.IronGolem;
+                                          ^
+    symbol:   class IronGolem
+    location: package net.minecraft.world.entity.animal
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:6: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:17: error: cannot find symbol
+      public static void alertVillageDefenders(ServerLevel level, Villager victim, LivingEntity attacker) {
+                                                                  ^
+    symbol:   class Villager
+    location: class VillagerProtectionHelper
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:8: error: cannot find symbol
+  import net.minecraft.world.entity.npc.Villager;
+                                       ^
+    symbol:   class Villager
+    location: package net.minecraft.world.entity.npc
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:96: error: cannot find symbol
+          List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+               ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:96: error: cannot find symbol
+          List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+                                                              ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:99: error: cannot find symbol
+          for (Villager v : villagers) {
+               ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:120: error: cannot find symbol
+              Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+              ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:120: error: cannot find symbol
+              Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+                                            ^
+    symbol:   variable VILLAGER
+    location: class EntityType
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:143: error: cannot find symbol
+          Villager nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:143: error: cannot find symbol
+          Villager nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                      ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:164: error: cannot find symbol
+          List<Villager> nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+               ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:164: error: cannot find symbol
+          List<Villager> nearest = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                            ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:173: error: cannot find symbol
+          Villager a = nearest.get(0);
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:174: error: cannot find symbol
+          Villager b = nearest.get(1);
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:193: error: cannot find symbol
+          List<Villager> adults = level.getEntitiesOfClass(Villager.class, box).stream()
+               ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:193: error: cannot find symbol
+          List<Villager> adults = level.getEntitiesOfClass(Villager.class, box).stream()
+                                                           ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:202: error: cannot find symbol
+          Villager a = adults.get(0);
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:203: error: cannot find symbol
+          Villager b = adults.get(1);
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:209: error: cannot find symbol
+          Villager baby = a.getBreedOffspring(level, b);
+          ^
+    symbol:   class Villager
+    location: class VillagerGenderCommand
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:25: error: cannot find symbol
+          WanderingTrader self = (WanderingTrader) (Object) this;
+          ^
+    symbol:   class WanderingTrader
+    location: class WanderingTraderMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:25: error: cannot find symbol
+          WanderingTrader self = (WanderingTrader) (Object) this;
+                                  ^
+    symbol:   class WanderingTrader
+    location: class WanderingTraderMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:35: error: cannot find symbol
+              SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+                                         ^
+    symbol:   class Villager
+    location: class VillagerMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:39: error: cannot find symbol
+              SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+                                         ^
+    symbol:   class Villager
+    location: class VillagerMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:43: error: cannot find symbol
+              SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+                                         ^
+    symbol:   class Villager
+    location: class VillagerMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:47: error: cannot find symbol
+              SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+                                         ^
+    symbol:   class Villager
+    location: class VillagerMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:37: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+          ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:37: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+                           ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:40: error: cannot find symbol
+          if (target instanceof Villager partner) {
+                                ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:65: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+          ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:65: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+                           ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:66: error: cannot find symbol
+          if (otherParent instanceof Villager partner) {
+                                     ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:93: error: cannot find symbol
+          Villager baby = cir.getReturnValue();
+          ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:96: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+          ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:96: error: cannot find symbol
+          Villager self = (Villager) (Object) this;
+                           ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:108: error: cannot find symbol
+                      Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+                      ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:108: error: cannot find symbol
+                      Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);
+                                                ^
+    symbol:   variable VILLAGER
+    location: class EntityType
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:146: error: cannot find symbol
+          if (otherParent instanceof Villager partner && self instanceof VillagerGenderAccess pA && partner instanceof VillagerGenderAccess pB) {
+                                     ^
+    symbol:   class Villager
+    location: class VillagerBreedingMixin
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:20: error: cannot find symbol
+          List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, radius);
+               ^
+    symbol:   class IronGolem
+    location: class VillagerProtectionHelper
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:20: error: cannot find symbol
+          List<IronGolem> golems = level.getEntitiesOfClass(IronGolem.class, radius);
+                                                            ^
+    symbol:   class IronGolem
+    location: class VillagerProtectionHelper
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerProtectionHelper.java:21: error: cannot find symbol
+          for (IronGolem golem : golems) {
+               ^
+    symbol:   class IronGolem
+    location: class VillagerProtectionHelper
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:25: error: cannot find symbol
+          if (target instanceof Villager villager && !player.level().isClientSide()) {
+                                ^
+    symbol:   class Villager
+    location: class VillagerInspectorItem
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:32: error: cannot find symbol
+  public abstract class VillagerMixin extends AbstractVillager implements VillagerGenderAccess {
+                                              ^
+    symbol: class AbstractVillager
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/WanderingTraderMixin.java:18: error: cannot find symbol
+  @Mixin(WanderingTrader.class)
+         ^
+    symbol: class WanderingTrader
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:31: error: cannot find symbol
+  @Mixin(Villager.class)
+         ^
+    symbol: class Villager
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/ZombieVillagerMixin.java:19: error: cannot find symbol
+  @Mixin(ZombieVillager.class)
+         ^
+    symbol: class ZombieVillager
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:29: error: cannot find symbol
+  @Mixin(Villager.class)
+         ^
+    symbol: class Villager
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:178: error: cannot find symbol
+          return Gender.fromId(this.entityData.get(GENDER_DATA));
+                                   ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:184: error: cannot find symbol
+          this.entityData.set(GENDER_DATA, gender.id());
+              ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:216: error: cannot find symbol
+          return this.entityData.get(FIRST_NAME_DATA);
+                     ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:222: error: cannot find symbol
+          this.entityData.set(FIRST_NAME_DATA, name == null ? "" : name);
+              ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:228: error: cannot find symbol
+          return this.entityData.get(SURNAME_DATA);
+                     ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:234: error: cannot find symbol
+          this.entityData.set(SURNAME_DATA, surname == null ? "" : surname);
+              ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:240: error: cannot find symbol
+          return this.entityData.get(VARIANT_DATA);
+                     ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerMixin.java:246: error: cannot find symbol
+          this.entityData.set(VARIANT_DATA, Math.max(0, index));
+              ^
+    symbol: variable entityData
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:34: error: cannot find symbol
+                  .requires(source -> source.hasPermission(2))
+                                            ^
+    symbol:   method hasPermission(int)
+    location: variable source of type CommandSourceStack
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:144: error: cannot find symbol
+              .min(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                    ^
+    symbol:   method distanceToSqr(Vec3)
+    location: variable v of type Object
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:165: error: cannot find symbol
+              .sorted(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                       ^
+    symbol:   method distanceToSqr(Vec3)
+    location: variable v of type Object
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/VillagerGenderCommand.java:195: error: cannot find symbol
+              .sorted(Comparator.comparingDouble(v -> v.distanceToSqr(source.getPosition())))
+                                                       ^
+    symbol:   method distanceToSqr(Vec3)
+    location: variable v of type Object
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:53: error: cannot find symbol
+                      nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                            ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+    location: variable nearby of type ServerPlayer
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:79: error: cannot find symbol
+                      nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                            ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+    location: variable nearby of type ServerPlayer
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/mixin/VillagerBreedingMixin.java:101: error: cannot find symbol
+              nearby.displayClientMessage(Component.literal("A baby " + genderLabel + " villager was born!"), true);
+                    ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+    location: variable nearby of type ServerPlayer
+  /home/runner/work/Minecraft-Female-bot/Minecraft-Female-bot/villagergender-26.2/src/main/java/com/example/villagergender/item/VillagerInspectorItem.java:34: error: cannot find symbol
+                  player.displayClientMessage(Component.literal(summary), false);
+                        ^
+    symbol:   method displayClientMessage(MutableComponent,boolean)
+    location: variable player of type Player
+  98 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 17s
+Error: Process completed with exit code 1.

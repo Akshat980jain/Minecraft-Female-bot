@@ -9,8 +9,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.phys.AABB;
 
 import java.util.Comparator;
@@ -31,7 +31,7 @@ public final class VillagerGenderCommand {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("villagergender")
-                .requires(source -> source.hasPermission(2))
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("info")
                     .executes(ctx -> reportNearbyCounts(ctx.getSource())))
                 .then(Commands.literal("spawn")
@@ -117,7 +117,7 @@ public final class VillagerGenderCommand {
         ServerLevel level = source.getLevel();
         int spawned = 0;
         for (int i = 0; i < count; i++) {
-            Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
             if (villager == null) continue;
             villager.snapTo(source.getPosition().x, source.getPosition().y, source.getPosition().z, 0.0F, 0.0F);
             villager.setAge(0);

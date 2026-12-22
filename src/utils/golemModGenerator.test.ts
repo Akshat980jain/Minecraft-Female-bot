@@ -245,20 +245,34 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   assert.ok(rendererMixin.includes('state.scale = 0.55f;'));
   assert.ok(rendererMixin.includes('require = 0'));
 
-  // Zero stale ResourceLocation or entity.moveTo references in MC 26.2 Java output
+  // Zero stale ResourceLocation, entity.moveTo, or pre-26.2 package/method references in MC 26.2 Java output
   for (const f of files) {
     if (f.language === 'java') {
-      assert.equal(
-        f.content.includes('ResourceLocation'),
-        false,
-        `Unexpected ResourceLocation in MC 26.2 file ${f.path}`,
-      );
-      assert.equal(
-        f.content.includes('.moveTo('),
-        false,
-        `Unexpected .moveTo( in MC 26.2 file ${f.path}`,
-      );
+      assert.equal(f.content.includes('ResourceLocation'), false, `Unexpected ResourceLocation in MC 26.2 file ${f.path}`);
+      assert.equal(f.content.includes('.moveTo('), false, `Unexpected .moveTo( in MC 26.2 file ${f.path}`);
+      assert.equal(f.content.includes('net.minecraft.world.entity.animal.IronGolem'), false, `Unexpected old IronGolem import in ${f.path}`);
+      assert.equal(f.content.includes('Lnet/minecraft/world/entity/animal/IronGolem;'), false, `Unexpected old IronGolem Mixin descriptor in ${f.path}`);
+      assert.equal(f.content.includes('EntityType.IRON_GOLEM'), false, `Unexpected EntityType.IRON_GOLEM in ${f.path}`);
+      assert.equal(f.content.includes('FarmBlock'), false, `Unexpected FarmBlock in ${f.path}`);
+      assert.equal(f.content.includes('displayClientMessage'), false, `Unexpected displayClientMessage in ${f.path}`);
     }
   }
+
+  // Legacy MC 1.21.5 must still emit pre-26.2 imports/methods
+  const legacyFiles = generateGolemModFiles({
+    ...DEFAULT_GOLEM_MOD_CONFIG,
+    targetMcVersion: '1.21.5',
+    minecraftVersion: '1.21.5',
+    fabricLoaderVersion: '0.16.14',
+    loomVersion: '1.10.5',
+    javaTarget: '21',
+  });
+  const legacyCmd = legacyFiles.find((f) => f.name === 'GolemFamilyCommand.java')!.content;
+  assert.ok(legacyCmd.includes('import net.minecraft.world.entity.animal.IronGolem;'));
+  assert.ok(legacyCmd.includes('EntityType.IRON_GOLEM.create'));
+  const legacyFarm = legacyFiles.find((f) => f.name === 'FarmPostPlacementValidator.java')!.content;
+  assert.ok(legacyFarm.includes('import net.minecraft.world.level.block.FarmBlock;'));
+  const legacyMixin = legacyFiles.find((f) => f.name === 'IronGolemMixin.java')!.content;
+  assert.ok(legacyMixin.includes('displayClientMessage'));
 });
 

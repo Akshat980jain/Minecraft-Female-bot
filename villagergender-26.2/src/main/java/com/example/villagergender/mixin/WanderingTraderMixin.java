@@ -2,7 +2,7 @@ package com.example.villagergender.mixin;
 
 import com.example.villagergender.Gender;
 import com.example.villagergender.VillagerGenderMod;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;

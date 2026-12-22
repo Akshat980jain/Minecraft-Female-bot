@@ -91,8 +91,24 @@ export function generateExtraModFiles(
   const files: GeneratedFile[] = [];
   const extraCommonMixins: string[] = [];
   const extraClientMixins: string[] = [];
+  const isLegacyLoom = rawConfig.targetMcVersion !== '26.2';
   const idClass = rawConfig.targetMcVersion === '26.2' ? 'Identifier' : 'ResourceLocation';
   const idImport = `net.minecraft.resources.${idClass}`;
+  const villagerImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.npc.Villager'
+    : 'net.minecraft.world.entity.npc.villager.Villager';
+  const wanderingTraderImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.npc.WanderingTrader'
+    : 'net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader';
+  const zombieVillagerImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.monster.ZombieVillager'
+    : 'net.minecraft.world.entity.monster.zombie.ZombieVillager';
+  const ironGolemImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.animal.IronGolem'
+    : 'net.minecraft.world.entity.animal.golem.IronGolem';
+  const systemMessageCall = isLegacyLoom
+    ? 'player.displayClientMessage(Component.literal(summary), false);'
+    : 'player.sendSystemMessage(Component.literal(summary));';
 
   // 1. Visuals & Animations helpers
   if (rawConfig.enableFemaleSilhouette) {
@@ -168,7 +184,7 @@ public final class VillagerAnimationHelper {
 import ${pkg}.Gender;
 import ${pkg}.VillagerGenderAccess;
 import ${pkg}.VillagerGenderMod;
-import net.minecraft.world.entity.monster.ZombieVillager;
+import ${zombieVillagerImport};
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -235,7 +251,7 @@ public abstract class ZombieVillagerMixin {
 
 import ${pkg}.Gender;
 import ${pkg}.VillagerGenderMod;
-import net.minecraft.world.entity.npc.WanderingTrader;
+import ${wanderingTraderImport};
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
@@ -465,7 +481,7 @@ public enum VillagerLifeStage {
 
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 
 /**
  * Periodically spawns subtle heart particles between paired villagers and forms spouse bonds.
@@ -496,8 +512,8 @@ public final class VillagerSocialTicker {
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.npc.Villager;
+import ${ironGolemImport};
+import ${villagerImport};
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
@@ -714,7 +730,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -740,7 +756,7 @@ public class VillagerInspectorItem extends Item {
                         villager.getVillagerData().type().unwrapKey()
                                 .map(k -> k.identifier().getPath()).orElse("plains")
                 );
-                player.displayClientMessage(Component.literal(summary), false);
+                ${systemMessageCall}
             }
             return InteractionResult.SUCCESS;
         }

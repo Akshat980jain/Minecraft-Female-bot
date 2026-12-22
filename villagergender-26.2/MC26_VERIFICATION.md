@@ -11,7 +11,7 @@ Because Minecraft 26.2 uses **unobfuscated official Mojang names** (no Yarn / no
 ## 2. Entity Mixin Targets (`VillagerMixin.java`)
 | Class / Method | Expected MC 26.2 Signature | What to check if build fails |
 | :--- | :--- | :--- |
-| `Villager` package | `net.minecraft.world.entity.npc.Villager` | Some 26.x builds reorganize under `npc.villager.Villager`. |
+| `Villager` package | `net.minecraft.world.entity.npc.villager.Villager` | MC 26.2 uses `npc.villager.Villager`, `npc.villager.AbstractVillager`, `npc.wanderingtrader.WanderingTrader`, and `monster.zombie.ZombieVillager`. |
 | `defineSynchedData` | `defineSynchedData(SynchedEntityData.Builder)` | Confirm parameter type is `SynchedEntityData.Builder`. |
 | `finalizeSpawn` | `finalizeSpawn(ServerLevelAccessor, DifficultyInstance, EntitySpawnReason, SpawnGroupData)` | Check whether `EntitySpawnReason` or `MobSpawnType` is used. |
 | `addAdditionalSaveData` | `addAdditionalSaveData(ValueOutput)` | Confirm `output.putInt(String, int)` exists on `ValueOutput`. |
@@ -28,7 +28,7 @@ Because Minecraft 26.2 uses **unobfuscated official Mojang names** (no Yarn / no
 | `VillagerData#type()` | `Holder<VillagerType> type()` -> `unwrapKey().map(k -> k.identifier().getPath())` | Confirm `ResourceKey#identifier()` vs `location()` if biome switching is enabled. |
 | `getTextureLocation` | `Identifier getTextureLocation(VillagerRenderState)` | Confirm unified `net.minecraft.resources.Identifier` return type. |
 | `VillagerProfessionLayer#submit` | `submit(PoseStack, SubmitNodeCollector, int, VillagerRenderState, float, float)` | Confirm exact parameter list in `VillagerProfessionLayer` (only present when `hideFemaleProfessionOverlays` is enabled). |
-| `VillagerGenderCommand` | `CommandRegistrationCallback.EVENT` + `source.hasPermission(2)` + `EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND)` | Verify command permission helper & `EntityType#create` overload if `includeTestCommand` is enabled. |
+| `VillagerGenderCommand` | `CommandRegistrationCallback.EVENT` + `Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)` + `EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND)` | MC 26.2 splits vanilla entity types into `EntityTypes` and replaces `source.hasPermission(2)` with `Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)`. |
 
 ## 4. Blockbench Classic Villager Artwork Workflow
 1. Open **Blockbench** and create a **Minecraft Entity** model using the Vanilla Villager preset (64×64 texture).

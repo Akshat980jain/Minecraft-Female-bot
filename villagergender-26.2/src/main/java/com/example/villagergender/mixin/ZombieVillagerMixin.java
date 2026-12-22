@@ -3,7 +3,7 @@ package com.example.villagergender.mixin;
 import com.example.villagergender.Gender;
 import com.example.villagergender.VillagerGenderAccess;
 import com.example.villagergender.VillagerGenderMod;
-import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;

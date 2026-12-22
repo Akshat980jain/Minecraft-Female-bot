@@ -13,8 +13,13 @@ export function generateGolemBuilderAndDocs(
   pkgPath: string,
 ): GolemGeneratedFile[] {
   const files: GolemGeneratedFile[] = [];
+  const isLegacyLoom = cfg.targetMcVersion !== '26.2';
   const idClass = cfg.targetMcVersion === '26.2' ? 'Identifier' : 'ResourceLocation';
   const idImport = `net.minecraft.resources.${idClass}`;
+  const farmBlockClass = isLegacyLoom ? 'FarmBlock' : 'FarmlandBlock';
+  const ironGolemImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.animal.IronGolem'
+    : 'net.minecraft.world.entity.animal.golem.IronGolem';
 
   // Shared Village Resource Ledger
   if (cfg.enableSharedResourceLedger || cfg.enableVillageIronEconomy) {
@@ -323,7 +328,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.${farmBlockClass};
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -341,7 +346,7 @@ public final class FarmPostPlacementValidator {
                     cursor.set(x, y, z);
                     BlockState state = level.getBlockState(cursor);
                     if (state.is(Blocks.FARMLAND) && hasNearbyWater(level, cursor)) {
-                        level.setBlock(cursor, state.setValue(FarmBlock.MOISTURE, FarmBlock.MAX_MOISTURE), 3);
+                        level.setBlock(cursor, state.setValue(${farmBlockClass}.MOISTURE, ${farmBlockClass}.MAX_MOISTURE), 3);
                         BlockPos above = cursor.above();
                         if (level.getBlockState(above).isAir()) {
                             level.setBlock(above, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 0), 3);
@@ -619,7 +624,7 @@ import ${pkg}.builder.BuildReservationTable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.animal.IronGolem;
+import ${ironGolemImport};
 import net.minecraft.world.phys.AABB;
 import java.util.HashSet;
 import java.util.Set;

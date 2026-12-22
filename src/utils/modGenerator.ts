@@ -45,6 +45,23 @@ export function generateModFiles(rawConfig: ModConfig): GeneratedFile[] {
   const idClass = rawConfig.targetMcVersion === '26.2' ? 'Identifier' : 'ResourceLocation';
   const idImport = `net.minecraft.resources.${idClass}`;
   const posMethod = rawConfig.targetMcVersion === '1.21.4' ? 'moveTo' : 'snapTo';
+  const villagerImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.npc.Villager'
+    : 'net.minecraft.world.entity.npc.villager.Villager';
+  const abstractVillagerImport = isLegacyLoom
+    ? 'net.minecraft.world.entity.npc.AbstractVillager'
+    : 'net.minecraft.world.entity.npc.villager.AbstractVillager';
+  const villagerDesc = isLegacyLoom
+    ? 'Lnet/minecraft/world/entity/npc/Villager;'
+    : 'Lnet/minecraft/world/entity/npc/villager/Villager;';
+  const entityTypesClass = isLegacyLoom ? 'EntityType' : 'EntityTypes';
+  const commandRequires = isLegacyLoom
+    ? 'source -> source.hasPermission(2)'
+    : 'Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)';
+  const overlayMsg = (playerVar: string, expr: string) =>
+    isLegacyLoom
+      ? `${playerVar}.displayClientMessage(${expr}, true)`
+      : `${playerVar}.sendOverlayMessage(${expr})`;
   const extra = generateExtraModFiles(rawConfig, modId, pkg, pkgPath);
   const namePool = getMergedNamePool(rawConfig.nameCulture);
   const maleTagHex = (rawConfig.maleNametagColor || '#7cb5ec').replace('#', '');
@@ -411,8 +428,8 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.npc.AbstractVillager;
-import net.minecraft.world.entity.npc.Villager;
+import ${abstractVillagerImport};
+import ${villagerImport};
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
@@ -802,7 +819,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import ${idImport};
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -832,7 +849,7 @@ public abstract class VillagerRendererMixin
     }
 
     // Extraction phase: copy gender${biomeSwitchingActive ? ' and village biome key' : ''} from Villager into VillagerRenderState
-    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/npc/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
+    @Inject(method = "extractRenderState(${villagerDesc}Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
     private void ${modId}$extractGender(
             Villager entity, VillagerRenderState state, float partialTick, CallbackInfo ci) {
         boolean isFemale = entity instanceof VillagerGenderAccess access
@@ -871,7 +888,7 @@ import ${pkg}.client.VillagerGenderStateAccess;
 import net.minecraft.client.renderer.entity.VillagerRenderer;
 import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import ${idImport};
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -881,7 +898,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(VillagerRenderer.class)
 public abstract class VillagerRendererMixin {
     // Extraction phase: copy gender${biomeSwitchingActive ? ' and village biome key' : ''} from Villager into VillagerRenderState
-    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/npc/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
+    @Inject(method = "extractRenderState(${villagerDesc}Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
     private void ${modId}$extractGender(
             Villager entity, VillagerRenderState state, float partialTick, CallbackInfo ci) {
         boolean isFemale = entity instanceof VillagerGenderAccess access
@@ -1085,8 +1102,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.${entityTypesClass};
+import ${villagerImport};
 import net.minecraft.world.phys.AABB;
 
 import java.util.Comparator;
@@ -1107,7 +1124,7 @@ public final class VillagerGenderCommand {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("${modId}")
-                .requires(source -> source.hasPermission(2))
+                .requires(${commandRequires})
                 .then(Commands.literal("info")
                     .executes(ctx -> reportNearbyCounts(ctx.getSource())))
                 .then(Commands.literal("spawn")
@@ -1201,7 +1218,7 @@ public final class VillagerGenderCommand {
         ServerLevel level = source.getLevel();
         int spawned = 0;
         for (int i = 0; i < count; i++) {
-            Villager villager = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+            Villager villager = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.COMMAND);
             if (villager == null) continue;
             villager.${posMethod}(source.getPosition().x, source.getPosition().y, source.getPosition().z, 0.0F, 0.0F);
             villager.setAge(0);
@@ -1377,7 +1394,7 @@ public final class VillagerGenderNames {
         : 'Helper validating opposite-gender breeding pairs before spawning gender-aware babies.',
       content: `package ${pkg};
 
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 
 /**
  * Validates that two villagers have opposite genders${rawConfig.avoidInbreeding ? ' and are not close relatives (parents/children/siblings)' : ''} before breeding.
@@ -1435,9 +1452,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.${entityTypesClass};
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.npc.Villager;
+import ${villagerImport};
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -1473,7 +1490,7 @@ public abstract class VillagerBreedingMixin {
                         3, 0.3, 0.2, 0.3, 0.02
                 );
                 for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(self) <= 256.0)) {
-                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                    ${overlayMsg('nearby', 'Component.literal("Breeding blocked: " + blockReason)')};
                 }
             }
         }
@@ -1499,7 +1516,7 @@ public abstract class VillagerBreedingMixin {
                         3, 0.3, 0.2, 0.3, 0.02
                 );
                 for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(self) <= 256.0)) {
-                    nearby.displayClientMessage(Component.literal("Breeding blocked: " + blockReason), true);
+                    ${overlayMsg('nearby', 'Component.literal("Breeding blocked: " + blockReason)')};
                 }
                 VillagerGenderMod.LOGGER.info("[{}] Blocked villager breeding: {}", VillagerGenderMod.MOD_ID, blockReason);
                 cir.setReturnValue(null);
@@ -1521,10 +1538,10 @@ public abstract class VillagerBreedingMixin {
         String genderLabel = baby instanceof VillagerGenderAccess acc ? acc.${modId}$getGender().name() : "UNKNOWN";
         VillagerGenderMod.LOGGER.info("[{}] Baby {} villager born!", VillagerGenderMod.MOD_ID, genderLabel);
         for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(baby) <= 256.0)) {
-            nearby.displayClientMessage(Component.literal("A baby " + genderLabel + " villager was born!"), true);
+            ${overlayMsg('nearby', 'Component.literal("A baby " + genderLabel + " villager was born!")')};
         }${
       rawConfig.enableTwins
-        ? `\n        if (!${modId}$spawningTwin) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin = true;\n                try {\n                    Villager twin = EntityType.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        ${modId}$applyOffspringMetadata(self, otherParent, twin);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin = false;\n                }\n            }\n        }`
+        ? `\n        if (!${modId}$spawningTwin) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin = true;\n                try {\n                    Villager twin = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        ${modId}$applyOffspringMetadata(self, otherParent, twin);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin = false;\n                }\n            }\n        }`
         : ''
     }
     }
@@ -1686,7 +1703,7 @@ Because Minecraft ${rawConfig.minecraftVersion} uses **unobfuscated official Moj
 ## 2. Entity Mixin Targets (\`VillagerMixin.java\`)
 | Class / Method | Expected MC ${rawConfig.minecraftVersion} Signature | What to check if build fails |
 | :--- | :--- | :--- |
-| \`Villager\` package | \`net.minecraft.world.entity.npc.Villager\` | Some 26.x builds reorganize under \`npc.villager.Villager\`. |
+| \`Villager\` package | \`${villagerImport}\` | MC 26.2 uses \`npc.villager.Villager\`, \`npc.villager.AbstractVillager\`, \`npc.wanderingtrader.WanderingTrader\`, and \`monster.zombie.ZombieVillager\`. |
 | \`defineSynchedData\` | \`defineSynchedData(SynchedEntityData.Builder)\` | Confirm parameter type is \`SynchedEntityData.Builder\`. |
 | \`finalizeSpawn\` | \`finalizeSpawn(ServerLevelAccessor, DifficultyInstance, EntitySpawnReason, SpawnGroupData)\` | Check whether \`EntitySpawnReason\` or \`MobSpawnType\` is used. |
 | \`addAdditionalSaveData\` | \`addAdditionalSaveData(ValueOutput)\` | Confirm \`output.putInt(String, int)\` exists on \`ValueOutput\`. |
@@ -1703,7 +1720,7 @@ Because Minecraft ${rawConfig.minecraftVersion} uses **unobfuscated official Moj
 | \`VillagerData#type()\` | \`Holder<VillagerType> type()\` -> \`unwrapKey().map(k -> k.identifier().getPath())\` | Confirm \`ResourceKey#identifier()\` vs \`location()\` if biome switching is enabled. |
 | \`getTextureLocation\` | \`Identifier getTextureLocation(VillagerRenderState)\` | Confirm unified \`net.minecraft.resources.Identifier\` return type. |
 | \`VillagerProfessionLayer#submit\` | \`submit(PoseStack, SubmitNodeCollector, int, VillagerRenderState, float, float)\` | Confirm exact parameter list in \`VillagerProfessionLayer\` (only present when \`hideFemaleProfessionOverlays\` is enabled). |
-| \`VillagerGenderCommand\` | \`CommandRegistrationCallback.EVENT\` + \`source.hasPermission(2)\` + \`EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND)\` | Verify command permission helper & \`EntityType#create\` overload if \`includeTestCommand\` is enabled. |
+| \`VillagerGenderCommand\` | \`CommandRegistrationCallback.EVENT\` + \`${commandRequires}\` + \`${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.COMMAND)\` | MC 26.2 splits vanilla entity types into \`EntityTypes\` and replaces \`source.hasPermission(2)\` with \`Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)\`. |
 
 ## 4. Blockbench Classic Villager Artwork Workflow
 1. Open **Blockbench** and create a **Minecraft Entity** model using the Vanilla Villager preset (64×64 texture).
