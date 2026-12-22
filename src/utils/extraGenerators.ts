@@ -583,33 +583,8 @@ public final class VillagerGiftHandler {
       name: 'sounds.json',
       language: 'json',
       category: 'data',
-      description: 'Sound event definitions for optional custom female villager .ogg voice recordings.',
-      content: JSON.stringify(
-        {
-          'entity.villager.ambient_female': {
-            subtitle: `subtitles.${modId}.villager_female.ambient`,
-            sounds: [`${modId}:villager/female/idle1`, `${modId}:villager/female/idle2`],
-          },
-          'entity.villager.trade_female': {
-            subtitle: `subtitles.${modId}.villager_female.trade`,
-            sounds: [`${modId}:villager/female/trade1`],
-          },
-          'entity.villager.yes_female': {
-            subtitle: `subtitles.${modId}.villager_female.yes`,
-            sounds: [`${modId}:villager/female/yes1`],
-          },
-          'entity.villager.no_female': {
-            subtitle: `subtitles.${modId}.villager_female.no`,
-            sounds: [`${modId}:villager/female/no1`],
-          },
-          'entity.villager.hurt_female': {
-            subtitle: `subtitles.${modId}.villager_female.hurt`,
-            sounds: [`${modId}:villager/female/hurt1`],
-          },
-        },
-        null,
-        2,
-      ),
+      description: 'Clean sound registry ready for optional custom female villager .ogg voice recordings (see sounds/villager/female/README.txt).',
+      content: '{}\n',
     });
     files.push({
       path: `src/client/resources/assets/${modId}/sounds/villager/female/README.txt`,

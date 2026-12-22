@@ -5,9 +5,6 @@ import com.example.villagergender.VillagerFamilyData;
 import com.example.villagergender.VillagerGenderAccess;
 import com.example.villagergender.VillagerGenderMod;
 import com.example.villagergender.VillagerGenderNames;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
-import net.minecraft.network.chat.TextColor;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -130,43 +127,6 @@ public abstract class VillagerMixin extends AbstractVillager implements Villager
         int fallbackVar = Math.floorMod(this.getUUID().hashCode(), this.villagergender$getGender().isFemale() ? 4 : 3);
         this.villagergender$setVariantIndex(input.getIntOr(VillagerGenderMod.NBT_GENDER_KEY + "Variant", fallbackVar));
         this.villagergender$familyData.load(input);
-    }
-
-    // Step 7: Apply name format (first_last_symbol) and optional gender tint
-    @Inject(method = "getName", at = @At("RETURN"), cancellable = true)
-    private void villagergender$appendGenderSymbol(CallbackInfoReturnable<Component> cir) {
-        Component base = cir.getReturnValue();
-        if (base == null) return;
-        Gender gender = this.villagergender$getGender();
-        String firstName = this.villagergender$getFirstName();
-        String fullLabel = firstName;
-        String surname = this.villagergender$getSurname();
-        if (!surname.isEmpty()) fullLabel = fullLabel + " " + surname;
-        Component resolved = (!this.hasCustomName() && !fullLabel.isEmpty())
-                ? Component.literal(fullLabel)
-                : base;
-        String suffix = " " + gender.symbol();
-        if (!resolved.getString().endsWith(suffix)) {
-            resolved = resolved.copy().append(suffix);
-        }
-        int rgb = gender.isFemale() ? VillagerGenderMod.FEMALE_NAMETAG_COLOR : VillagerGenderMod.MALE_NAMETAG_COLOR;
-        resolved = resolved.copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)));
-        cir.setReturnValue(resolved);
-    }
-
-    // Dynamic voice pitch scaling (female boost, baby soft pitch, per-villager UUID jitter)
-    @Inject(method = "getVoicePitch", at = @At("RETURN"), cancellable = true)
-    private void villagergender$femaleVoicePitch(CallbackInfoReturnable<Float> cir) {
-        float pitch = cir.getReturnValue();
-        if (this.villagergender$getGender().isFemale()) {
-            pitch *= VillagerGenderMod.FEMALE_VOICE_PITCH_SCALE;
-        }
-        if (this.isBaby()) {
-            pitch *= 1.12F;
-        }
-        int jitterBucket = Math.floorMod(this.getUUID().hashCode(), 13) - 6;
-        pitch *= 1.0F + (jitterBucket * 0.01F);
-        cir.setReturnValue(Math.max(0.65F, Math.min(1.90F, pitch)));
     }
 
     @Override

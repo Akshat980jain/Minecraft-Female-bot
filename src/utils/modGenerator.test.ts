@@ -81,7 +81,9 @@ test('generateModFiles omits VillagerProfessionLayerMixin when hideFemaleProfess
   const clientMixins = JSON.parse(files.find((f) => f.name === 'villagergender.client.mixins.json')!.content);
   assert.ok(!clientMixins.client.includes('VillagerProfessionLayerMixin'));
   const villagerMixin = files.find((f) => f.name === 'VillagerMixin.java')!;
-  assert.ok(!villagerMixin.content.includes('appendGenderSymbol'));
+  assert.ok(!villagerMixin.content.includes('@Inject(method = "getName"'));
+  assert.ok(!villagerMixin.content.includes('@Inject(method = "getVoicePitch"'));
+  assert.equal(files.find((f) => f.name === 'VillagerEntityNameMixin.java'), undefined);
 });
 
 test('generateModFiles includes VillagerGenderCommand, GitHub Actions workflow, and BUILD_AND_INSTALL.md by default', () => {
@@ -133,14 +135,33 @@ test('generateModFiles wires automatic biome switching, custom names, voice pitc
 
   const villagerMixin = files.find((f) => f.name === 'VillagerMixin.java')!.content;
   assert.ok(villagerMixin.includes('FIRST_NAME_DATA'));
-  assert.ok(villagerMixin.includes('getVoicePitch'));
-  assert.ok(villagerMixin.includes('FEMALE_VOICE_PITCH_SCALE'));
+  assert.ok(!villagerMixin.includes('@Inject(method = "getName"'));
+  assert.ok(!villagerMixin.includes('@Inject(method = "getVoicePitch"'));
+
+  const nameMixin = files.find((f) => f.name === 'VillagerEntityNameMixin.java')!.content;
+  assert.ok(nameMixin.includes('@Mixin(Entity.class)'));
+  assert.ok(nameMixin.includes('getName()Lnet/minecraft/network/chat/Component;'));
+  assert.ok(nameMixin.includes('instanceof Villager villager'));
+
+  const voiceMixin = files.find((f) => f.name === 'LivingEntityVoiceMixin.java')!.content;
+  assert.ok(voiceMixin.includes('@Mixin(LivingEntity.class)'));
+  assert.ok(voiceMixin.includes('getVoicePitch()F'));
+  assert.ok(voiceMixin.includes('FEMALE_VOICE_PITCH_SCALE'));
+
+  const layerMixin = files.find((f) => f.name === 'VillagerProfessionLayerMixin.java')!.content;
+  assert.ok(layerMixin.includes('LivingEntityRenderState state'));
+  assert.ok(!layerMixin.includes('VillagerRenderState state'));
+  assert.ok(layerMixin.includes('state instanceof VillagerGenderStateAccess access'));
+
+  const soundsJson = files.find((f) => f.name === 'sounds.json')!.content;
+  assert.deepEqual(JSON.parse(soundsJson), {});
 
   const breedingHelper = files.find((f) => f.name === 'VillagerGenderBreeding.java');
   const breedingMixin = files.find((f) => f.name === 'VillagerBreedingMixin.java');
   const cmd = files.find((f) => f.name === 'VillagerGenderCommand.java')!;
   assert.ok(breedingHelper?.content.includes('canPairBreed'));
-  assert.ok(breedingMixin?.content.includes('getBreedOffspring'));
+  assert.ok(breedingMixin?.content.includes('getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)Lnet/minecraft/world/entity/npc/villager/Villager;'));
+  assert.ok(breedingMixin?.content.includes('ThreadLocal<Boolean>'));
   assert.ok(breedingMixin?.content.includes('sendOverlayMessage'));
   assert.ok(breedingMixin?.content.includes('baby.setAge(-24000)'));
   assert.ok(breedingMixin?.content.includes('eraseMemory(MemoryModuleType.BREED_TARGET)'));
@@ -151,6 +172,8 @@ test('generateModFiles wires automatic biome switching, custom names, voice pitc
   if (cfgFile) assert.ok(cfgFile.content.includes('if (loaded != null)'));
 
   const commonMixins = JSON.parse(files.find((f) => f.name === 'villagergender.mixins.json')!.content);
+  assert.ok(commonMixins.mixins.includes('VillagerEntityNameMixin'));
+  assert.ok(commonMixins.mixins.includes('LivingEntityVoiceMixin'));
   assert.ok(commonMixins.mixins.includes('VillagerBreedingMixin'));
 
   const stripped = generateModFiles({
@@ -166,7 +189,7 @@ test('generateModFiles wires automatic biome switching, custom names, voice pitc
   assert.ok(!stripped.find((f) => f.name === 'VillagerGenderClient.java')!.content.includes('FEMALE_BIOME_TEXTURES'));
   assert.equal(stripped.find((f) => f.name === 'VillagerGenderNames.java'), undefined);
   assert.equal(stripped.find((f) => f.name === 'VillagerBreedingMixin.java'), undefined);
-  assert.ok(!stripped.find((f) => f.name === 'VillagerMixin.java')!.content.includes('getVoicePitch'));
+  assert.equal(stripped.find((f) => f.name === 'LivingEntityVoiceMixin.java'), undefined);
 });
 
 test('villager breeding fixes prevent /summon MALE-lock, check siblings, spawn real twins, and use MC 26.2 Identifier/snapTo', () => {

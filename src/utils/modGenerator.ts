@@ -71,9 +71,11 @@ export function generateModFiles(rawConfig: ModConfig): GeneratedFile[] {
   const useVoiceHook =
     rawConfig.enableFemaleVoicePitch || rawConfig.enableBabyVoice || rawConfig.enableVoicePitchJitter;
 
-  const baseCommonMixins = rawConfig.enableGenderedBreeding
-    ? ['VillagerMixin', 'VillagerBreedingMixin']
-    : ['VillagerMixin'];
+  const useNameHook = rawConfig.enableCustomNames || rawConfig.nametagMode !== 'hidden';
+  const baseCommonMixins = ['VillagerMixin'];
+  if (useNameHook) baseCommonMixins.push('VillagerEntityNameMixin');
+  if (useVoiceHook) baseCommonMixins.push('LivingEntityVoiceMixin');
+  if (rawConfig.enableGenderedBreeding) baseCommonMixins.push('VillagerBreedingMixin');
   const commonMixins = Array.from(new Set([...baseCommonMixins, ...extra.extraCommonMixins]));
   const baseClientMixins = rawConfig.hideFemaleProfessionOverlays
     ? ['VillagerRenderStateMixin', 'VillagerRendererMixin', 'VillagerProfessionLayerMixin']
@@ -420,7 +422,6 @@ public class VillagerGenderMod implements ModInitializer {
 import ${pkg}.Gender;${rawConfig.enableFamilyTree ? `\nimport ${pkg}.VillagerFamilyData;` : ''}
 import ${pkg}.VillagerGenderAccess;
 import ${pkg}.VillagerGenderMod;${rawConfig.enableCustomNames || rawConfig.enableSurnames ? `\nimport ${pkg}.VillagerGenderNames;` : ''}
-import net.minecraft.network.chat.Component;${rawConfig.enableColoredNametags ? `\nimport net.minecraft.network.chat.Style;\nimport net.minecraft.network.chat.TextColor;` : ''}
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -566,62 +567,6 @@ ${
     : ''
 }    }
 
-${
-  rawConfig.enableCustomNames || rawConfig.nametagMode !== 'hidden'
-    ? `    // Step 7: Apply name format (${rawConfig.nameDisplayFormat}) and optional gender tint
-    @Inject(method = "getName", at = @At("RETURN"), cancellable = true)
-    private void ${modId}$appendGenderSymbol(CallbackInfoReturnable<Component> cir) {
-        Component base = cir.getReturnValue();
-        if (base == null) return;
-        Gender gender = this.${modId}$getGender();${
-        rawConfig.enableCustomNames && rawConfig.nameDisplayFormat !== 'profession_only'
-          ? `\n        String firstName = this.${modId}$getFirstName();\n        String fullLabel = firstName;`
-          : `\n        String fullLabel = base.getString();`
-      }${
-        rawConfig.enableSurnames && rawConfig.enableCustomNames && rawConfig.nameDisplayFormat === 'first_last_symbol'
-          ? `\n        String surname = this.${modId}$getSurname();\n        if (!surname.isEmpty()) fullLabel = fullLabel + " " + surname;`
-          : ''
-      }${
-        rawConfig.enableCustomNames && rawConfig.nameDisplayFormat === 'first_profession_symbol'
-          ? `\n        String prof = ((Villager) (Object) this).getVillagerData().profession().unwrapKey().map(k -> k.identifier().getPath()).orElse("");\n        if (!prof.isEmpty() && !"none".equals(prof)) fullLabel = fullLabel + " — " + Character.toUpperCase(prof.charAt(0)) + prof.substring(1);`
-          : ''
-      }
-        Component resolved = (!this.hasCustomName() && !fullLabel.isEmpty())
-                ? Component.literal(fullLabel)
-                : base;${
-        rawConfig.nametagMode !== 'hidden'
-          ? `\n        String suffix = " " + gender.symbol();\n        if (!resolved.getString().endsWith(suffix)) {\n            resolved = resolved.copy().append(suffix);\n        }`
-          : ''
-      }${
-        rawConfig.enableColoredNametags
-          ? `\n        int rgb = gender.isFemale() ? VillagerGenderMod.FEMALE_NAMETAG_COLOR : VillagerGenderMod.MALE_NAMETAG_COLOR;\n        resolved = resolved.copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)));`
-          : ''
-      }
-        cir.setReturnValue(resolved);
-    }\n`
-    : `    // Step 7: Nametag symbol & custom names disabled by configuration\n`
-}${
-  useVoiceHook
-    ? `\n    // Dynamic voice pitch scaling (female boost, baby soft pitch, per-villager UUID jitter)
-    @Inject(method = "getVoicePitch", at = @At("RETURN"), cancellable = true)
-    private void ${modId}$femaleVoicePitch(CallbackInfoReturnable<Float> cir) {
-        float pitch = cir.getReturnValue();${
-        rawConfig.enableFemaleVoicePitch
-          ? `\n        if (this.${modId}$getGender().isFemale()) {\n            pitch *= VillagerGenderMod.FEMALE_VOICE_PITCH_SCALE;\n        }`
-          : ''
-      }${
-        rawConfig.enableBabyVoice
-          ? `\n        if (this.isBaby()) {\n            pitch *= 1.12F;\n        }`
-          : ''
-      }${
-        rawConfig.enableVoicePitchJitter
-          ? `\n        int jitterBucket = Math.floorMod(this.getUUID().hashCode(), 13) - 6;\n        pitch *= 1.0F + (jitterBucket * 0.01F);`
-          : ''
-      }
-        cir.setReturnValue(Math.max(0.65F, Math.min(1.90F, pitch)));
-    }\n`
-    : ''
-}
     @Override
     @Unique
     public Gender ${modId}$getGender() {
@@ -691,19 +636,33 @@ ${
       language: 'java',
       category: 'client',
       description: biomeSwitchingActive
-        ? 'Client entrypoint mapping base, 7 biome robes, skin variants, baby texture, and custom profession outfits.'
+        ? 'Client entrypoint mapping base, 7 biome robes, skin variants, baby texture, and custom profession outfits with ResourceManager fallback.'
         : 'Client entrypoint defining the female base texture and optional variant/baby Identifiers.',
       content: `package ${pkg}.client;
 
 import ${pkg}.VillagerGenderMod;
-import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.api.ClientModInitializer;${
+        biomeSwitchingActive || rawConfig.enableBabySkins
+          ? `\nimport net.minecraft.client.Minecraft;`
+          : ''
+      }
 import ${idImport};${
         biomeSwitchingActive || rawConfig.enableFemaleVariants || rawConfig.enableMaleVariants || rawConfig.enableFemaleProfessionOutfits
           ? `\n\nimport java.util.List;\nimport java.util.Map;`
+          : rawConfig.enableBabySkins
+            ? `\n\nimport java.util.Map;`
+            : ''
+      }${
+        biomeSwitchingActive || rawConfig.enableBabySkins
+          ? `\nimport java.util.concurrent.ConcurrentHashMap;`
           : ''
       }
 
-public class VillagerGenderClient implements ClientModInitializer {
+public class VillagerGenderClient implements ClientModInitializer {${
+        biomeSwitchingActive || rawConfig.enableBabySkins
+          ? `\n    private static final Map<${idClass}, ${idClass}> RESOLVED_TEXTURE_CACHE = new ConcurrentHashMap<>();\n`
+          : ''
+      }
     /**
      * Female base texture fallback:
      * assets/${modId}/textures/entity/villager/female/base.png
@@ -726,13 +685,21 @@ public class VillagerGenderClient implements ClientModInitializer {
           ? `\n\n    public static final Map<String, ${idClass}> FEMALE_PROFESSION_TEXTURES = Map.of(\n            "farmer", VillagerGenderMod.id("textures/entity/villager/female/profession/farmer.png"),\n            "librarian", VillagerGenderMod.id("textures/entity/villager/female/profession/librarian.png"),\n            "cleric", VillagerGenderMod.id("textures/entity/villager/female/profession/cleric.png"),\n            "armorer", VillagerGenderMod.id("textures/entity/villager/female/profession/blacksmith.png"),\n            "fletcher", VillagerGenderMod.id("textures/entity/villager/female/profession/fletcher.png")\n    );`
           : ''
       }${
+        biomeSwitchingActive || rawConfig.enableBabySkins
+          ? `\n\n    public static ${idClass} resolveTexture(${idClass} candidate) {\n        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {\n            return FEMALE_BASE_TEXTURE;\n        }\n        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id -> {\n            try {\n                Minecraft mc = Minecraft.getInstance();\n                if (mc != null && mc.getResourceManager().getResource(id).isPresent()) {\n                    return id;\n                }\n            } catch (RuntimeException ignored) {\n                // Fall back to base texture if resource manager is not ready\n            }\n            return FEMALE_BASE_TEXTURE;\n        });\n    }`
+          : ''
+      }${
         biomeSwitchingActive
-          ? `\n\n    /**\n     * Biome-specific female villager robes bundled under:\n     * assets/${modId}/textures/entity/villager/female/biome/<biome>.png\n     */\n    public static final Map<String, ${idClass}> FEMALE_BIOME_TEXTURES = Map.of(\n            "plains", VillagerGenderMod.id("textures/entity/villager/female/biome/plains.png"),\n            "desert", VillagerGenderMod.id("textures/entity/villager/female/biome/desert.png"),\n            "jungle", VillagerGenderMod.id("textures/entity/villager/female/biome/jungle.png"),\n            "savanna", VillagerGenderMod.id("textures/entity/villager/female/biome/savanna.png"),\n            "snow", VillagerGenderMod.id("textures/entity/villager/female/biome/snow.png"),\n            "swamp", VillagerGenderMod.id("textures/entity/villager/female/biome/swamp.png"),\n            "taiga", VillagerGenderMod.id("textures/entity/villager/female/biome/taiga.png")\n    );\n\n    public static ${idClass} getFemaleTexture(String biomeKey) {\n        if (biomeKey == null || biomeKey.isEmpty()) {\n            return FEMALE_BASE_TEXTURE;\n        }\n        String normalized = "snowy".equals(biomeKey) ? "snow" : biomeKey.toLowerCase();\n        return FEMALE_BIOME_TEXTURES.getOrDefault(normalized, FEMALE_BASE_TEXTURE);\n    }`
+          ? `\n\n    /**\n     * Biome-specific female villager robes bundled under:\n     * assets/${modId}/textures/entity/villager/female/biome/<biome>.png\n     */\n    public static final Map<String, ${idClass}> FEMALE_BIOME_TEXTURES = Map.of(\n            "plains", VillagerGenderMod.id("textures/entity/villager/female/biome/plains.png"),\n            "desert", VillagerGenderMod.id("textures/entity/villager/female/biome/desert.png"),\n            "jungle", VillagerGenderMod.id("textures/entity/villager/female/biome/jungle.png"),\n            "savanna", VillagerGenderMod.id("textures/entity/villager/female/biome/savanna.png"),\n            "snow", VillagerGenderMod.id("textures/entity/villager/female/biome/snow.png"),\n            "swamp", VillagerGenderMod.id("textures/entity/villager/female/biome/swamp.png"),\n            "taiga", VillagerGenderMod.id("textures/entity/villager/female/biome/taiga.png")\n    );\n\n    public static ${idClass} getFemaleTexture(String biomeKey) {\n        if (biomeKey == null || biomeKey.isEmpty()) {\n            return FEMALE_BASE_TEXTURE;\n        }\n        String normalized = "snowy".equals(biomeKey) ? "snow" : biomeKey.toLowerCase();\n        return resolveTexture(FEMALE_BIOME_TEXTURES.getOrDefault(normalized, FEMALE_BASE_TEXTURE));\n    }`
           : ''
       }
 
     @Override
-    public void onInitializeClient() {
+    public void onInitializeClient() {${
+        biomeSwitchingActive || rawConfig.enableBabySkins
+          ? `\n        RESOLVED_TEXTURE_CACHE.clear();`
+          : ''
+      }
         VillagerGenderMod.LOGGER.info("Client initialized; biome switching=${biomeSwitchingActive ? 'ON' : 'OFF'}, female variants=${rawConfig.enableFemaleVariants ? '4' : 'OFF'}, baby skin=${rawConfig.enableBabySkins ? 'ON' : 'OFF'}");
     }
 }
@@ -852,9 +819,9 @@ public abstract class VillagerRendererMixin
     @Inject(method = "extractRenderState(${villagerDesc}Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
     private void ${modId}$extractGender(
             Villager entity, VillagerRenderState state, float partialTick, CallbackInfo ci) {
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         boolean isFemale = entity instanceof VillagerGenderAccess access
                 && access.${modId}$getGender().isFemale();
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
         stateAccess.${modId}$setFemale(isFemale);${
             biomeSwitchingActive
               ? `\n        String biomeKey = entity.getVillagerData().type().unwrapKey()\n                .map(key -> key.identifier().getPath())\n                .orElse("plains");\n        stateAccess.${modId}$setBiomeType(biomeKey);`
@@ -869,7 +836,7 @@ public abstract class VillagerRendererMixin
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/${idClass};", at = @At("HEAD"), cancellable = true)
     private void ${modId}$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<${idClass}> cir) {
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         if (stateAccess.${modId}$isFemale()) {
             cir.setReturnValue(${
               biomeSwitchingActive
@@ -901,9 +868,9 @@ public abstract class VillagerRendererMixin {
     @Inject(method = "extractRenderState(${villagerDesc}Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
     private void ${modId}$extractGender(
             Villager entity, VillagerRenderState state, float partialTick, CallbackInfo ci) {
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         boolean isFemale = entity instanceof VillagerGenderAccess access
                 && access.${modId}$getGender().isFemale();
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
         stateAccess.${modId}$setFemale(isFemale);${
             biomeSwitchingActive
               ? `\n        String biomeKey = entity.getVillagerData().type().unwrapKey()\n                .map(key -> key.identifier().getPath())\n                .orElse("plains");\n        stateAccess.${modId}$setBiomeType(biomeKey);`
@@ -915,10 +882,10 @@ public abstract class VillagerRendererMixin {
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/${idClass};", at = @At("HEAD"), cancellable = true)
     private void ${modId}$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<${idClass}> cir) {
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         if (stateAccess.${modId}$isFemale()) {${
           rawConfig.enableBabySkins
-            ? `\n            if (state.isBaby) {\n                cir.setReturnValue(VillagerGenderClient.FEMALE_BABY_TEXTURE);\n                return;\n            }`
+            ? `\n            if (state.isBaby) {\n                cir.setReturnValue(VillagerGenderClient.resolveTexture(VillagerGenderClient.FEMALE_BABY_TEXTURE));\n                return;\n            }`
             : ''
         }
             cir.setReturnValue(${
@@ -1038,6 +1005,111 @@ public class FemaleVillagerModel extends VillagerModel {
     });
   }
 
+  if (useNameHook) {
+    files.push({
+      path: `src/main/java/${pkgPath}/mixin/VillagerEntityNameMixin.java`,
+      name: 'VillagerEntityNameMixin.java',
+      language: 'java',
+      category: 'mixin',
+      description: 'Targets Entity#getName directly (since Villager inherits getName without overriding it) to apply name formatting, gender symbols, and color tinting.',
+      content: `package ${pkg}.mixin;
+
+import ${pkg}.Gender;
+import ${pkg}.VillagerGenderAccess;${rawConfig.enableModMenuConfig ? `\nimport ${pkg}.VillagerGenderConfig;` : ''}
+import ${pkg}.VillagerGenderMod;
+import net.minecraft.network.chat.Component;${rawConfig.enableColoredNametags ? `\nimport net.minecraft.network.chat.Style;\nimport net.minecraft.network.chat.TextColor;` : ''}
+import net.minecraft.world.entity.Entity;
+import ${villagerImport};
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Entity.class)
+public abstract class VillagerEntityNameMixin {
+    @Inject(method = "getName()Lnet/minecraft/network/chat/Component;", at = @At("RETURN"), cancellable = true)
+    private void ${modId}$appendGenderSymbol(CallbackInfoReturnable<Component> cir) {
+        if (!((Object) this instanceof Villager villager) || !(villager instanceof VillagerGenderAccess access)) {
+            return;
+        }
+        Component base = cir.getReturnValue();
+        if (base == null) return;
+        Gender gender = access.${modId}$getGender();${
+        rawConfig.enableCustomNames && rawConfig.nameDisplayFormat !== 'profession_only'
+          ? `\n        boolean useCustomNames = ${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().enableCustomNames' : 'true'};\n        String fullLabel = useCustomNames ? access.${modId}$getFirstName() : base.getString();`
+          : `\n        String fullLabel = base.getString();`
+      }${
+        rawConfig.enableSurnames && rawConfig.enableCustomNames && rawConfig.nameDisplayFormat === 'first_last_symbol'
+          ? `\n        if (useCustomNames && ${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().enableSurnames' : 'true'}) {\n            String surname = access.${modId}$getSurname();\n            if (!surname.isEmpty()) fullLabel = fullLabel.isEmpty() ? surname : fullLabel + " " + surname;\n        }`
+          : ''
+      }${
+        rawConfig.enableCustomNames && rawConfig.nameDisplayFormat === 'first_profession_symbol'
+          ? `\n        String prof = villager.getVillagerData().profession().unwrapKey().map(k -> k.${isLegacyLoom ? 'location' : 'identifier'}().getPath()).orElse("");\n        if (!prof.isEmpty() && !"none".equals(prof)) fullLabel = fullLabel + " — " + Character.toUpperCase(prof.charAt(0)) + prof.substring(1);`
+          : ''
+      }
+        Component resolved = (!villager.hasCustomName() && !fullLabel.isEmpty())
+                ? Component.literal(fullLabel)
+                : base;${
+        rawConfig.nametagMode !== 'hidden'
+          ? `\n        String suffix = " " + gender.symbol();\n        if (!resolved.getString().endsWith(suffix)) {\n            resolved = resolved.copy().append(suffix);\n        }`
+          : ''
+      }${
+        rawConfig.enableColoredNametags
+          ? `\n        int rgb = gender.isFemale() ? VillagerGenderMod.FEMALE_NAMETAG_COLOR : VillagerGenderMod.MALE_NAMETAG_COLOR;\n        resolved = resolved.copy().withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)));`
+          : ''
+      }
+        cir.setReturnValue(resolved);
+    }
+}
+`,
+    });
+  }
+
+  if (useVoiceHook) {
+    files.push({
+      path: `src/main/java/${pkgPath}/mixin/LivingEntityVoiceMixin.java`,
+      name: 'LivingEntityVoiceMixin.java',
+      language: 'java',
+      category: 'mixin',
+      description: 'Targets LivingEntity#getVoicePitch directly (since Villager inherits getVoicePitch without overriding it) to apply female/baby pitch scaling.',
+      content: `package ${pkg}.mixin;
+
+import ${pkg}.VillagerGenderAccess;${rawConfig.enableModMenuConfig ? `\nimport ${pkg}.VillagerGenderConfig;` : ''}
+import ${pkg}.VillagerGenderMod;
+import net.minecraft.world.entity.LivingEntity;
+import ${villagerImport};
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(LivingEntity.class)
+public abstract class LivingEntityVoiceMixin {
+    @Inject(method = "getVoicePitch()F", at = @At("RETURN"), cancellable = true)
+    private void ${modId}$femaleVoicePitch(CallbackInfoReturnable<Float> cir) {
+        if (!((Object) this instanceof Villager villager) || !(villager instanceof VillagerGenderAccess access)) {
+            return;
+        }
+        float pitch = cir.getReturnValue();${
+        rawConfig.enableFemaleVoicePitch
+          ? `\n        if (${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().enableFemaleVoicePitch' : 'true'} && access.${modId}$getGender().isFemale()) {\n            float scale = ${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().femaleVoicePitchScale >= 1.0F && VillagerGenderConfig.get().femaleVoicePitchScale <= 1.5F ? VillagerGenderConfig.get().femaleVoicePitchScale : VillagerGenderMod.FEMALE_VOICE_PITCH_SCALE' : 'VillagerGenderMod.FEMALE_VOICE_PITCH_SCALE'};\n            pitch *= scale;\n        }`
+          : ''
+      }${
+        rawConfig.enableBabyVoice
+          ? `\n        if (villager.isBaby()) {\n            pitch *= 1.12F;\n        }`
+          : ''
+      }${
+        rawConfig.enableVoicePitchJitter
+          ? `\n        int jitterBucket = Math.floorMod(villager.getUUID().hashCode(), 13) - 6;\n        pitch *= 1.0F + (jitterBucket * 0.01F);`
+          : ''
+      }
+        cir.setReturnValue(Math.max(0.65F, Math.min(1.90F, pitch)));
+    }
+}
+`,
+    });
+  }
+
   if (rawConfig.hideFemaleProfessionOverlays) {
     files.push({
       path: `src/client/java/${pkgPath}/client/mixin/VillagerProfessionLayerMixin.java`,
@@ -1045,14 +1117,14 @@ public class FemaleVillagerModel extends VillagerModel {
       language: 'java',
       category: 'mixin',
       description:
-        'Skips vanilla profession aprons/hats on female villagers so baked-in dress artwork never clips (uses MC 26.2 submit pipeline).',
+        'Skips vanilla profession aprons/hats on female villagers using erased generic bound LivingEntityRenderState and instanceof guard for ZombieVillager safety.',
       content: `package ${pkg}.client.mixin;
 
 import ${pkg}.client.VillagerGenderStateAccess;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer;
-import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -1060,22 +1132,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Suppresses vanilla villager profession clothing/hat overlays on female villagers.
- * Verify exact submit(...) descriptor in your IDE against the decompiled MC 26.2 jar
- * (see MC26_VERIFICATION.md).
+ * VillagerProfessionLayer's generic type parameter S erases to LivingEntityRenderState in bytecode
+ * and is shared with ZombieVillagerRenderer, so we match LivingEntityRenderState and guard via instanceof.
  */
 @Mixin(VillagerProfessionLayer.class)
 public abstract class VillagerProfessionLayerMixin {
-    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
+    @Inject(
+            method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V",
+            at = @At("HEAD"),
+            cancellable = true
+    )
     private void ${modId}$hideOverlaysOnFemale(
             PoseStack poseStack,
             SubmitNodeCollector collector,
             int packedLight,
-            VillagerRenderState state,
+            LivingEntityRenderState state,
             float yRot,
             float xRot,
             CallbackInfo ci
     ) {
-        if (((VillagerGenderStateAccess) state).${modId}$isFemale()) {
+        if (state instanceof VillagerGenderStateAccess access && access.${modId}$isFemale()) {
             ci.cancel();
         }
     }
@@ -1470,12 +1546,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Villager.class)
 public abstract class VillagerBreedingMixin {
     @Unique
-    private static boolean ${modId}$spawningTwin = false;
+    private static final ThreadLocal<Boolean> ${modId}$spawningTwin =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     // Stop incompatible pairs (same gender / close relatives) from starting heart animations and hanging mid-breed
-    @Inject(method = "customServerAiStep", at = @At("HEAD"), require = 0)
+    @Inject(method = "customServerAiStep(Lnet/minecraft/server/level/ServerLevel;)V", at = @At("HEAD"), require = 0)
     private void ${modId}$guardActiveBreedTarget(ServerLevel level, CallbackInfo ci) {
         Villager self = (Villager) (Object) this;
+        if (self instanceof VillagerGenderAccess access && !access.${modId}$isGenderInitialized()) {
+            access.${modId}$ensureGenderInitialized();
+        }
         if (self.tickCount % 10 != 0) return;
         AgeableMob target = self.getBrain().getMemory(MemoryModuleType.BREED_TARGET).orElse(null);
         if (target instanceof Villager partner) {
@@ -1497,7 +1577,11 @@ public abstract class VillagerBreedingMixin {
         }
     }
 
-    @Inject(method = "getBreedOffspring", at = @At("HEAD"), cancellable = true)
+    @Inject(
+            method = "getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)${villagerDesc}",
+            at = @At("HEAD"),
+            cancellable = true
+    )
     private void ${modId}$checkOppositeGenderPair(
             ServerLevel level,
             AgeableMob otherParent,
@@ -1525,7 +1609,10 @@ public abstract class VillagerBreedingMixin {
         }
     }
 
-    @Inject(method = "getBreedOffspring", at = @At("RETURN"))
+    @Inject(
+            method = "getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)${villagerDesc}",
+            at = @At("RETURN")
+    )
     private void ${modId}$assignBabyGender(
             ServerLevel level,
             AgeableMob otherParent,
@@ -1542,7 +1629,7 @@ public abstract class VillagerBreedingMixin {
             ${overlayMsg('nearby', 'Component.literal("A baby " + genderLabel + " villager was born!")')};
         }${
       rawConfig.enableTwins
-        ? `\n        if (!${modId}$spawningTwin) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin = true;\n                try {\n                    Villager twin = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        ${modId}$applyOffspringMetadata(self, otherParent, twin);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin = false;\n                }\n            }\n        }`
+        ? `\n        if (!Boolean.TRUE.equals(${modId}$spawningTwin.get())) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin.set(Boolean.TRUE);\n                try {\n                    Villager twin = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        ${modId}$applyOffspringMetadata(self, otherParent, twin);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin.set(Boolean.FALSE);\n                }\n            }\n        }`
         : ''
     }
     }

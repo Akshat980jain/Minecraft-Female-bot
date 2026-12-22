@@ -241,9 +241,18 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
     'Default golem pregnancy duration must be 2400 ticks (2 minutes)',
   );
 
+  assert.ok(!golemMixin.includes('@Inject(method = "getName"'));
+  const nameMixin = files.find((f) => f.name === 'GolemEntityNameMixin.java')!.content;
+  assert.ok(nameMixin.includes('@Mixin(Entity.class)'));
+  assert.ok(nameMixin.includes('getName()Lnet/minecraft/network/chat/Component;'));
+  assert.ok(nameMixin.includes('instanceof IronGolem self'));
+  const commonMixins = JSON.parse(files.find((f) => f.name === 'golemfamily.mixins.json')!.content);
+  assert.ok(commonMixins.mixins.includes('GolemEntityNameMixin'));
+
   const rendererMixin = files.find((f) => f.name === 'IronGolemRendererMixin.java')!.content;
   assert.ok(rendererMixin.includes('state.scale = 0.55f;'));
   assert.ok(rendererMixin.includes('require = 0'));
+  assert.ok(rendererMixin.includes('state instanceof IronGolemRenderStateAccess'));
 
   // Zero stale ResourceLocation, entity.moveTo, or pre-26.2 package/method references in MC 26.2 Java output
   for (const f of files) {

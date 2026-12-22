@@ -45,7 +45,7 @@ export function generateGolemModFiles(cfg: GolemModConfig): GolemGeneratedFile[]
       : `${playerVar}.sendOverlayMessage(${expr})`;
   const femaleProb = (Math.max(0, Math.min(100, Math.round(cfg.femaleChance))) / 100).toFixed(2);
 
-  const commonMixins = ['IronGolemMixin'];
+  const commonMixins = ['IronGolemMixin', 'GolemEntityNameMixin'];
   const clientMixins = ['IronGolemRenderStateMixin', 'IronGolemRendererMixin'];
 
   const files: GolemGeneratedFile[] = [
@@ -938,17 +938,42 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     }
     @Override public int ${modId}$getPoppyTimer() { return gfPoppyTimer; }
     @Override public void ${modId}$setPendingFather(UUID fatherId) { this.gfPendingFather = fatherId; }
+}
+`,
+    },
+    {
+      path: `src/main/java/${pkgPath}/mixin/GolemEntityNameMixin.java`,
+      name: 'GolemEntityNameMixin.java',
+      language: 'java',
+      category: 'mixin',
+      description: 'Targets Entity#getName directly (since IronGolem inherits getName without overriding it) to decorate golem nametags safely.',
+      content: `package ${pkg}.mixin;
 
-    @Inject(method = "getName", at = @At("RETURN"), cancellable = true)
+import ${pkg}.data.GolemGender;
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.IronGolemFamilyAccess;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import ${ironGolemImport};
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Entity.class)
+public abstract class GolemEntityNameMixin {
+    @Inject(method = "getName()Lnet/minecraft/network/chat/Component;", at = @At("RETURN"), cancellable = true)
     private void gf$decorateName(CallbackInfoReturnable<Component> cir) {
-        IronGolem self = (IronGolem) (Object) this;
+        if (!((Object) this instanceof IronGolem self) || !(self instanceof IronGolemFamilyAccess access)) {
+            return;
+        }
         if (self.hasCustomName()) return;
         Component base = cir.getReturnValue();
         if (base == null) return;
         String text = base.getString();
         if (text.contains("♀") || text.contains("♂")) return;
-        GolemGender g = GolemGender.fromCode(self.getEntityData().get(GF_GENDER));
-        GolemLifeStage stage = ${modId}$getLifeStage();
+        GolemGender g = access.${modId}$getGender();
+        GolemLifeStage stage = access.${modId}$getLifeStage();
         String symbol = g == GolemGender.FEMALE ? " ♀" : " ♂";
         int color = g == GolemGender.FEMALE ? 0xFF7FA3 : 0x7DD3FC;
         String prefix = stage == GolemLifeStage.BABY ? "Baby " : (stage == GolemLifeStage.ELDER ? "Elder " : "");
@@ -1302,8 +1327,9 @@ public abstract class IronGolemRendererMixin {
             at = @At("TAIL")
     )
     private void gf$extract(IronGolem entity, IronGolemRenderState state, float tickDelta, CallbackInfo ci) {
-        IronGolemFamilyAccess entityAccess = (IronGolemFamilyAccess) entity;
-        IronGolemRenderStateAccess stateAccess = (IronGolemRenderStateAccess) state;
+        if (!(entity instanceof IronGolemFamilyAccess entityAccess) || !(state instanceof IronGolemRenderStateAccess stateAccess)) {
+            return;
+        }
         GolemGender gender = entityAccess.${modId}$getGender();
         GolemLifeStage stage = entityAccess.${modId}$getLifeStage();
         stateAccess.${modId}$setGender(gender);
@@ -1324,7 +1350,7 @@ public abstract class IronGolemRendererMixin {
             cancellable = true
     )
     private void gf$selectTexture(IronGolemRenderState state, CallbackInfoReturnable<${idClass}> cir) {
-        IronGolemRenderStateAccess access = (IronGolemRenderStateAccess) state;
+        if (!(state instanceof IronGolemRenderStateAccess access)) return;
         if (access.${modId}$getLifeStage() == GolemLifeStage.BABY) {
             cir.setReturnValue(GolemFamilyClient.BABY_TEXTURE);
             return;
@@ -1344,7 +1370,7 @@ public abstract class IronGolemRendererMixin {
             require = 0
     )
     private void gf$scale(IronGolemRenderState state, PoseStack poseStack, CallbackInfo ci) {
-        IronGolemRenderStateAccess access = (IronGolemRenderStateAccess) state;
+        if (!(state instanceof IronGolemRenderStateAccess access)) return;
         if (access.${modId}$getLifeStage() == GolemLifeStage.BABY) {
             return;
         }

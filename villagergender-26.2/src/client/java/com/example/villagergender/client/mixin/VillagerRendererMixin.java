@@ -19,9 +19,9 @@ public abstract class VillagerRendererMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/npc/villager/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V", at = @At("TAIL"))
     private void villagergender$extractGender(
             Villager entity, VillagerRenderState state, float partialTick, CallbackInfo ci) {
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         boolean isFemale = entity instanceof VillagerGenderAccess access
                 && access.villagergender$getGender().isFemale();
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
         stateAccess.villagergender$setFemale(isFemale);
         String biomeKey = entity.getVillagerData().type().unwrapKey()
                 .map(key -> key.identifier().getPath())
@@ -33,10 +33,10 @@ public abstract class VillagerRendererMixin {
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/Identifier;", at = @At("HEAD"), cancellable = true)
     private void villagergender$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<Identifier> cir) {
-        VillagerGenderStateAccess stateAccess = (VillagerGenderStateAccess) state;
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
         if (stateAccess.villagergender$isFemale()) {
             if (state.isBaby) {
-                cir.setReturnValue(VillagerGenderClient.FEMALE_BABY_TEXTURE);
+                cir.setReturnValue(VillagerGenderClient.resolveTexture(VillagerGenderClient.FEMALE_BABY_TEXTURE));
                 return;
             }
             cir.setReturnValue(VillagerGenderClient.getFemaleTexture(stateAccess.villagergender$getBiomeType()));

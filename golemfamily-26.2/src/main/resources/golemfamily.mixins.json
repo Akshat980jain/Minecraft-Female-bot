@@ -3,7 +3,8 @@
   "package": "com.example.golemfamily.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
-    "IronGolemMixin"
+    "IronGolemMixin",
+    "GolemEntityNameMixin"
   ],
   "injectors": {
     "defaultRequire": 1

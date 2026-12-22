@@ -29,12 +29,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Villager.class)
 public abstract class VillagerBreedingMixin {
     @Unique
-    private static boolean villagergender$spawningTwin = false;
+    private static final ThreadLocal<Boolean> villagergender$spawningTwin =
+            ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     // Stop incompatible pairs (same gender / close relatives) from starting heart animations and hanging mid-breed
-    @Inject(method = "customServerAiStep", at = @At("HEAD"), require = 0)
+    @Inject(method = "customServerAiStep(Lnet/minecraft/server/level/ServerLevel;)V", at = @At("HEAD"), require = 0)
     private void villagergender$guardActiveBreedTarget(ServerLevel level, CallbackInfo ci) {
         Villager self = (Villager) (Object) this;
+        if (self instanceof VillagerGenderAccess access && !access.villagergender$isGenderInitialized()) {
+            access.villagergender$ensureGenderInitialized();
+        }
         if (self.tickCount % 10 != 0) return;
         AgeableMob target = self.getBrain().getMemory(MemoryModuleType.BREED_TARGET).orElse(null);
         if (target instanceof Villager partner) {
@@ -56,7 +60,11 @@ public abstract class VillagerBreedingMixin {
         }
     }
 
-    @Inject(method = "getBreedOffspring", at = @At("HEAD"), cancellable = true)
+    @Inject(
+            method = "getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)Lnet/minecraft/world/entity/npc/villager/Villager;",
+            at = @At("HEAD"),
+            cancellable = true
+    )
     private void villagergender$checkOppositeGenderPair(
             ServerLevel level,
             AgeableMob otherParent,
@@ -84,7 +92,10 @@ public abstract class VillagerBreedingMixin {
         }
     }
 
-    @Inject(method = "getBreedOffspring", at = @At("RETURN"))
+    @Inject(
+            method = "getBreedOffspring(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/AgeableMob;)Lnet/minecraft/world/entity/npc/villager/Villager;",
+            at = @At("RETURN")
+    )
     private void villagergender$assignBabyGender(
             ServerLevel level,
             AgeableMob otherParent,
@@ -100,10 +111,10 @@ public abstract class VillagerBreedingMixin {
         for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(baby) <= 256.0)) {
             nearby.sendOverlayMessage(Component.literal("A baby " + genderLabel + " villager was born!"));
         }
-        if (!villagergender$spawningTwin) {
+        if (!Boolean.TRUE.equals(villagergender$spawningTwin.get())) {
             double twinChance = Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0;
             if (baby.getRandom().nextDouble() < twinChance) {
-                villagergender$spawningTwin = true;
+                villagergender$spawningTwin.set(Boolean.TRUE);
                 try {
                     Villager twin = EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING);
                     if (twin != null) {
@@ -117,7 +128,7 @@ public abstract class VillagerBreedingMixin {
                 } catch (Throwable ex) {
                     VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);
                 } finally {
-                    villagergender$spawningTwin = false;
+                    villagergender$spawningTwin.set(Boolean.FALSE);
                 }
             }
         }

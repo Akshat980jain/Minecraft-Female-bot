@@ -2,12 +2,16 @@ package com.example.villagergender.client;
 
 import com.example.villagergender.VillagerGenderMod;
 import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class VillagerGenderClient implements ClientModInitializer {
+    private static final Map<Identifier, Identifier> RESOLVED_TEXTURE_CACHE = new ConcurrentHashMap<>();
+
     /**
      * Female base texture fallback:
      * assets/villagergender/textures/entity/villager/female/base.png
@@ -53,16 +57,34 @@ public class VillagerGenderClient implements ClientModInitializer {
             "taiga", VillagerGenderMod.id("textures/entity/villager/female/biome/taiga.png")
     );
 
+    public static Identifier resolveTexture(Identifier candidate) {
+        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {
+            return FEMALE_BASE_TEXTURE;
+        }
+        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id -> {
+            try {
+                Minecraft mc = Minecraft.getInstance();
+                if (mc != null && mc.getResourceManager().getResource(id).isPresent()) {
+                    return id;
+                }
+            } catch (RuntimeException ignored) {
+                // Fall back to base texture if resource manager is not ready
+            }
+            return FEMALE_BASE_TEXTURE;
+        });
+    }
+
     public static Identifier getFemaleTexture(String biomeKey) {
         if (biomeKey == null || biomeKey.isEmpty()) {
             return FEMALE_BASE_TEXTURE;
         }
         String normalized = "snowy".equals(biomeKey) ? "snow" : biomeKey.toLowerCase();
-        return FEMALE_BIOME_TEXTURES.getOrDefault(normalized, FEMALE_BASE_TEXTURE);
+        return resolveTexture(FEMALE_BIOME_TEXTURES.getOrDefault(normalized, FEMALE_BASE_TEXTURE));
     }
 
     @Override
     public void onInitializeClient() {
+        RESOLVED_TEXTURE_CACHE.clear();
         VillagerGenderMod.LOGGER.info("Client initialized; biome switching=ON, female variants=4, baby skin=ON");
     }
 }

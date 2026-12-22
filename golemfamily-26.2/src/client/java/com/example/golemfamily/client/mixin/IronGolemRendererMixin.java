@@ -23,8 +23,9 @@ public abstract class IronGolemRendererMixin {
             at = @At("TAIL")
     )
     private void gf$extract(IronGolem entity, IronGolemRenderState state, float tickDelta, CallbackInfo ci) {
-        IronGolemFamilyAccess entityAccess = (IronGolemFamilyAccess) entity;
-        IronGolemRenderStateAccess stateAccess = (IronGolemRenderStateAccess) state;
+        if (!(entity instanceof IronGolemFamilyAccess entityAccess) || !(state instanceof IronGolemRenderStateAccess stateAccess)) {
+            return;
+        }
         GolemGender gender = entityAccess.golemfamily$getGender();
         GolemLifeStage stage = entityAccess.golemfamily$getLifeStage();
         stateAccess.golemfamily$setGender(gender);
@@ -45,7 +46,7 @@ public abstract class IronGolemRendererMixin {
             cancellable = true
     )
     private void gf$selectTexture(IronGolemRenderState state, CallbackInfoReturnable<Identifier> cir) {
-        IronGolemRenderStateAccess access = (IronGolemRenderStateAccess) state;
+        if (!(state instanceof IronGolemRenderStateAccess access)) return;
         if (access.golemfamily$getLifeStage() == GolemLifeStage.BABY) {
             cir.setReturnValue(GolemFamilyClient.BABY_TEXTURE);
             return;
@@ -65,7 +66,7 @@ public abstract class IronGolemRendererMixin {
             require = 0
     )
     private void gf$scale(IronGolemRenderState state, PoseStack poseStack, CallbackInfo ci) {
-        IronGolemRenderStateAccess access = (IronGolemRenderStateAccess) state;
+        if (!(state instanceof IronGolemRenderStateAccess access)) return;
         if (access.golemfamily$getLifeStage() == GolemLifeStage.BABY) {
             return;
         }

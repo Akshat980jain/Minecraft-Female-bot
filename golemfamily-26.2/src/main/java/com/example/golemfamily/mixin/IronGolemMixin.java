@@ -470,24 +470,4 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     }
     @Override public int golemfamily$getPoppyTimer() { return gfPoppyTimer; }
     @Override public void golemfamily$setPendingFather(UUID fatherId) { this.gfPendingFather = fatherId; }
-
-    @Inject(method = "getName", at = @At("RETURN"), cancellable = true)
-    private void gf$decorateName(CallbackInfoReturnable<Component> cir) {
-        IronGolem self = (IronGolem) (Object) this;
-        if (self.hasCustomName()) return;
-        Component base = cir.getReturnValue();
-        if (base == null) return;
-        String text = base.getString();
-        if (text.contains("♀") || text.contains("♂")) return;
-        GolemGender g = GolemGender.fromCode(self.getEntityData().get(GF_GENDER));
-        GolemLifeStage stage = golemfamily$getLifeStage();
-        String symbol = g == GolemGender.FEMALE ? " ♀" : " ♂";
-        int color = g == GolemGender.FEMALE ? 0xFF7FA3 : 0x7DD3FC;
-        String prefix = stage == GolemLifeStage.BABY ? "Baby " : (stage == GolemLifeStage.ELDER ? "Elder " : "");
-        Component suffix = Component.literal(symbol).withStyle(s -> s.withColor(color));
-        Component decorated = prefix.isEmpty()
-                ? base.copy().append(suffix)
-                : Component.literal(prefix).append(base.copy()).append(suffix);
-        cir.setReturnValue(decorated);
-    }
 }
