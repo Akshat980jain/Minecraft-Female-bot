@@ -36,14 +36,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.0.0'
+          gradle-version: '9.5.0'
 
       - name: Ensure binary Gradle wrapper exists
         id: wrapper
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "Bootstrapping Gradle 9.0.0 wrapper..."
-            gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon
+            echo "Bootstrapping Gradle 9.5.0 wrapper..."
+            gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon
             echo "generated=true" >> "$GITHUB_OUTPUT"
           else
             echo "generated=false" >> "$GITHUB_OUTPUT"
@@ -100,7 +100,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Wrapper files already up to date."
           else
-            git commit -m "chore(gradle): add generated Gradle 9.0.0 wrapper [skip ci]"
+            git commit -m "chore(gradle): add generated Gradle 9.5.0 wrapper [skip ci]"
             git pull --rebase origin "${{ github.ref_name }}" || true
             git push origin "HEAD:${{ github.ref_name }}" || echo "::warning::Could not push wrapper files (check Actions Read & Write workflow permissions)."
           fi

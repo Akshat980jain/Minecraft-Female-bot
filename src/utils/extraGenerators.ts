@@ -1059,7 +1059,7 @@ Keep textures **64×64 PNG** matching \`docs/villager-uv-guide-64x64.png\`.
         description: 'Pins Gradle distribution URL for local and CI builds.',
         content: `distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
-distributionUrl=https\\://services.gradle.org/distributions/gradle-${rawConfig.targetMcVersion === '26.2' ? '9.0.0' : '8.12'}-bin.zip
+distributionUrl=https\\://services.gradle.org/distributions/gradle-${rawConfig.targetMcVersion === '26.2' ? '9.5.0' : '8.12'}-bin.zip
 networkTimeout=10000
 validateDistributionUrl=true
 zipStoreBase=GRADLE_USER_HOME

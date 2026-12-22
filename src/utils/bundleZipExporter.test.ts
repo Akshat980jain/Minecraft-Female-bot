@@ -20,7 +20,7 @@ test('buildBundleMeta keeps villager and golem projects in separate folders with
   assert.ok(meta.workflowYaml.includes('name: villagergender-fabric-26.2-jar'));
   assert.ok(meta.workflowYaml.includes('name: golemfamily-fabric-26.2-jar'));
   assert.ok(meta.workflowYaml.includes('if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then'));
-  assert.ok(meta.workflowYaml.includes('gradle wrapper --gradle-version 9.0.0'));
+  assert.ok(meta.workflowYaml.includes('gradle wrapper --gradle-version 9.5.0'));
   assert.ok(meta.workflowYaml.includes('commit-wrappers:'));
   assert.ok(meta.workflowYaml.includes('publish-release:'));
   assert.ok(meta.workflowYaml.includes('softprops/action-gh-release@v2'));
@@ -47,5 +47,5 @@ test('buildBundleMeta handles mixed MC versions cleanly in bundle filename', () 
   assert.ok(meta.workflowYaml.includes("java-version: '21'"));
   assert.ok(meta.workflowYaml.includes("java-version: '25'"));
   assert.ok(meta.workflowYaml.includes("gradle-version: '8.12'"));
-  assert.ok(meta.workflowYaml.includes("gradle-version: '9.0.0'"));
+  assert.ok(meta.workflowYaml.includes("gradle-version: '9.5.0'"));
 });

@@ -46,10 +46,10 @@ export function sanitizeBranchName(raw: string, fallback = 'main'): string {
 
 /**
  * Resolves the official SemVer Gradle distribution version for a target Minecraft version.
- * Uses 9.0.0 for MC 26.2 (Java 25) and 8.12 for legacy remapped Loom targets (Java 21).
+ * Uses 9.5.0 for MC 26.2 (required by fabric-loom 1.17.1+ / Java 25) and 8.12 for legacy remapped Loom targets (Java 21).
  */
 export function resolveGradleVersion(targetMcVersion: string): string {
-  return targetMcVersion === '26.2' ? '9.0.0' : '8.12';
+  return targetMcVersion === '26.2' ? '9.5.0' : '8.12';
 }
 
 export function buildGitHubRepoUrls(prefs: Pick<GitHubCiPreferences, 'githubOwner' | 'githubRepo'>) {

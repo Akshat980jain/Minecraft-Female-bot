@@ -39,14 +39,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.0.0'
+          gradle-version: '9.5.0'
 
       - name: Ensure binary Gradle wrapper exists
         id: wrapper
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "Bootstrapping Gradle 9.0.0 wrapper for villagergender-26.2..."
-            gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon
+            echo "Bootstrapping Gradle 9.5.0 wrapper for villagergender-26.2..."
+            gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon
             echo "generated=true" >> "$GITHUB_OUTPUT"
           else
             echo "generated=false" >> "$GITHUB_OUTPUT"
@@ -97,14 +97,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.0.0'
+          gradle-version: '9.5.0'
 
       - name: Ensure binary Gradle wrapper exists
         id: wrapper
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "Bootstrapping Gradle 9.0.0 wrapper for golemfamily-26.2..."
-            gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon
+            echo "Bootstrapping Gradle 9.5.0 wrapper for golemfamily-26.2..."
+            gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon
             echo "generated=true" >> "$GITHUB_OUTPUT"
           else
             echo "generated=false" >> "$GITHUB_OUTPUT"

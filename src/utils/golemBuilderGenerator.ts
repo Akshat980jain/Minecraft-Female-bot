@@ -975,10 +975,10 @@ and associated documentation files (the "Software"), to deal in the Software wit
       name: 'gradle-wrapper.properties',
       language: 'properties',
       category: 'build',
-      description: 'Pins Gradle 9.0 distribution for MC 26.2 / Java 25 builds.',
+      description: 'Pins Gradle 9.5.0 distribution for MC 26.2 / fabric-loom 1.17.1+ / Java 25 builds.',
       content: `distributionBase=GRADLE_USER_HOME
 distributionPath=wrapper/dists
-distributionUrl=https\\://services.gradle.org/distributions/gradle-9.0.0-bin.zip
+distributionUrl=https\\://services.gradle.org/distributions/gradle-9.5.0-bin.zip
 networkTimeout=10000
 validateDistributionUrl=true
 zipStoreBase=GRADLE_USER_HOME

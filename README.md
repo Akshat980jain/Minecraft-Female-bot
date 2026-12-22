@@ -4,10 +4,10 @@ This repository hosts **two completely independent Fabric mod projects** side by
 
 ## Repository Projects
 - **`villagergender-26.2/`** — **Villager Gender** (`villagergender`)
-  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.0.0`
+  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.5.0`
   - Output: `villagergender-1.0.0.jar`
 - **`golemfamily-26.2/`** — **Golem Family & Builders** (`golemfamily`)
-  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.0.0`
+  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.5.0`
   - Output: `golemfamily-1.0.0.jar`
 - **`.github/workflows/build-all.yml`** — Generates missing binary `gradle-wrapper.jar` files automatically, compiles both standalone JARs in parallel, commits wrapper files back once (`[skip ci]`), uploads two separate artifacts, and publishes both `.jar` files to GitHub Releases.
 

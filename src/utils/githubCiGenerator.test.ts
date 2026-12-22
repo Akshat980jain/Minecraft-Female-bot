@@ -19,8 +19,8 @@ import { generateModFiles } from './modGenerator';
 import { DEFAULT_GOLEM_MOD_CONFIG } from './golemConfigDefaults';
 import { generateGolemModFiles } from './golemModGenerator';
 
-test('resolveGradleVersion pins 9.0.0 SemVer for MC 26.2 and 8.12 for legacy', () => {
-  assert.equal(resolveGradleVersion('26.2'), '9.0.0');
+test('resolveGradleVersion pins 9.5.0 SemVer for MC 26.2 and 8.12 for legacy', () => {
+  assert.equal(resolveGradleVersion('26.2'), '9.5.0');
   assert.equal(resolveGradleVersion('1.21.5'), '8.12');
   assert.equal(resolveGradleVersion('1.21.4'), '8.12');
 });
@@ -48,7 +48,7 @@ test('single-mod workflows check gradle-wrapper.jar (never just gradlew), bootst
     const workflow = files.find((f) => f.path === '.github/workflows/build.yml')!.content;
     assert.ok(workflow.includes('if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then'), `${label} workflow must check binary gradle-wrapper.jar`);
     assert.ok(!workflow.includes('if [ -f gradlew ]; then'), `${label} workflow must NOT rely on placeholder gradlew check`);
-    assert.ok(workflow.includes('gradle wrapper --gradle-version 9.0.0 --distribution-type bin --no-daemon'), `${label} workflow must bootstrap Gradle 9.0.0 wrapper`);
+    assert.ok(workflow.includes('gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon'), `${label} workflow must bootstrap Gradle 9.5.0 wrapper`);
     assert.ok(workflow.includes('permissions:\n  contents: write'), `${label} workflow must declare contents: write`);
     assert.ok(workflow.includes('softprops/action-gh-release@v2'), `${label} workflow must publish GitHub Releases`);
     assert.ok(workflow.includes('!build/libs/*-sources.jar'), `${label} workflow must exclude sources jar`);
@@ -60,9 +60,9 @@ test('single-mod workflows check gradle-wrapper.jar (never just gradlew), bootst
   }
 
   const wrapperProps = villagerFiles.find((f) => f.path === 'gradle/wrapper/gradle-wrapper.properties')!.content;
-  assert.ok(wrapperProps.includes('gradle-9.0.0-bin.zip'), 'villager wrapper must align to SemVer gradle-9.0.0-bin.zip');
+  assert.ok(wrapperProps.includes('gradle-9.5.0-bin.zip'), 'villager wrapper must align to SemVer gradle-9.5.0-bin.zip');
   const golemWrapperProps = golemFiles.find((f) => f.path === 'gradle/wrapper/gradle-wrapper.properties')!.content;
-  assert.ok(golemWrapperProps.includes('gradle-9.0.0-bin.zip'), 'golem wrapper must align to SemVer gradle-9.0.0-bin.zip');
+  assert.ok(golemWrapperProps.includes('gradle-9.5.0-bin.zip'), 'golem wrapper must align to SemVer gradle-9.5.0-bin.zip');
 });
 
 test('workflow generator toggles autoCommitWrapper and publishRollingRelease accurately', () => {
