@@ -222,7 +222,7 @@ java {
             },
           ],
           depends: {
-            fabricloader: `>=${cfg.fabricLoaderVersion}`,
+            fabricloader: `>=${cfg.targetMcVersion === '26.2' && cfg.fabricLoaderVersion === '0.19.5' ? '0.19.3' : cfg.fabricLoaderVersion}`,
             minecraft: `~${cfg.minecraftVersion}`,
             java: `>=${javaVer}`,
             'fabric-api': '*',

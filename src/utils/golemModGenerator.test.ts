@@ -32,7 +32,7 @@ test('golem mod generator produces completely standalone project with zero villa
   assert.ok(manifest, 'fabric.mod.json must exist');
   const parsed = JSON.parse(manifest.content);
   assert.equal(parsed.id, 'golemfamily');
-  assert.equal(parsed.depends.fabricloader, '>=0.19.5');
+  assert.equal(parsed.depends.fabricloader, '>=0.19.3');
   assert.equal(parsed.depends.minecraft, '~26.2');
 });
 

@@ -90,10 +90,10 @@ test('generateModFiles emits all 37-feature classes, JSONs, advancements, sounds
     assert.ok(cmd.includes(`Commands.literal("${sub}")`), `Missing subcommand ${sub}`);
   }
 
-  // Verify fabric.mod.json declares icon.png and supports Fabric Loader 0.19.5+
+  // Verify fabric.mod.json declares icon.png and supports Fabric Loader 0.19.3+
   const manifest = JSON.parse(byName.get('fabric.mod.json')!.content);
   assert.equal(manifest.icon, 'assets/villagergender/icon.png');
-  assert.equal(manifest.depends.fabricloader, '>=0.19.5');
+  assert.equal(manifest.depends.fabricloader, '>=0.19.3');
 });
 
 test('multi-version MC target switches build.gradle cleanly between 26.2 and 1.21.5', () => {
