@@ -486,6 +486,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.${entityTypesClass};
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import ${ironGolemImport};
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -571,7 +573,9 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         }
         int stageIdx = ${isLegacyLoom ? 'input.getInt("GolemStage")' : 'input.getIntOr("GolemStage", GolemLifeStage.ADULT.ordinal())'};
         GolemLifeStage[] stages = GolemLifeStage.values();
-        ${modId}$setLifeStage(stages[Math.max(0, Math.min(stages.length - 1, stageIdx))]);
+        GolemLifeStage loadedStage = stages[Math.max(0, Math.min(stages.length - 1, stageIdx))];
+        self.getEntityData().set(GF_STAGE, loadedStage.ordinal());
+        gf$applyMaxHealth(self, loadedStage, false, false);
         ${modId}$setPregnancyTicks(${isLegacyLoom ? 'input.getInt("GolemPregnancy")' : 'input.getIntOr("GolemPregnancy", 0)'});
         gfAgeTicks = ${isLegacyLoom ? 'input.getInt("GolemAge")' : 'input.getIntOr("GolemAge", 0)'};
         String fam = ${isLegacyLoom ? 'input.getString("GolemFamilyId")' : 'input.getStringOr("GolemFamilyId", "Oakridge")'};
@@ -866,20 +870,40 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     }
 
     @Unique
+    private static void gf$applyMaxHealth(IronGolem golem, GolemLifeStage stage, boolean scaleExistingRatio, boolean refillFull) {
+        if (golem.level().isClientSide()) return;
+        if (!${cfg.enableBabyVulnerability} && stage == GolemLifeStage.BABY) return;
+        AttributeInstance maxHpAttr = golem.getAttribute(Attributes.MAX_HEALTH);
+        double prevMax = maxHpAttr != null ? maxHpAttr.getBaseValue() : golem.getMaxHealth();
+        if (maxHpAttr != null && Math.abs(prevMax - stage.maxHealth) > 0.01) {
+            maxHpAttr.setBaseValue(stage.maxHealth);
+        }
+        if (refillFull) {
+            golem.setHealth((float) stage.maxHealth);
+        } else if (scaleExistingRatio && prevMax > 0.0) {
+            double ratio = Math.max(0.05, Math.min(1.0, golem.getHealth() / prevMax));
+            golem.setHealth((float) Math.max(1.0, Math.min(stage.maxHealth, Math.round(stage.maxHealth * ratio))));
+        } else if (golem.getHealth() > (float) stage.maxHealth) {
+            golem.setHealth((float) stage.maxHealth);
+        }
+    }
+
+    @Unique
     private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
         IronGolem baby = ${entityTypesClass}.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
         if (baby == null) return;
         baby.${posMethod}(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
-        bAccess.${modId}$setGender(GolemFamilyData.assignDeterministic(baby.getUUID()));
+        GolemGender rolledGender = level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                ? GolemGender.FEMALE
+                : GolemGender.MALE;
+        bAccess.${modId}$setGender(rolledGender);
         bAccess.${modId}$setLifeStage(GolemLifeStage.BABY);
         bAccess.${modId}$setAgeTicks(0);
         bAccess.${modId}$setParents(mother.getUUID(), fatherId);
         bAccess.${modId}$setFamilyId(((IronGolemFamilyAccess) mother).${modId}$getFamilyId());
         bAccess.${modId}$setMutationTrait(GolemFamilyData.rollMutation(new Random()));
-        if (${cfg.enableBabyVulnerability}) {
-            baby.setHealth((float) GolemLifeStage.BABY.maxHealth);
-        }
+        gf$applyMaxHealth(baby, GolemLifeStage.BABY, false, true);
         level.addFreshEntity(baby);
         if (${cfg.enableBirthAnnouncements}) {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
@@ -909,7 +933,10 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         return values[Math.max(0, Math.min(values.length - 1, idx))];
     }
     @Override public void ${modId}$setLifeStage(GolemLifeStage stage) {
-        ((IronGolem) (Object) this).getEntityData().set(GF_STAGE, stage.ordinal());
+        IronGolem self = (IronGolem) (Object) this;
+        GolemLifeStage prev = ${modId}$getLifeStage();
+        self.getEntityData().set(GF_STAGE, stage.ordinal());
+        gf$applyMaxHealth(self, stage, prev != stage, false);
     }
     @Override public String ${modId}$getFamilyId() { return gfFamilyId; }
     @Override public void ${modId}$setFamilyId(String familyId) { this.gfFamilyId = familyId; }
@@ -1067,10 +1094,20 @@ public final class GolemFamilyCommand {
                                     if ("female".equals(variant)) {
                                         access.${modId}$setGender(GolemGender.FEMALE);
                                         access.${modId}$setLifeStage(GolemLifeStage.ADULT);
-                                    } else if ("baby".equals(variant)) {
-                                        access.${modId}$setGender(GolemGender.MALE);
+                                    } else if ("baby".equals(variant) || "baby_female".equals(variant) || "baby_male".equals(variant)) {
+                                        GolemGender babyGender = "baby_female".equals(variant)
+                                                ? GolemGender.FEMALE
+                                                : ("baby_male".equals(variant)
+                                                        ? GolemGender.MALE
+                                                        : (src.getLevel().getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                                                                ? GolemGender.FEMALE
+                                                                : GolemGender.MALE));
+                                        access.${modId}$setGender(babyGender);
                                         access.${modId}$setLifeStage(GolemLifeStage.BABY);
                                         access.${modId}$setAgeTicks(0);
+                                        if (${cfg.enableBabyVulnerability}) {
+                                            golem.setHealth((float) GolemLifeStage.BABY.maxHealth);
+                                        }
                                     } else {
                                         access.${modId}$setGender(GolemGender.MALE);
                                         access.${modId}$setLifeStage(GolemLifeStage.ADULT);

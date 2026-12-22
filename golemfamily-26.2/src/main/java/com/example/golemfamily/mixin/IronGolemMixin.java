@@ -20,6 +20,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -103,7 +105,9 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         }
         int stageIdx = input.getIntOr("GolemStage", GolemLifeStage.ADULT.ordinal());
         GolemLifeStage[] stages = GolemLifeStage.values();
-        golemfamily$setLifeStage(stages[Math.max(0, Math.min(stages.length - 1, stageIdx))]);
+        GolemLifeStage loadedStage = stages[Math.max(0, Math.min(stages.length - 1, stageIdx))];
+        self.getEntityData().set(GF_STAGE, loadedStage.ordinal());
+        gf$applyMaxHealth(self, loadedStage, false, false);
         golemfamily$setPregnancyTicks(input.getIntOr("GolemPregnancy", 0));
         gfAgeTicks = input.getIntOr("GolemAge", 0);
         String fam = input.getStringOr("GolemFamilyId", "Oakridge");
@@ -398,20 +402,39 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     }
 
     @Unique
+    private static void gf$applyMaxHealth(IronGolem golem, GolemLifeStage stage, boolean scaleExistingRatio, boolean refillFull) {
+        if (golem.level().isClientSide()) return;
+        AttributeInstance maxHpAttr = golem.getAttribute(Attributes.MAX_HEALTH);
+        double prevMax = maxHpAttr != null ? maxHpAttr.getBaseValue() : golem.getMaxHealth();
+        if (maxHpAttr != null && Math.abs(prevMax - stage.maxHealth) > 0.01) {
+            maxHpAttr.setBaseValue(stage.maxHealth);
+        }
+        if (refillFull) {
+            golem.setHealth((float) stage.maxHealth);
+        } else if (scaleExistingRatio && prevMax > 0.0) {
+            double ratio = Math.max(0.05, Math.min(1.0, golem.getHealth() / prevMax));
+            golem.setHealth((float) Math.max(1.0, Math.min(stage.maxHealth, Math.round(stage.maxHealth * ratio))));
+        } else if (golem.getHealth() > (float) stage.maxHealth) {
+            golem.setHealth((float) stage.maxHealth);
+        }
+    }
+
+    @Unique
     private void gf$birthBaby(ServerLevel level, IronGolem mother, UUID fatherId) {
         IronGolem baby = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.BREEDING);
         if (baby == null) return;
         baby.snapTo(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
-        bAccess.golemfamily$setGender(GolemFamilyData.assignDeterministic(baby.getUUID()));
+        GolemGender rolledGender = level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                ? GolemGender.FEMALE
+                : GolemGender.MALE;
+        bAccess.golemfamily$setGender(rolledGender);
         bAccess.golemfamily$setLifeStage(GolemLifeStage.BABY);
         bAccess.golemfamily$setAgeTicks(0);
         bAccess.golemfamily$setParents(mother.getUUID(), fatherId);
         bAccess.golemfamily$setFamilyId(((IronGolemFamilyAccess) mother).golemfamily$getFamilyId());
         bAccess.golemfamily$setMutationTrait(GolemFamilyData.rollMutation(new Random()));
-        if (true) {
-            baby.setHealth((float) GolemLifeStage.BABY.maxHealth);
-        }
+        gf$applyMaxHealth(baby, GolemLifeStage.BABY, false, true);
         level.addFreshEntity(baby);
         if (true) {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
@@ -441,7 +464,10 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         return values[Math.max(0, Math.min(values.length - 1, idx))];
     }
     @Override public void golemfamily$setLifeStage(GolemLifeStage stage) {
-        ((IronGolem) (Object) this).getEntityData().set(GF_STAGE, stage.ordinal());
+        IronGolem self = (IronGolem) (Object) this;
+        GolemLifeStage prev = golemfamily$getLifeStage();
+        self.getEntityData().set(GF_STAGE, stage.ordinal());
+        gf$applyMaxHealth(self, stage, prev != stage, false);
     }
     @Override public String golemfamily$getFamilyId() { return gfFamilyId; }
     @Override public void golemfamily$setFamilyId(String familyId) { this.gfFamilyId = familyId; }

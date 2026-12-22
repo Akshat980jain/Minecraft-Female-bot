@@ -254,6 +254,13 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   assert.ok(rendererMixin.includes('require = 0'));
   assert.ok(rendererMixin.includes('state instanceof IronGolemRenderStateAccess'));
 
+  // Baby golems must sync Attributes.MAX_HEALTH (45/45, never 45/100 cracked) and roll 50/50 male/female
+  assert.ok(golemMixin.includes('Attributes.MAX_HEALTH'));
+  assert.ok(golemMixin.includes('gf$applyMaxHealth'));
+  assert.ok(golemMixin.includes('level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE'));
+  assert.ok(cmd.includes('GolemFamilyMod.FEMALE_CHANCE'));
+  assert.ok(cmd.includes('baby_female'));
+
   // Zero stale ResourceLocation, entity.moveTo, or pre-26.2 package/method references in MC 26.2 Java output
   for (const f of files) {
     if (f.language === 'java') {

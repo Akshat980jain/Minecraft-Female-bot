@@ -73,10 +73,18 @@ public final class GolemFamilyCommand {
                                     if ("female".equals(variant)) {
                                         access.golemfamily$setGender(GolemGender.FEMALE);
                                         access.golemfamily$setLifeStage(GolemLifeStage.ADULT);
-                                    } else if ("baby".equals(variant)) {
-                                        access.golemfamily$setGender(GolemGender.MALE);
+                                    } else if ("baby".equals(variant) || "baby_female".equals(variant) || "baby_male".equals(variant)) {
+                                        GolemGender babyGender = "baby_female".equals(variant)
+                                                ? GolemGender.FEMALE
+                                                : ("baby_male".equals(variant)
+                                                        ? GolemGender.MALE
+                                                        : (src.getLevel().getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                                                                ? GolemGender.FEMALE
+                                                                : GolemGender.MALE));
+                                        access.golemfamily$setGender(babyGender);
                                         access.golemfamily$setLifeStage(GolemLifeStage.BABY);
                                         access.golemfamily$setAgeTicks(0);
+                                        golem.setHealth((float) GolemLifeStage.BABY.maxHealth);
                                     } else {
                                         access.golemfamily$setGender(GolemGender.MALE);
                                         access.golemfamily$setLifeStage(GolemLifeStage.ADULT);
