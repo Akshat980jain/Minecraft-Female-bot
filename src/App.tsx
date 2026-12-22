@@ -72,6 +72,10 @@ export default function App() {
         return {
           ...DEFAULT_MOD_CONFIG,
           ...parsed,
+          fabricApiVersion:
+            parsed.fabricApiVersion === '0.155.3+26.2'
+              ? DEFAULT_MOD_CONFIG.fabricApiVersion
+              : (parsed.fabricApiVersion ?? DEFAULT_MOD_CONFIG.fabricApiVersion),
           skinPalette: { ...DEFAULT_MOD_CONFIG.skinPalette, ...parsed.skinPalette },
         };
       }
@@ -257,6 +261,10 @@ export default function App() {
         return {
           ...DEFAULT_GOLEM_MOD_CONFIG,
           ...parsed,
+          fabricApiVersion:
+            parsed.fabricApiVersion === '0.155.3+26.2'
+              ? DEFAULT_GOLEM_MOD_CONFIG.fabricApiVersion
+              : (parsed.fabricApiVersion ?? DEFAULT_GOLEM_MOD_CONFIG.fabricApiVersion),
           pregnancyDurationTicks:
             parsed.pregnancyDurationTicks === 12000
               ? DEFAULT_GOLEM_MOD_CONFIG.pregnancyDurationTicks

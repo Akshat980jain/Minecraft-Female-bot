@@ -39,7 +39,7 @@ Minecraft **cannot** load raw `.java` source files directly. Use **Option A** (n
 
 ## Install into Your Regular Minecraft Launcher
 1. Install **Fabric Loader 0.19.5** for Minecraft **26.2**.
-2. Download **Fabric API** matching **26.2** (`0.155.3+26.2` or newer).
+2. Download **Fabric API** matching **26.2** (`0.161.2+26.2` or newer).
 3. Copy **both** Fabric API and `villagergender-1.0.0.jar` into your Minecraft `mods/` folder:
    - **Windows:** `%APPDATA%\.minecraft\mods`
    - **macOS:** `~/Library/Application Support/minecraft/mods`

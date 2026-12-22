@@ -3,7 +3,7 @@
 ## Environment
 - Minecraft: `26.2` (unobfuscated official Mojang names — **no `mappings` line**)
 - Fabric Loader: `0.19.5`
-- Fabric API: `0.155.3+26.2`
+- Fabric API: `0.161.2+26.2`
 - Fabric Maven: `https://maven.fabricmc.net/` (declared explicitly in `build.gradle`)
 - Loom: `1.17.1` (`net.fabricmc.fabric-loom`)
 - Java: `25` *(matches MC 26.2 requirement)*

@@ -55,7 +55,7 @@ export const DEFAULT_GOLEM_MOD_CONFIG: GolemModConfig = {
   targetMcVersion: '26.2',
   minecraftVersion: '26.2',
   fabricLoaderVersion: '0.19.5',
-  fabricApiVersion: '0.155.3+26.2',
+  fabricApiVersion: '0.161.2+26.2',
   loomVersion: '1.17.1',
   javaTarget: '25',
 
