@@ -1,0 +1,6 @@
+{
+  "name": "Villager Gender Mod Studio",
+  "description": "Interactive Minecraft 26.2 Fabric mod workbench with 3D villager texture preview, player-to-villager UV converter, mixin generator, and spawn persistence simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,264 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  BUILDER_BLUEPRINTS,
+  DEFAULT_GOLEM_MOD_CONFIG,
+  GOLEM_FEATURE_CATALOG,
+} from './golemConfigDefaults';
+import { generateGolemModFiles } from './golemModGenerator';
+import {
+  areCloseRelatives,
+  canGolemsBreed,
+  canStartBuildOrder,
+  createSeedGolems,
+  getCappedChecklistEntry,
+  getRotatedFootprint,
+  validateBuildLocation,
+} from './golemSimulator';
+
+test('golem mod generator produces completely standalone project with zero villagergender references', () => {
+  const files = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
+  assert.ok(files.length >= 25, `expected >= 25 generated files, got ${files.length}`);
+
+  for (const file of files) {
+    assert.equal(
+      /villagergender/i.test(file.content),
+      false,
+      `Found unexpected villagergender reference inside ${file.path}`,
+    );
+  }
+
+  const manifest = files.find((f) => f.path === 'src/main/resources/fabric.mod.json');
+  assert.ok(manifest, 'fabric.mod.json must exist');
+  const parsed = JSON.parse(manifest.content);
+  assert.equal(parsed.id, 'golemfamily');
+  assert.equal(parsed.depends.fabricloader, '>=0.19.5');
+  assert.equal(parsed.depends.minecraft, '~26.2');
+});
+
+test('MC 26.2 build.gradle omits mappings line while MC 1.21.5 emits officialMojangMappings()', () => {
+  const files26 = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
+  const gradle26 = files26.find((f) => f.path === 'build.gradle')!.content;
+  assert.match(gradle26, /net\.fabricmc\.fabric-loom/);
+  assert.doesNotMatch(gradle26, /^\s*mappings\s+/m);
+
+  const files1215 = generateGolemModFiles({
+    ...DEFAULT_GOLEM_MOD_CONFIG,
+    targetMcVersion: '1.21.5',
+    minecraftVersion: '1.21.5',
+    fabricLoaderVersion: '0.16.14',
+    loomVersion: '1.10.5',
+    javaTarget: '21',
+  });
+  const gradle1215 = files1215.find((f) => f.path === 'build.gradle')!.content;
+  assert.match(gradle1215, /id 'fabric-loom'/);
+  assert.match(gradle1215, /mappings loom\.officialMojangMappings\(\)/);
+});
+
+test('generated files include all core golem, village, and builder subsystems', () => {
+  const paths = new Set(generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG).map((f) => f.name));
+  for (const required of [
+    'IronGolemMixin.java',
+    'IronGolemRendererMixin.java',
+    'IronGolemRenderStateMixin.java',
+    'IronGolemProtectionGoal.java',
+    'IronGolemFollowFamilyGoal.java',
+    'IronGolemMourningGoal.java',
+    'VillageResourceLedger.java',
+    'BlueprintRegistry.java',
+    'BuildReservationTable.java',
+    'FarmPostPlacementValidator.java',
+    'GolemVillagePlacer.java',
+    'BuilderWorkbenchBlock.java',
+    'BuilderBuildOrder.java',
+    'BuilderBuildEngine.java',
+    'BuilderOrderScreenHandler.java',
+    'BuilderOrderScreen.java',
+    'GolemJournalScreen.java',
+    'DESIGN_SPEC.md',
+    'BUILD_AND_INSTALL.md',
+    'MC26_VERIFICATION.md',
+    'build.yml',
+  ]) {
+    assert.ok(paths.has(required), `Missing generated file ${required}`);
+  }
+  assert.ok(GOLEM_FEATURE_CATALOG.length >= 25);
+});
+
+test('rotation validator swaps footprint axes for EAST/WEST and blocks out-of-range/overlap', () => {
+  assert.deepEqual(getRotatedFootprint(7, 5, 'NORTH'), { rotatedWidth: 7, rotatedLength: 5 });
+  assert.deepEqual(getRotatedFootprint(7, 5, 'EAST'), { rotatedWidth: 5, rotatedLength: 7 });
+
+  const house = BUILDER_BLUEPRINTS.find((b) => b.id === 'small_house')!;
+  const existing = [
+    {
+      id: 'r1',
+      blueprintId: 'small_house',
+      blueprintName: 'Existing Cottage',
+      owner: 'Alex',
+      minX: 10,
+      minZ: 10,
+      maxX: 16,
+      maxZ: 14,
+      direction: 'NORTH' as const,
+    },
+  ];
+
+  const tooFar = validateBuildLocation({
+    blueprint: house,
+    targetX: 50,
+    targetZ: 0,
+    builderX: 0,
+    builderZ: 0,
+    direction: 'NORTH',
+    maxRange: 32,
+    reservations: existing,
+  });
+  assert.equal(tooFar.valid, false);
+  assert.match(tooFar.reason, /Out of range/);
+
+  const overlapping = validateBuildLocation({
+    blueprint: house,
+    targetX: 12,
+    targetZ: 12,
+    builderX: 0,
+    builderZ: 0,
+    direction: 'EAST',
+    maxRange: 32,
+    reservations: existing,
+  });
+  assert.equal(overlapping.valid, false);
+  assert.match(overlapping.reason, /Overlaps/);
+
+  const clear = validateBuildLocation({
+    blueprint: house,
+    targetX: 2,
+    targetZ: 2,
+    builderX: 0,
+    builderZ: 0,
+    direction: 'WEST',
+    maxRange: 32,
+    reservations: existing,
+  });
+  assert.equal(clear.valid, true);
+  assert.equal(clear.rotatedWidth, 5);
+  assert.equal(clear.rotatedLength, 7);
+});
+
+test('material checklist caps display at 100% and Start respects Creative & ownership lock', () => {
+  assert.deepEqual(getCappedChecklistEntry(999, 64), {
+    shown: 64,
+    required: 64,
+    pct: 100,
+    met: true,
+  });
+  assert.equal(
+    canStartBuildOrder({
+      locationValid: true,
+      isCreative: true,
+      checklistAllMet: false,
+      lockedByOtherPlayer: false,
+    }),
+    true,
+  );
+  assert.equal(
+    canStartBuildOrder({
+      locationValid: true,
+      isCreative: true,
+      checklistAllMet: true,
+      lockedByOtherPlayer: true,
+    }),
+    false,
+  );
+});
+
+test('breeding checks enforce poppy offering, inbreeding prevention, and iron economy', () => {
+  const [bramwell, marigold, pebble] = createSeedGolems();
+  const grownPebble = { ...pebble, stage: 'ADULT' as const, hasPoppy: true };
+
+  assert.equal(areCloseRelatives(marigold, grownPebble), true);
+
+  const inbred = canGolemsBreed({
+    a: { ...marigold, hasPoppy: true },
+    b: grownPebble,
+    avoidInbreeding: true,
+    ironCost: 18,
+    ironInLedger: 50,
+    useIronEconomy: true,
+  });
+  assert.equal(inbred.allowed, false);
+  assert.match(inbred.reason, /inbreeding/);
+
+  const lowIron = canGolemsBreed({
+    a: { ...bramwell, hasPoppy: true },
+    b: { ...marigold, hasPoppy: true },
+    avoidInbreeding: true,
+    ironCost: 18,
+    ironInLedger: 5,
+    useIronEconomy: true,
+  });
+  assert.equal(lowIron.allowed, false);
+  assert.match(lowIron.reason, /18 iron/);
+
+  const ok = canGolemsBreed({
+    a: { ...bramwell, hasPoppy: true },
+    b: { ...marigold, hasPoppy: true },
+    avoidInbreeding: true,
+    ironCost: 18,
+    ironInLedger: 36,
+    useIronEconomy: true,
+  });
+  assert.equal(ok.allowed, true);
+});
+
+test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron deadlock, retry poppy pairing, wire parents, and use MC 26.2 Identifier/snapTo', () => {
+  const files = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
+  const golemMixin = files.find((f) => f.name === 'IronGolemMixin.java')!.content;
+  const cmd = files.find((f) => f.name === 'GolemFamilyCommand.java')!.content;
+  const ledger = files.find((f) => f.name === 'VillageResourceLedger.java')!.content;
+
+  assert.ok(golemMixin.includes('gf$ensureInitialized'));
+  assert.ok(golemMixin.includes('addAdditionalSaveData'));
+  assert.ok(golemMixin.includes('readAdditionalSaveData'));
+  assert.ok(golemMixin.includes('ValueOutput'));
+  assert.ok(golemMixin.includes('ValueInput'));
+  assert.ok(golemMixin.includes('gf$consumePlayerIron'));
+  assert.ok(golemMixin.includes('POPPY_OFFERING_TICKS'));
+  assert.ok(golemMixin.includes('isShiftKeyDown()'));
+  assert.ok(golemMixin.includes('setParents(mother.getUUID(), fatherId)'));
+  assert.ok(golemMixin.includes('.snapTo('));
+  assert.ok(golemMixin.includes('gf$birthBaby(level, motherEntity, fatherEntity.getUUID())'));
+
+  assert.ok(cmd.includes('Commands.literal("info")'));
+  assert.ok(cmd.includes('Commands.literal("set")'));
+  assert.ok(cmd.includes('Commands.literal("add")'));
+  assert.ok(ledger.includes('ensureLoaded'));
+  assert.ok(ledger.includes('saveIfBound'));
+
+  const mainMod = files.find((f) => f.name === 'GolemFamilyMod.java')!.content;
+  assert.ok(
+    mainMod.includes('PREGNANCY_DURATION_TICKS = 2400;'),
+    'Default golem pregnancy duration must be 2400 ticks (2 minutes)',
+  );
+
+  const rendererMixin = files.find((f) => f.name === 'IronGolemRendererMixin.java')!.content;
+  assert.ok(rendererMixin.includes('state.scale = 0.55f;'));
+  assert.ok(rendererMixin.includes('require = 0'));
+
+  // Zero stale ResourceLocation or entity.moveTo references in MC 26.2 Java output
+  for (const f of files) {
+    if (f.language === 'java') {
+      assert.equal(
+        f.content.includes('ResourceLocation'),
+        false,
+        `Unexpected ResourceLocation in MC 26.2 file ${f.path}`,
+      );
+      assert.equal(
+        f.content.includes('.moveTo('),
+        false,
+        `Unexpected .moveTo( in MC 26.2 file ${f.path}`,
+      );
+    }
+  }
+});
+
