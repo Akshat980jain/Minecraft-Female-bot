@@ -6,7 +6,7 @@ This archive is a complete Fabric Gradle project exported from **Foreman's Desk 
 
 ## Option 1: Build in the Cloud with GitHub Actions (Recommended)
 
-A ready-to-run workflow is already included at **`.github/workflows/build.yml`** along with the full **Gradle 9.1.0 wrapper** (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, and `gradle/wrapper/gradle-wrapper.properties`). Because this mod targets **Java 25**, Gradle **9.1.0** is pinned (Gradle 8.x and 9.0 do not support running the Gradle JVM on Java 25).
+A ready-to-run workflow is already included at **`.github/workflows/build.yml`** along with the full **Gradle 9.5.0 wrapper** (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, and `gradle/wrapper/gradle-wrapper.properties`). Because this mod targets **Fabric Loom 1.17.1** and **Java 25**, Gradle **9.5.0** is pinned (Fabric Loom 1.17.1 requires Gradle plugin API 9.5.0+).
 
 1. **Push this extracted folder to a GitHub repository** (public repos get unlimited free Actions minutes; private repos get 2,000 free minutes/month):
    ```bash
@@ -17,9 +17,12 @@ A ready-to-run workflow is already included at **`.github/workflows/build.yml`**
    git remote add origin https://github.com/<your-user>/<your-repo>.git
    git push -u origin main
    ```
-2. **Wait for the build** (or trigger it anytime from **Actions → Build Mod → Run workflow**).
-3. **Download your `.JAR`:** open **Actions → latest run → Artifacts → `mod-jar.zip`**. Inside `mod-jar.zip` is `builder_villager-1.0.0.jar`.
-4. Copy that `.jar` into your Minecraft 26.2 `mods/` folder alongside Fabric API.
+2. **Enable one-time repository permission (for Releases & wrapper commits):** open **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, and click **Save**.
+3. **Wait for the build** (or trigger it anytime from **Actions → Build builder_villager Fabric Mod (.jar) → Run workflow**).
+4. **Download your `.JAR`:**
+   - **GitHub Releases** — permanent direct download from the rolling `latest` prerelease (or tag `git tag v1.0.0 && git push origin v1.0.0`).
+   - **Actions Artifacts** — open **Actions → latest run → Artifacts → `builder_villager-fabric-26.2-jar`** (excludes `-sources.jar` and `-dev.jar`).
+5. Copy `builder_villager-1.0.0.jar` into your Minecraft 26.2 `mods/` folder alongside Fabric API.
 
 ### Other Cloud Options
 - **GitHub Codespaces / Gitpod:** Full cloud dev environment with your repo already cloned; the build runs on cloud servers instead of your machine.
@@ -27,7 +30,7 @@ A ready-to-run workflow is already included at **`.github/workflows/build.yml`**
 
 ---
 
-## Option 2: Build Locally (JDK 25 + Bundled Gradle 9.1.0 Wrapper)
+## Option 2: Build Locally (JDK 25 + Bundled Gradle 9.5.0 Wrapper)
 
 ```bash
 # 1. Extract this ZIP into a clean folder and open a terminal inside it

@@ -109,13 +109,23 @@ test('bundles GitHub Actions cloud build workflow, Gradle 9.5.0 wrapper, .gitign
   assert.ok(workflow, 'missing .github/workflows/build.yml');
   assert.ok(workflow.includes("java-version: '25'"), 'workflow must target Java 25');
   assert.ok(workflow.includes('workflow_dispatch'), 'workflow must support manual trigger');
-  assert.ok(workflow.includes('actions/cache@v4'), 'workflow must cache Gradle packages');
-  assert.ok(workflow.includes('~/.gradle/caches'), 'workflow must cache ~/.gradle/caches');
+  assert.ok(workflow.includes('permissions:\n  contents: write'), 'workflow must declare contents: write');
+  assert.ok(workflow.includes('gradle/actions/setup-gradle@v4'), 'workflow must use setup-gradle@v4');
+  assert.ok(workflow.includes("gradle-version: '9.5.0'"), 'workflow must pin Gradle 9.5.0');
+  assert.ok(workflow.includes('if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then'), 'workflow must check binary gradle-wrapper.jar');
   assert.ok(workflow.includes('chmod +x gradlew'), 'workflow must chmod +x gradlew');
-  assert.ok(workflow.includes('./gradlew build'), 'workflow must run ./gradlew build');
+  assert.ok(workflow.includes('./gradlew build --no-daemon'), 'workflow must run ./gradlew build --no-daemon');
   assert.ok(workflow.includes('actions/upload-artifact@v4'), 'workflow must upload artifact');
-  assert.ok(workflow.includes('name: mod-jar'), 'artifact name must be mod-jar');
-  assert.ok(workflow.includes('path: build/libs/*.jar'), 'artifact path must match build/libs/*.jar');
+  assert.ok(workflow.includes('name: builder_villager-fabric-26.2-jar'), 'artifact name must be builder_villager-fabric-26.2-jar');
+  assert.ok(workflow.includes('!build/libs/*-sources.jar'), 'workflow must exclude sources jar');
+  assert.ok(workflow.includes('commit-wrapper:'), 'workflow must support auto-committing generated wrapper');
+  assert.ok(workflow.includes('[skip ci]'), 'wrapper commit must include [skip ci]');
+  assert.ok(workflow.includes('publish-release:'), 'workflow must publish GitHub Releases');
+  assert.ok(workflow.includes('softprops/action-gh-release@v2'), 'workflow must use action-gh-release@v2');
+
+  const gitattributes = byPath.get('.gitattributes');
+  assert.ok(gitattributes, 'missing .gitattributes');
+  assert.ok(gitattributes.includes('gradlew text eol=lf'), '.gitattributes must enforce LF on gradlew');
 
   const wrapperProps = byPath.get('gradle/wrapper/gradle-wrapper.properties');
   assert.ok(wrapperProps, 'missing gradle/wrapper/gradle-wrapper.properties');

@@ -246,17 +246,15 @@ git push -u origin main`}
                     </pre>
                   </li>
                   <li className="space-y-1">
-                    <p className="font-semibold text-[#111815]">2. Wait for the workflow (or trigger manually)</p>
+                    <p className="font-semibold text-[#111815]">2. Enable Read &amp; write permissions &amp; wait for the workflow</p>
                     <p className="text-xs text-[#54605A]">
-                      Every push to <span className="font-mono-num">main</span> runs automatically—and{' '}
-                      <span className="font-mono-num">workflow_dispatch</span> adds a <strong>Run workflow</strong> button in the Actions tab. Repeat runs reuse <span className="font-mono-num">~/.gradle/caches</span>.
+                      In GitHub open <strong>Settings → Actions → General → Workflow permissions</strong> and enable <strong>Read and write permissions</strong>. Every push to <span className="font-mono-num">main</span> / <span className="font-mono-num">master</span> or tag <span className="font-mono-num">v*</span> runs automatically (plus a manual <strong>Run workflow</strong> button via <span className="font-mono-num">workflow_dispatch</span>).
                     </p>
                   </li>
                   <li className="space-y-1">
-                    <p className="font-semibold text-[#111815]">3. Download your compiled .JAR artifact</p>
+                    <p className="font-semibold text-[#111815]">3. Download your compiled .JAR from Releases or Artifacts</p>
                     <p className="text-xs text-[#54605A]">
-                      Go to <strong>Actions → latest run → Artifacts → mod-jar.zip</strong>. Unzip it and drop{' '}
-                      <span className="font-mono-num text-[#111815]">builder_villager-1.0.0.jar</span> into your Minecraft 26.2 <span className="font-mono-num">mods/</span> folder alongside Fabric API.
+                      Grab <span className="font-mono-num text-[#111815]">builder_villager-1.0.0.jar</span> directly from <strong>GitHub Releases</strong> (rolling <span className="font-mono-num">latest</span> or tagged release) or from <strong>Actions → Artifacts → builder_villager-fabric-26.2-jar</strong> (excludes <span className="font-mono-num">-sources.jar</span>), and drop it into your Minecraft 26.2 <span className="font-mono-num">mods/</span> folder alongside Fabric API.
                     </p>
                   </li>
                 </ol>

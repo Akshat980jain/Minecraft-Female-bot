@@ -1,0 +1,25 @@
+# Gradle & build outputs
+.gradle/
+build/
+run/
+out/
+
+# Keep the Gradle wrapper committed for CI builds
+!gradlew
+!gradlew.bat
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# IDE metadata
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS files
+.DS_Store
+Thumbs.db

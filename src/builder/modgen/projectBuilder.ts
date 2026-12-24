@@ -11,6 +11,7 @@ import {
   getWorkstationTextureDataUrl,
 } from './workstationTextures';
 import type { ModZipManifest, ZipEntryGroup, ZipManifestEntry } from '../../utils/zipExporter';
+import { buildGitAttributes, buildSingleModWorkflowYaml } from '../../utils/githubCiGenerator';
 
 function buildGradleFiles(opts: ModBundleOptions): ModFileEntry[] {
   return [
@@ -67,6 +68,13 @@ Thumbs.db
 `,
     },
     {
+      path: '.gitattributes',
+      language: 'properties',
+      category: 'Gradle & Config',
+      description: 'Enforces LF line endings on gradlew, YAML workflows, Java, and Gradle files so Linux GitHub Actions runners stay reliable.',
+      content: buildGitAttributes(),
+    },
+    {
       path: 'gradle/wrapper/gradle-wrapper.properties',
       language: 'properties',
       category: 'Gradle & Config',
@@ -85,50 +93,13 @@ zipStorePath=wrapper/dists
       path: '.github/workflows/build.yml',
       language: 'yaml',
       category: 'Gradle & Config',
-      description: 'GitHub Actions cloud build workflow (JDK 25, Gradle cache, bundled gradlew, manual trigger, uploads compiled mod-jar artifact).',
-      content: `name: Build Mod
-
-on:
-  push:
-    branches: [ main ]
-  pull_request:
-  workflow_dispatch: # lets you trigger it manually from GitHub's Actions tab
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK ${opts.javaVersion}
-        uses: actions/setup-java@v4
-        with:
-          java-version: '${opts.javaVersion}' # matches Minecraft ${opts.mcVersion} target
-          distribution: 'temurin'
-
-      - name: Cache Gradle packages and wrapper
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: \${{ runner.os }}-gradle-\${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle.properties') }}
-          restore-keys: |
-            \${{ runner.os }}-gradle-
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
-
-      - name: Build with Gradle
-        run: ./gradlew build
-
-      - name: Upload jar
-        uses: actions/upload-artifact@v4
-        with:
-          name: mod-jar
-          path: build/libs/*.jar
-`,
+      description: 'GitHub Actions CI & Release workflow matching Villager Gender and Golem Family (JDK 25, Gradle 9.5.0, wrapper check/auto-commit, artifact upload excluding sources/dev JARs, and GitHub Releases).',
+      content: buildSingleModWorkflowYaml({
+        modId: opts.modId,
+        minecraftVersion: opts.mcVersion,
+        targetMcVersion: opts.mcVersion,
+        javaTarget: String(opts.javaVersion),
+      }),
     },
     {
       path: 'settings.gradle',
@@ -236,9 +207,12 @@ A ready-to-run workflow is already included at **\`.github/workflows/build.yml\`
    git remote add origin https://github.com/<your-user>/<your-repo>.git
    git push -u origin main
    \`\`\`
-2. **Wait for the build** (or trigger it anytime from **Actions → Build Mod → Run workflow**).
-3. **Download your \`.JAR\`:** open **Actions → latest run → Artifacts → \`mod-jar.zip\`**. Inside \`mod-jar.zip\` is \`${opts.modId}-${opts.modVersion}.jar\`.
-4. Copy that \`.jar\` into your Minecraft ${opts.mcVersion} \`mods/\` folder alongside Fabric API.
+2. **Enable one-time repository permission (for Releases & wrapper commits):** open **Settings → Actions → General → Workflow permissions**, select **Read and write permissions**, and click **Save**.
+3. **Wait for the build** (or trigger it anytime from **Actions → Build ${opts.modId} Fabric Mod (.jar) → Run workflow**).
+4. **Download your \`.JAR\`:**
+   - **GitHub Releases** — permanent direct download from the rolling \`latest\` prerelease (or tag \`git tag v${opts.modVersion} && git push origin v${opts.modVersion}\`).
+   - **Actions Artifacts** — open **Actions → latest run → Artifacts → \`${opts.modId}-fabric-${opts.mcVersion}-jar\`** (excludes \`-sources.jar\` and \`-dev.jar\`).
+5. Copy \`${opts.modId}-${opts.modVersion}.jar\` into your Minecraft ${opts.mcVersion} \`mods/\` folder alongside Fabric API.
 
 ### Other Cloud Options
 - **GitHub Codespaces / Gitpod:** Full cloud dev environment with your repo already cloned; the build runs on cloud servers instead of your machine.

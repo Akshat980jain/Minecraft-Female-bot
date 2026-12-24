@@ -19,6 +19,7 @@ import {
   buildGitPushCommands,
   buildMonoRepoWorkflowYaml,
   buildReleaseTagCommands,
+  buildSingleModWorkflowYaml,
   DEFAULT_GITHUB_CI_PREFS,
   resolveGradleVersion,
   type GitHubCiPreferences,
@@ -42,8 +43,8 @@ type GuideTab = 'monorepo' | 'workflow' | 'single' | 'windows' | 'unix';
 const READINESS_STEPS: { id: string; title: string; detail: string }[] = [
   {
     id: 'files',
-    title: 'Repo contains both mod folders & workflow',
-    detail: 'Confirm both standalone Gradle folders and .github/workflows/build-all.yml are present at the repo root.',
+    title: 'Repo contains all 3 mod folders & workflow',
+    detail: 'Confirm villagergender, golemfamily, builder_villager folders and .github/workflows/build-all.yml are present at the repo root.',
   },
   {
     id: 'permissions',
@@ -113,6 +114,7 @@ export function BuildGuideModal({
   isExportingBundle,
 }: BuildGuideModalProps) {
   const [tab, setTab] = useState<GuideTab>('monorepo');
+  const [selectedSingleMod, setSelectedSingleMod] = useState<'villager' | 'golem' | 'builder'>('builder');
   const modId = sanitizeModId(config.modId);
   const golemModId = sanitizeGolemModId(golemConfig.modId);
   const villagerFolder = `${modId}-${config.minecraftVersion}`;
@@ -126,6 +128,78 @@ export function BuildGuideModal({
   const urls = useMemo(() => buildGitHubRepoUrls(ciPrefs), [ciPrefs]);
   const villagerGradle = resolveGradleVersion(config.targetMcVersion);
   const golemGradle = resolveGradleVersion(golemConfig.targetMcVersion);
+  const builderGradle = resolveGradleVersion(builderMcVersion);
+
+  const singleModMeta = useMemo(() => {
+    if (selectedSingleMod === 'golem') {
+      return {
+        id: golemModId,
+        label: 'Golem Family',
+        mcVersion: golemConfig.minecraftVersion,
+        targetMcVersion: golemConfig.targetMcVersion,
+        javaTarget: golemConfig.javaTarget,
+        gradleVersion: golemGradle,
+        folder: golemFolder,
+      };
+    }
+    if (selectedSingleMod === 'builder') {
+      return {
+        id: builderModId,
+        label: 'Builder Villager',
+        mcVersion: builderMcVersion,
+        targetMcVersion: builderMcVersion,
+        javaTarget: '25',
+        gradleVersion: builderGradle,
+        folder: builderFolder,
+      };
+    }
+    return {
+      id: modId,
+      label: 'Villager Gender',
+      mcVersion: config.minecraftVersion,
+      targetMcVersion: config.targetMcVersion,
+      javaTarget: config.javaTarget,
+      gradleVersion: villagerGradle,
+      folder: villagerFolder,
+    };
+  }, [
+    selectedSingleMod,
+    golemModId,
+    golemConfig.minecraftVersion,
+    golemConfig.targetMcVersion,
+    golemConfig.javaTarget,
+    golemGradle,
+    golemFolder,
+    builderGradle,
+    builderFolder,
+    modId,
+    config.minecraftVersion,
+    config.targetMcVersion,
+    config.javaTarget,
+    villagerGradle,
+    villagerFolder,
+  ]);
+
+  const singleWorkflowYaml = useMemo(
+    () =>
+      buildSingleModWorkflowYaml({
+        modId: singleModMeta.id,
+        minecraftVersion: singleModMeta.mcVersion,
+        targetMcVersion: singleModMeta.targetMcVersion,
+        javaTarget: singleModMeta.javaTarget,
+        options: {
+          autoCommitWrapper: ciPrefs.autoCommitWrapper,
+          publishRollingRelease: ciPrefs.publishRollingRelease,
+          defaultBranch: ciPrefs.defaultBranch,
+        },
+      }),
+    [
+      singleModMeta,
+      ciPrefs.autoCommitWrapper,
+      ciPrefs.publishRollingRelease,
+      ciPrefs.defaultBranch,
+    ],
+  );
 
   const workflowYaml = useMemo(
     () =>
@@ -210,7 +284,19 @@ export function BuildGuideModal({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const testCommands = `/${modId} breedstatus\n/${modId} breed\n/${golemModId} info`;
+  const handleDownloadSingleWorkflow = () => {
+    const blob = new Blob([singleWorkflowYaml], { type: 'text/yaml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${singleModMeta.id}-build.yml`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const testCommands = `/${modId} breedstatus\n/${modId} breed\n/${golemModId} info\n# Builder Villager: place Foreman's Desk + Builder's Workbench, enter X / Y / Z + N/E/S/W, dispatch`;
 
   return (
     <div
@@ -234,10 +320,10 @@ export function BuildGuideModal({
               id="build-guide-title"
               className="text-lg font-semibold text-slate-900 dark:text-slate-50"
             >
-              Build &amp; Release Both Mod JARs on GitHub
+              Build &amp; Release All 3 Mod JARs on GitHub
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {villagerFolder} (Gradle {villagerGradle}) · {golemFolder} (Gradle {golemGradle}) · Artifacts &amp; Releases
+              {villagerFolder} (Gradle {villagerGradle}) · {golemFolder} (Gradle {golemGradle}) · {builderFolder} (Gradle {builderGradle})
             </p>
           </div>
           <button
@@ -464,21 +550,54 @@ export function BuildGuideModal({
 
           {tab === 'single' && (
             <div className="space-y-3 text-xs leading-relaxed">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                  {(
+                    [
+                      { id: 'villager', label: modId },
+                      { id: 'golem', label: golemModId },
+                      { id: 'builder', label: builderModId },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedSingleMod(item.id)}
+                      className={`px-2.5 py-1 text-[11px] font-mono rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                        selectedSingleMod === item.id
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadSingleWorkflow}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Download {singleModMeta.id} build.yml
+                </button>
+              </div>
               <ol className="list-decimal pl-5 space-y-2">
                 <li>
-                  Export a single standalone ZIP (<code className="font-mono">{modId}</code> or <code className="font-mono">{golemModId}</code>). Each ZIP includes its own <code className="font-mono">.github/workflows/build.yml</code>, <code className="font-mono">.gitignore</code>, and <code className="font-mono">.gitattributes</code>.
+                  Export the standalone <strong>{singleModMeta.label}</strong> ZIP (<code className="font-mono">{singleModMeta.id}</code>). Every standalone ZIP includes the same <code className="font-mono">.github/workflows/build.yml</code>, <code className="font-mono">.gitignore</code>, and <code className="font-mono">.gitattributes</code>.
                 </li>
                 <li>
-                  Push all extracted files (including hidden <code className="font-mono">.github/</code>) to its repository.
+                  Push all extracted files (including hidden <code className="font-mono">.github/</code>) to its repository and enable <strong>Settings → Actions → General → Read and write permissions</strong>.
                 </li>
                 <li>
-                  Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, runs <code className="font-mono">gradle wrapper --gradle-version {villagerGradle}</code> if missing, builds with <code className="font-mono">./gradlew build --no-daemon</code>, uploads the artifact, and publishes the <code className="font-mono">.jar</code> to Releases.
+                  Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, runs <code className="font-mono">gradle wrapper --gradle-version {singleModMeta.gradleVersion}</code> if missing, builds with <code className="font-mono">./gradlew build --no-daemon</code>, uploads <code className="font-mono">{singleModMeta.id}-fabric-{singleModMeta.mcVersion}-jar</code>, and publishes the <code className="font-mono">.jar</code> to Releases.
                 </li>
               </ol>
               <CopyBlock
-                label={`Push standalone ${modId}`}
-                code={`git init\ngit add .\ngit commit -m "Initial ${modId} Fabric ${config.minecraftVersion} mod"\ngit branch -M ${ciPrefs.defaultBranch || 'main'}\ngit remote add origin https://github.com/${urls.owner}/${modId}.git\ngit push -u origin ${ciPrefs.defaultBranch || 'main'}`}
+                label={`Push standalone ${singleModMeta.id}`}
+                code={`git init\ngit add .\ngit commit -m "Initial ${singleModMeta.id} Fabric ${singleModMeta.mcVersion} mod"\ngit branch -M ${ciPrefs.defaultBranch || 'main'}\ngit remote add origin https://github.com/${urls.owner}/${singleModMeta.id}.git\ngit push -u origin ${ciPrefs.defaultBranch || 'main'}`}
               />
+              <CopyBlock label={`${singleModMeta.folder}/.github/workflows/build.yml`} code={singleWorkflowYaml} />
             </div>
           )}
 
@@ -489,7 +608,7 @@ export function BuildGuideModal({
                   Install <strong>Eclipse Temurin JDK {config.javaTarget}</strong> and confirm <code className="font-mono">java -version</code>.
                 </li>
                 <li>
-                  Wait for the first GitHub Actions run to commit <code className="font-mono">gradle-wrapper.jar</code> (or run <code className="font-mono">gradle wrapper --gradle-version {villagerGradle}</code> once locally).
+                  Wait for the first GitHub Actions run to commit <code className="font-mono">gradle-wrapper.jar</code> (or run <code className="font-mono">gradle wrapper --gradle-version {villagerGradle}</code> once locally; <code className="font-mono">{builderFolder}/</code> already bundles it).
                 </li>
                 <li>
                   Build each mod folder independently and copy the main <code className="font-mono">.jar</code> plus Fabric API into <code className="font-mono">%APPDATA%\.minecraft\mods</code>.
@@ -497,7 +616,7 @@ export function BuildGuideModal({
               </ol>
               <CopyBlock
                 label="PowerShell"
-                code={`cd ${villagerFolder}\n.\\gradlew.bat build\n\ncd ..\\${golemFolder}\n.\\gradlew.bat build`}
+                code={`cd ${villagerFolder}\n.\\gradlew.bat build\n\ncd ..\\${golemFolder}\n.\\gradlew.bat build\n\ncd ..\\${builderFolder}\n.\\gradlew.bat build`}
               />
             </div>
           )}
@@ -509,7 +628,7 @@ export function BuildGuideModal({
                   Install <strong>JDK {config.javaTarget}</strong> and verify <code className="font-mono">java -version</code>.
                 </li>
                 <li>
-                  Pull the branch after the first GitHub Actions run (so <code className="font-mono">gradle-wrapper.jar</code> is present) and build each folder separately.
+                  Pull the branch after the first GitHub Actions run (so every folder has <code className="font-mono">gradle-wrapper.jar</code>) and build each folder separately.
                 </li>
                 <li>
                   Copy the main <code className="font-mono">.jar</code> (ignore <code className="font-mono">-sources.jar</code>) and Fabric API into your Minecraft <code className="font-mono">mods/</code> folder.
@@ -517,7 +636,7 @@ export function BuildGuideModal({
               </ol>
               <CopyBlock
                 label="Terminal"
-                code={`cd ${villagerFolder} && chmod +x gradlew && ./gradlew build\ncd ../${golemFolder} && chmod +x gradlew && ./gradlew build`}
+                code={`cd ${villagerFolder} && chmod +x gradlew && ./gradlew build\ncd ../${golemFolder} && chmod +x gradlew && ./gradlew build\ncd ../${builderFolder} && chmod +x gradlew && ./gradlew build`}
               />
             </div>
           )}
