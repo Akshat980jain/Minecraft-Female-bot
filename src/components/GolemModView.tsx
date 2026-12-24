@@ -34,6 +34,7 @@ import {
 } from '../utils/golemUvConverter';
 import { GolemSimulatorPanel } from './GolemSimulatorPanel';
 import { GolemViewer3D } from './GolemViewer3D';
+import { ModSpaceHeader } from './ModSpaceHeader';
 
 interface GolemModViewProps {
   config: GolemModConfig;
@@ -145,57 +146,49 @@ export function GolemModView({
 
   return (
     <div className="space-y-6">
-      {/* Standalone Golem Mod Header Banner */}
-      <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              {config.modName}
-            </h1>
-            <span className="px-2 py-0.5 text-[11px] font-mono rounded border border-pine-600/40 bg-pine-50 dark:bg-emerald-950/50 text-pine-800 dark:text-emerald-300">
-              Separate ZIP · {modId}-fabric-{config.minecraftVersion}.zip
-            </span>
-          </div>
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            Standalone Fabric mod featuring Male, Female &amp; Baby Iron Golems, poppy breeding, on-demand Golem Village, and Builder Villagers — completely independent from Villager Gender.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            onClick={onOpenZipPreview}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-          >
-            <Archive className="w-3.5 h-3.5" />
-            Preview Golem ZIP
-          </button>
-          <button
-            type="button"
-            disabled={isExporting}
-            onClick={onExportZip}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white transition-colors cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            {isExporting ? 'Building Golem ZIP…' : 'Download Golem ZIP'}
-          </button>
-          {onExportBundle && (
+      {/* Standalone Golem Family Header matching top square specialty tile */}
+      <ModSpaceHeader
+        variant="golem"
+        title={config.modName}
+        subtitle="Standalone Fabric mod featuring Male, Female & Baby Iron Golems, poppy breeding, on-demand Golem Village, and smooth vanilla-UV textures — completely independent from Villager Gender."
+        metadata={`${modId} · MC ${config.minecraftVersion} · Fabric ≥${config.fabricLoaderVersion} · Separate ZIP`}
+        actions={
+          <>
             <button
               type="button"
-              disabled={isExportingBundle}
-              onClick={onExportBundle}
-              title="Download Villager Gender and Golem Family together in one ZIP as two separate folders"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-pine-600/40 dark:border-emerald-700/60 bg-pine-50 dark:bg-emerald-950/40 text-pine-800 dark:text-emerald-300 hover:bg-pine-100 dark:hover:bg-emerald-950/70 disabled:opacity-60 transition-colors cursor-pointer"
+              onClick={onOpenZipPreview}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-muted text-morning-ink dark:text-dusk-ink hover:bg-morning-muted dark:hover:bg-dusk-border transition-colors cursor-pointer"
             >
-              <Layers className="w-3.5 h-3.5" />
-              {isExportingBundle ? 'Bundling Both…' : 'Download Both ZIP'}
+              <Archive className="w-3.5 h-3.5" />
+              Preview Golem ZIP
             </button>
-          )}
-        </div>
-      </section>
+            <button
+              type="button"
+              disabled={isExporting}
+              onClick={onExportZip}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {isExporting ? 'Building Golem ZIP…' : 'Download Golem ZIP'}
+            </button>
+            {onExportBundle && (
+              <button
+                type="button"
+                disabled={isExportingBundle}
+                onClick={onExportBundle}
+                title="Download Villager Gender, Golem Family, and Builder Villager together in one ZIP as three separate folders"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-muted text-morning-ink dark:text-dusk-ink hover:bg-morning-muted dark:hover:bg-dusk-border disabled:opacity-60 transition-colors cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                {isExportingBundle ? 'Bundling All 3…' : 'Download All 3 ZIP'}
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Sub-tab bar */}
-      <div className="flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 overflow-x-auto">
+      <div className="flex items-center justify-between gap-4 border-b border-morning-border dark:border-dusk-border overflow-x-auto">
         <div className="flex items-center gap-1" role="tablist" aria-label="Golem mod sections">
           {SUB_TABS.map((tab) => {
             const active = subTab === tab.id;
@@ -206,10 +199,10 @@ export function GolemModView({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSubTab(tab.id)}
-                className={`px-3.5 py-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'border-pine-700 dark:border-emerald-400 text-pine-700 dark:text-emerald-400'
-                    : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                    : 'border-transparent text-morning-sub dark:text-dusk-sub hover:text-morning-ink dark:hover:text-dusk-ink'
                 }`}
               >
                 {tab.label}
@@ -219,7 +212,7 @@ export function GolemModView({
             );
           })}
         </div>
-        <div className="hidden sm:block text-xs font-mono text-slate-500 dark:text-slate-400 pb-2 shrink-0">
+        <div className="hidden sm:block text-xs font-mono text-morning-sub dark:text-dusk-sub pb-2 shrink-0">
           MC {config.minecraftVersion} · Loader ≥{config.fabricLoaderVersion} · Java {config.javaTarget}
         </div>
       </div>
@@ -227,11 +220,11 @@ export function GolemModView({
       {/* Sub-tab 1: Overview & Textures */}
       {subTab === 'overview' && (
         <div className="space-y-6">
-          {/* Interactive 3D Family Overview (matching Villager Gender Overview) */}
-          <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          {/* Interactive 3D Family Overview (matching Golden-Hour Studio) */}
+          <section className="rounded-2xl border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-surface p-5 space-y-4">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                <h2 className="text-base font-bold text-morning-ink dark:text-dusk-ink">
                   3D Family Overview — Male, Female &amp; Baby Iron Golems
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400">

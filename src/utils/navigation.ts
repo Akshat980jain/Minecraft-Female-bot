@@ -1,27 +1,48 @@
-import type { BuildSubTab, StudioSubTab, StudioTab, TopLevelTab } from '../types/mod';
+import type {
+  BuilderSubTab,
+  BuildSubTab,
+  StudioSubTab,
+  StudioTab,
+  TopLevelTab,
+} from '../types/mod';
 
 export interface ResolvedNavigation {
   topTab: TopLevelTab;
   studioSubTab?: StudioSubTab;
   buildSubTab?: BuildSubTab;
+  builderSubTab?: BuilderSubTab;
 }
 
-export const TOP_NAV_ITEMS: { id: TopLevelTab; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'studio', label: 'Studio' },
-  { id: 'build', label: 'Build & Code' },
-  { id: 'golem', label: 'Golem Mod' },
+export const TOP_NAV_ITEMS: { id: TopLevelTab; label: string; shortLabel: string; specialty: string }[] = [
+  { id: 'overview', label: 'Home', shortLabel: 'Home', specialty: 'Village Hub' },
+  { id: 'studio', label: 'Villager Gender', shortLabel: 'Villagers', specialty: '♂/♀ Models & UV' },
+  { id: 'golem', label: 'Golem Family', shortLabel: 'Golems', specialty: '3-Golem Trio' },
+  { id: 'builder', label: 'Builder Villager', shortLabel: 'Builders', specialty: 'Crew & Blueprints' },
 ];
 
 export const STUDIO_SUB_TABS: { id: StudioSubTab; label: string }[] = [
+  { id: 'overview', label: 'Overview & Plan' },
   { id: 'inspector', label: '3D Inspector' },
   { id: 'uv', label: 'UV Converter' },
+  { id: 'features', label: 'Features' },
+  { id: 'code', label: 'Code & Mixins' },
+  { id: 'simulator', label: 'Simulator' },
 ];
 
 export const BUILD_SUB_TABS: { id: BuildSubTab; label: string }[] = [
   { id: 'features', label: 'Features' },
   { id: 'code', label: 'Code & Mixins' },
   { id: 'simulator', label: 'Simulator' },
+];
+
+export const BUILDER_SUB_TABS: { id: BuilderSubTab; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'preview', label: '3D Preview' },
+  { id: 'simulator', label: 'Simulator' },
+  { id: 'roster', label: 'Roster' },
+  { id: 'guide', label: 'Guide Book' },
+  { id: 'skins', label: 'Skins' },
+  { id: 'code', label: 'Code & Mixins' },
 ];
 
 export function resolveStudioTarget(target: StudioTab): ResolvedNavigation {
@@ -33,13 +54,15 @@ export function resolveStudioTarget(target: StudioTab): ResolvedNavigation {
     case 'uv':
       return { topTab: 'studio', studioSubTab: 'uv' };
     case 'features':
-      return { topTab: 'build', buildSubTab: 'features' };
+      return { topTab: 'studio', studioSubTab: 'features', buildSubTab: 'features' };
     case 'code':
-      return { topTab: 'build', buildSubTab: 'code' };
+      return { topTab: 'studio', studioSubTab: 'code', buildSubTab: 'code' };
     case 'simulator':
-      return { topTab: 'build', buildSubTab: 'simulator' };
+      return { topTab: 'studio', studioSubTab: 'simulator', buildSubTab: 'simulator' };
     case 'golem':
       return { topTab: 'golem' };
+    case 'builder':
+      return { topTab: 'builder', builderSubTab: 'overview' };
   }
 }
 
@@ -60,5 +83,7 @@ export function getTabActionLabel(target: StudioTab, targetFile?: string): strin
       return 'Open Simulator';
     case 'golem':
       return 'Open Golem Mod';
+    case 'builder':
+      return 'Open Builder Mod';
   }
 }

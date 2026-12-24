@@ -203,13 +203,26 @@ test('villager breeding fixes prevent /summon MALE-lock, check siblings, spawn r
 
   assert.ok(access.includes('ensureGenderInitialized'));
   assert.ok(mixin.includes('ensureGenderInitialized'));
+  assert.ok(breeding.includes('resolveGender'));
   assert.ok(breeding.includes('getBreedBlockReason'));
+  assert.ok(breeding.includes('classifyOutcome'));
+  assert.ok(breeding.includes('assignBabyAppearance'));
+  assert.ok(breeding.includes('linkFamilyTree'));
   assert.ok(breeding.includes('VillagerGenderConfig.get().requireOppositeGenderToBreed'));
   assert.ok(familyData.includes('shareParentA'));
+  assert.ok(familyData.includes('selfUuid.equals(otherUuid)'));
   assert.ok(breedMixin.includes('ANGRY_VILLAGER'));
-  assert.ok(breedMixin.includes('applyOffspringMetadata'));
+  assert.ok(breedMixin.includes('VillagerGenderBreeding.resolveGender'));
+  assert.ok(breedMixin.includes('VillagerGenderBreeding.assignBabyAppearance'));
+  assert.ok(breedMixin.includes('VillagerGenderBreeding.linkFamilyTree'));
+  assert.ok(breedMixin.includes('LOGGER.debug('));
+  assert.ok(breedMixin.includes('outcome=twin-spawned'));
+  assert.ok(breedMixin.includes('twin.finalizeSpawn('));
+  assert.ok(breedMixin.includes('level.addFreshEntity(twin);'));
   assert.ok(breedMixin.includes('EntityTypes.VILLAGER.create(level, EntitySpawnReason.BREEDING)'));
   assert.ok(breedMixin.includes('.snapTo('));
+  assert.ok(cmd.includes('VillagerGenderBreeding.resolveGender'));
+  assert.ok(cmd.includes('baby.finalizeSpawn('));
   assert.ok(cmd.includes('Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)'));
   assert.ok(cmd.includes('final String summary = String.format('));
   assert.ok(cmd.includes('breedstatus'));

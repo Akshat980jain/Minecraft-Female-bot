@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import type {
-  BuildSubTab,
+  BuilderSubTab,
   ModConfig,
   StudioSubTab,
   StudioTab,
@@ -19,22 +19,27 @@ import {
   type GitHubCiPreferences,
 } from './utils/githubCiGenerator';
 import {
-  BUILD_SUB_TABS,
   resolveStudioTarget,
   STUDIO_SUB_TABS,
   TOP_NAV_ITEMS,
 } from './utils/navigation';
 import { OverviewView } from './components/OverviewView';
+import { VillagerOverviewTab } from './components/VillagerOverviewTab';
 import { InspectorView } from './components/InspectorView';
 import { UvConverterView } from './components/UvConverterView';
 import { FeaturesView } from './components/FeaturesView';
 import { CodeStudioView } from './components/CodeStudioView';
 import { SimulatorView } from './components/SimulatorView';
 import { GolemModView } from './components/GolemModView';
+import { BuilderModWorkspace } from './builder/BuilderModWorkspace';
+import { downloadModZip as downloadBuilderModZip } from './builder/modgen/projectBuilder';
+import { DEFAULT_MOD_OPTIONS as DEFAULT_BUILDER_MOD_OPTIONS } from './builder/modgen/types';
 import { ExportMenu } from './components/ExportMenu';
+import { ModSpaceHeader, SpecialtyEmblem } from './components/ModSpaceHeader';
 import { SubTabBar } from './components/SubTabBar';
 import { BuildGuideModal } from './components/BuildGuideModal';
 import { ZipPreviewDrawer } from './components/ZipPreviewDrawer';
+import { Archive, Download } from 'lucide-react';
 
 const STORAGE_KEYS = {
   config: 'villager-gender-studio.config.v7',
@@ -52,12 +57,15 @@ const STORAGE_KEYS = {
 
 export default function App() {
   const [activeTopTab, setActiveTopTab] = useState<TopLevelTab>('overview');
-  const [studioSubTab, setStudioSubTab] = useState<StudioSubTab>('inspector');
-  const [buildSubTab, setBuildSubTab] = useState<BuildSubTab>('features');
+  const [studioSubTab, setStudioSubTab] = useState<StudioSubTab>('overview');
+  const [builderSubTab, setBuilderSubTab] = useState<BuilderSubTab>('overview');
+  const [builderBlueprintId, setBuilderBlueprintId] = useState<string>('builder:oak_cottage');
+  const [builderZipMode, setBuilderZipMode] = useState<'preview' | 'build' | null>(null);
   const [focusFileName, setFocusFileName] = useState<string | null>(null);
   const [customTextureUrl, setCustomTextureUrl] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingGolem, setIsExportingGolem] = useState(false);
+  const [isExportingBuilder, setIsExportingBuilder] = useState(false);
   const [isExportingBundle, setIsExportingBundle] = useState(false);
   const [buildGuideOpen, setBuildGuideOpen] = useState(false);
   const [zipPreviewOpen, setZipPreviewOpen] = useState(false);
@@ -223,18 +231,29 @@ export default function App() {
   const handleNavigate = (tab: StudioTab, focusFile?: string) => {
     const resolved = resolveStudioTarget(tab);
     if (resolved.studioSubTab) setStudioSubTab(resolved.studioSubTab);
-    if (resolved.buildSubTab) setBuildSubTab(resolved.buildSubTab);
+    if (resolved.builderSubTab) setBuilderSubTab(resolved.builderSubTab);
     if (focusFile) setFocusFileName(focusFile);
     setActiveTopTab(resolved.topTab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBuilder = (
+    subTab: BuilderSubTab = 'overview',
+    options?: { blueprintId?: string; openZip?: 'preview' | 'build' },
+  ) => {
+    setBuilderSubTab(subTab);
+    if (options?.blueprintId) setBuilderBlueprintId(options.blueprintId);
+    setBuilderZipMode(options?.openZip ?? null);
+    setActiveTopTab('builder');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const featureCounts = useMemo(() => countEnabledFeatures(config), [config]);
   const generatedFileCount = useMemo(() => generateModFiles(config).length, [config]);
 
-  const buildSubTabs = useMemo(
+  const studioSubTabs = useMemo(
     () =>
-      BUILD_SUB_TABS.map((tab) => ({
+      STUDIO_SUB_TABS.map((tab) => ({
         ...tab,
         suffix:
           tab.id === 'features'
@@ -335,6 +354,25 @@ export default function App() {
     }
   };
 
+  const handleExportBuilderZip = async () => {
+    try {
+      setIsExportingBuilder(true);
+      const { filename, fileCount } = await downloadBuilderModZip({
+        ...DEFAULT_BUILDER_MOD_OPTIONS,
+        workbenchSkinUrl: localStorage.getItem('fd_workbench_skin_v1'),
+        deskSkinUrl: localStorage.getItem('fd_desk_skin_v1'),
+      });
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to build Builder mod ZIP archive.',
+      );
+    } finally {
+      setIsExportingBuilder(false);
+    }
+  };
+
   const golemManifestLoader = useCallback(
     () => buildGolemZipManifest(golemConfig),
     [golemConfig],
@@ -363,10 +401,15 @@ export default function App() {
         golemConfig,
         customTextureUrl,
         ciPrefs,
+        {
+          ...DEFAULT_BUILDER_MOD_OPTIONS,
+          workbenchSkinUrl: localStorage.getItem('fd_workbench_skin_v1'),
+          deskSkinUrl: localStorage.getItem('fd_desk_skin_v1'),
+        },
       );
       showToast(
         'success',
-        `Downloaded ${filename} (${fileCount} files — two separate mod folders).`,
+        `Downloaded ${filename} (${fileCount} files — three separate mod folders).`,
       );
     } catch (err) {
       showToast(
@@ -378,24 +421,40 @@ export default function App() {
     }
   };
 
+  const tileTone = (id: TopLevelTab, active: boolean) => {
+    if (active) {
+      if (id === 'studio') {
+        return 'bg-[#e9f4ec] dark:bg-[#192b21] border-[#15803d] dark:border-[#34d399] text-[#15803d] dark:text-[#34d399] shadow-xs';
+      }
+      if (id === 'golem') {
+        return 'bg-[#f8ecea] dark:bg-[#2b1f22] border-[#b43c35] dark:border-[#f08b84] text-[#9b302b] dark:text-[#f08b84] shadow-xs';
+      }
+      if (id === 'builder') {
+        return 'bg-[#f9f0e1] dark:bg-[#2d2417] border-[#c2781a] dark:border-[#e6a23c] text-[#a56110] dark:text-[#f0b44e] shadow-xs';
+      }
+      return 'bg-morning-muted dark:bg-dusk-muted border-morning-ink/40 dark:border-dusk-ink/40 text-morning-ink dark:text-dusk-ink shadow-xs';
+    }
+    return 'bg-morning-surface dark:bg-dusk-surface border-morning-border dark:border-dusk-border text-morning-sub dark:text-dusk-sub hover:border-amber-gold/60 dark:hover:border-lantern/60 hover:text-morning-ink dark:hover:text-dusk-ink';
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Top Bar Contract: 3 clean zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text element wordmark */}
+    <div className="min-h-screen flex flex-col bg-morning-canvas dark:bg-dusk-canvas text-morning-ink dark:text-dusk-ink">
+      {/* Golden-hour Top Bar with Square Specialty Navigation Boxes */}
+      <header className="sticky top-0 z-30 border-b border-morning-border dark:border-dusk-border bg-morning-surface/96 dark:bg-dusk-surface/96">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4 sm:gap-6">
+          {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleSelectTopTab('overview')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-lg font-bold tracking-tight text-morning-ink dark:text-dusk-ink whitespace-nowrap shrink-0 cursor-pointer"
           >
             VillagerMod Studio
           </button>
 
-          {/* Zone 2: 4 concise single-line text nav tabs */}
+          {/* Zone 2: 4 Compact Square Specialty Boxes */}
           <nav
-            aria-label="Studio sections"
-            className="hidden md:flex items-center gap-6 text-sm font-medium"
+            aria-label="Mod workspaces"
+            className="hidden md:flex items-center gap-2.5"
           >
             {TOP_NAV_ITEMS.map((item) => {
               const active = activeTopTab === item.id;
@@ -405,36 +464,43 @@ export default function App() {
                   type="button"
                   onClick={() => handleSelectTopTab(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 ${
-                    active
-                      ? 'text-pine-700 dark:text-emerald-400 border-pine-700 dark:border-emerald-400'
-                      : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-100'
-                  }`}
+                  aria-label={`${item.label} — ${item.specialty}`}
+                  title={`${item.label} · ${item.specialty}`}
+                  className={`w-[78px] h-[54px] rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 ${tileTone(
+                    item.id,
+                    active,
+                  )}`}
                 >
-                  {item.label}
+                  <SpecialtyEmblem variant={item.id} size="sm" />
+                  <span className="text-[10.5px] font-semibold leading-none tracking-tight whitespace-nowrap">
+                    {item.shortLabel}
+                  </span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Zone 3: Single Export dropdown menu */}
+          {/* Zone 3: Single Export Dropdown */}
           <ExportMenu
             onExportVillager={handleExportZip}
             onExportGolem={handleExportGolemZip}
+            onExportBuilder={handleExportBuilderZip}
             onExportBundle={handleExportBundleZip}
             onPreviewVillager={() => setZipPreviewOpen(true)}
             onPreviewGolem={() => setGolemZipPreviewOpen(true)}
+            onPreviewBuilder={() => handleOpenBuilder('overview', { openZip: 'preview' })}
             onOpenCiGuide={() => setBuildGuideOpen(true)}
             isExportingVillager={isExporting}
             isExportingGolem={isExportingGolem}
+            isExportingBuilder={isExportingBuilder}
             isExportingBundle={isExportingBundle}
           />
         </div>
 
-        {/* Compact mobile navigation row */}
+        {/* Mobile Square Specialty Row (4 equal columns, zero overflow at 390px) */}
         <nav
-          aria-label="Mobile sections"
-          className="md:hidden flex items-center gap-1 px-4 pb-2 pt-1.5 overflow-x-auto border-t border-slate-100 dark:border-slate-900"
+          aria-label="Mobile mod workspaces"
+          className="md:hidden grid grid-cols-4 gap-2 px-3 pb-2.5 pt-1.5 border-t border-morning-border/70 dark:border-dusk-border/70"
         >
           {TOP_NAV_ITEMS.map((item) => {
             const active = activeTopTab === item.id;
@@ -444,13 +510,16 @@ export default function App() {
                 type="button"
                 onClick={() => handleSelectTopTab(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? 'bg-pine-50 dark:bg-emerald-950/60 text-pine-700 dark:text-emerald-300'
-                    : 'text-slate-600 dark:text-slate-400'
-                }`}
+                aria-label={`${item.label} — ${item.specialty}`}
+                className={`h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${tileTone(
+                  item.id,
+                  active,
+                )}`}
               >
-                {item.label}
+                <SpecialtyEmblem variant={item.id} size="sm" />
+                <span className="text-[10px] font-semibold leading-none whitespace-nowrap">
+                  {item.shortLabel}
+                </span>
               </button>
             );
           })}
@@ -458,28 +527,63 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-7 sm:py-8">
         {activeTopTab === 'overview' && (
           <OverviewView
             config={config}
-            completedSteps={completedSteps}
-            onToggleStep={handleToggleStep}
             onNavigate={handleNavigate}
+            onOpenBuilder={handleOpenBuilder}
             customTextureUrl={customTextureUrl}
             darkMode={darkMode}
-            onOpenBuildGuide={() => setBuildGuideOpen(true)}
           />
         )}
 
         {activeTopTab === 'studio' && (
           <div className="space-y-6">
+            <ModSpaceHeader
+              variant="studio"
+              title="Villager Gender Mod"
+              subtitle="Male and female villagers with persistent gender NBT, custom 64×64 vanilla-UV texture conversion, gendered names, voice pitch, and family-aware breeding."
+              metadata={`villagergender · MC ${config.minecraftVersion} · Fabric ${config.fabricLoaderVersion} · ${strategyLabel}`}
+              actions={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setZipPreviewOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-muted text-morning-ink dark:text-dusk-ink hover:bg-morning-muted dark:hover:bg-dusk-border transition-colors cursor-pointer"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                    Preview ZIP
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isExporting}
+                    onClick={handleExportZip}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    {isExporting ? 'Building ZIP…' : 'Download Villager ZIP'}
+                  </button>
+                </>
+              }
+            />
             <SubTabBar
-              ariaLabel="Studio tools"
-              tabs={STUDIO_SUB_TABS}
+              ariaLabel="Villager Gender tools"
+              tabs={studioSubTabs}
               activeId={studioSubTab}
               onChange={setStudioSubTab}
-              metadata={`MC ${config.minecraftVersion} · 64×64 PNG · ${strategyLabel}`}
+              metadata={`MC ${config.minecraftVersion} · Loader ≥${config.fabricLoaderVersion} · Java ${config.javaTarget}`}
             />
+            {studioSubTab === 'overview' && (
+              <VillagerOverviewTab
+                config={config}
+                completedSteps={completedSteps}
+                onToggleStep={handleToggleStep}
+                onNavigate={handleNavigate}
+                customTextureUrl={customTextureUrl}
+                onOpenBuildGuide={() => setBuildGuideOpen(true)}
+              />
+            )}
             {studioSubTab === 'inspector' && (
               <InspectorView
                 config={config}
@@ -496,26 +600,14 @@ export default function App() {
                 onCustomTextureChange={setCustomTextureUrl}
               />
             )}
-          </div>
-        )}
-
-        {activeTopTab === 'build' && (
-          <div className="space-y-6">
-            <SubTabBar
-              ariaLabel="Build and code tools"
-              tabs={buildSubTabs}
-              activeId={buildSubTab}
-              onChange={setBuildSubTab}
-              metadata={`MC ${config.minecraftVersion} · Loader ≥${config.fabricLoaderVersion} · Java ${config.javaTarget}`}
-            />
-            {buildSubTab === 'features' && (
+            {studioSubTab === 'features' && (
               <FeaturesView
                 config={config}
                 onUpdateConfig={handleUpdateConfig}
                 onOpenZipPreview={() => setZipPreviewOpen(true)}
               />
             )}
-            {buildSubTab === 'code' && (
+            {studioSubTab === 'code' && (
               <CodeStudioView
                 config={config}
                 onUpdateConfig={handleUpdateConfig}
@@ -525,7 +617,7 @@ export default function App() {
                 onOpenBuildGuide={() => setBuildGuideOpen(true)}
               />
             )}
-            {buildSubTab === 'simulator' && (
+            {studioSubTab === 'simulator' && (
               <SimulatorView config={config} onUpdateConfig={handleUpdateConfig} />
             )}
           </div>
@@ -540,6 +632,19 @@ export default function App() {
             isExporting={isExportingGolem}
             onExportBundle={handleExportBundleZip}
             isExportingBundle={isExportingBundle}
+            darkMode={darkMode}
+          />
+        )}
+
+        {activeTopTab === 'builder' && (
+          <BuilderModWorkspace
+            activeSubTab={builderSubTab}
+            onChangeSubTab={setBuilderSubTab}
+            selectedBlueprintId={builderBlueprintId}
+            onSelectBlueprintId={setBuilderBlueprintId}
+            zipModalMode={builderZipMode}
+            onChangeZipModalMode={setBuilderZipMode}
+            onShowToast={showToast}
             darkMode={darkMode}
           />
         )}
@@ -579,19 +684,19 @@ export default function App() {
         manifestLoader={golemManifestLoader}
       />
 
-      {/* Clean Footer with Theme Switch */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      {/* Clean Footer with Golden Morning / Lantern Dusk Theme Switch */}
+      <footer className="border-t border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-surface">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-morning-sub dark:text-dusk-sub">
           <span>
-            Villager Gender Mod Studio · Target Minecraft {config.minecraftVersion} · Fabric Loader {config.fabricLoaderVersion}
+            VillagerMod Studio · Target Minecraft {config.minecraftVersion} · Fabric Loader {config.fabricLoaderVersion}
           </span>
           <button
             type="button"
             onClick={() => setDarkMode((d) => !d)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-morning-border dark:border-dusk-border text-morning-ink dark:text-dusk-ink hover:bg-morning-muted dark:hover:bg-dusk-muted transition-colors cursor-pointer"
           >
-            {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            {darkMode ? 'Light mode' : 'Dark mode'}
+            {darkMode ? <Sun className="w-3.5 h-3.5 text-lantern" /> : <Moon className="w-3.5 h-3.5 text-amber-gold" />}
+            {darkMode ? 'Golden Morning' : 'Lantern Dusk'}
           </button>
         </div>
       </footer>

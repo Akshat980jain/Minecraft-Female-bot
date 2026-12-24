@@ -339,6 +339,7 @@ public final class VillagerFamilyData {
 
     public boolean isCloseRelative(UUID selfUuid, UUID otherUuid) {
         if (selfUuid == null || otherUuid == null) return false;
+        if (selfUuid.equals(otherUuid)) return true;
         String other = otherUuid.toString();
         return other.equals(this.parentAUuid)
                 || other.equals(this.parentBUuid)

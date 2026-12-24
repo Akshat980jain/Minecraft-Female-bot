@@ -97,7 +97,7 @@ public final class VillagerGenderCommand {
         int females = 0;
         int males = 0;
         for (Villager v : villagers) {
-            if (v instanceof VillagerGenderAccess access && access.villagergender$getGender().isFemale()) {
+            if (VillagerGenderBreeding.resolveGender(v).isFemale()) {
                 females++;
             } else {
                 males++;
@@ -173,13 +173,13 @@ public final class VillagerGenderCommand {
         }
         Villager a = nearest.get(0);
         Villager b = nearest.get(1);
-        VillagerGenderAccess aa = (VillagerGenderAccess) a;
-        VillagerGenderAccess bb = (VillagerGenderAccess) b;
+        Gender genderA = VillagerGenderBreeding.resolveGender(a);
+        Gender genderB = VillagerGenderBreeding.resolveGender(b);
         String blockReason = VillagerGenderBreeding.getBreedBlockReason(a, b);
         String msg = String.format(
             "Pair check: [%s %s %s | age=%d | canBreed=%s] + [%s %s %s | age=%d | canBreed=%s] -> %s",
-            a.getName().getString(), aa.villagergender$getGender().name(), a.isBaby() ? "(BABY)" : "(ADULT)", a.getAge(), a.canBreed(),
-            b.getName().getString(), bb.villagergender$getGender().name(), b.isBaby() ? "(BABY)" : "(ADULT)", b.getAge(), b.canBreed(),
+            a.getName().getString(), genderA.name(), a.isBaby() ? "(BABY)" : "(ADULT)", a.getAge(), a.canBreed(),
+            b.getName().getString(), genderB.name(), b.isBaby() ? "(BABY)" : "(ADULT)", b.getAge(), b.canBreed(),
             blockReason == null
                 ? "PAIR ALLOWED! Drop 3 bread or 12 carrots/potatoes each near an unclaimed bed — or run /villagergender breed to test immediately."
                 : "BLOCKED: " + blockReason + " (Use /villagergender set female to flip nearest villager.)"
@@ -214,9 +214,10 @@ public final class VillagerGenderCommand {
         }
         baby.setAge(-24000);
         baby.snapTo((a.getX() + b.getX()) * 0.5, Math.max(a.getY(), b.getY()), (a.getZ() + b.getZ()) * 0.5, 0.0F, 0.0F);
+        baby.finalizeSpawn(level, level.getCurrentDifficultyAt(baby.blockPosition()), EntitySpawnReason.BREEDING, null);
         level.addFreshEntity(baby);
         level.sendParticles(ParticleTypes.HEART, baby.getX(), baby.getY() + 1.0, baby.getZ(), 8, 0.35, 0.25, 0.35, 0.04);
-        String genderLabel = baby instanceof VillagerGenderAccess acc ? acc.villagergender$getGender().name() : "UNKNOWN";
+        String genderLabel = VillagerGenderBreeding.resolveGender(baby).name();
         source.sendSuccess(() -> Component.literal("Born a baby " + genderLabel + " villager: " + baby.getName().getString()), true);
         return 1;
     }

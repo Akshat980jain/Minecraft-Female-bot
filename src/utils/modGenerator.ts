@@ -1274,7 +1274,7 @@ public final class VillagerGenderCommand {
         int females = 0;
         int males = 0;
         for (Villager v : villagers) {
-            if (v instanceof VillagerGenderAccess access && access.${modId}$getGender().isFemale()) {
+            if (${rawConfig.enableGenderedBreeding ? 'VillagerGenderBreeding.resolveGender(v).isFemale()' : `v instanceof VillagerGenderAccess access && access.${modId}$getGender().isFemale()`}) {
                 females++;
             } else {
                 males++;
@@ -1358,13 +1358,13 @@ public final class VillagerGenderCommand {
         }
         Villager a = nearest.get(0);
         Villager b = nearest.get(1);
-        VillagerGenderAccess aa = (VillagerGenderAccess) a;
-        VillagerGenderAccess bb = (VillagerGenderAccess) b;
+        Gender genderA = VillagerGenderBreeding.resolveGender(a);
+        Gender genderB = VillagerGenderBreeding.resolveGender(b);
         String blockReason = VillagerGenderBreeding.getBreedBlockReason(a, b);
         String msg = String.format(
             "Pair check: [%s %s %s | age=%d | canBreed=%s] + [%s %s %s | age=%d | canBreed=%s] -> %s",
-            a.getName().getString(), aa.${modId}$getGender().name(), a.isBaby() ? "(BABY)" : "(ADULT)", a.getAge(), a.canBreed(),
-            b.getName().getString(), bb.${modId}$getGender().name(), b.isBaby() ? "(BABY)" : "(ADULT)", b.getAge(), b.canBreed(),
+            a.getName().getString(), genderA.name(), a.isBaby() ? "(BABY)" : "(ADULT)", a.getAge(), a.canBreed(),
+            b.getName().getString(), genderB.name(), b.isBaby() ? "(BABY)" : "(ADULT)", b.getAge(), b.canBreed(),
             blockReason == null
                 ? "PAIR ALLOWED! Drop 3 bread or 12 carrots/potatoes each near an unclaimed bed — or run /${modId} breed to test immediately."
                 : "BLOCKED: " + blockReason + " (Use /${modId} set female to flip nearest villager.)"
@@ -1399,9 +1399,10 @@ public final class VillagerGenderCommand {
         }
         baby.setAge(-24000);
         baby.${posMethod}((a.getX() + b.getX()) * 0.5, Math.max(a.getY(), b.getY()), (a.getZ() + b.getZ()) * 0.5, 0.0F, 0.0F);
+        baby.finalizeSpawn(level, level.getCurrentDifficultyAt(baby.blockPosition()), EntitySpawnReason.BREEDING, null);
         level.addFreshEntity(baby);
         level.sendParticles(ParticleTypes.HEART, baby.getX(), baby.getY() + 1.0, baby.getZ(), 8, 0.35, 0.25, 0.35, 0.04);
-        String genderLabel = baby instanceof VillagerGenderAccess acc ? acc.${modId}$getGender().name() : "UNKNOWN";
+        String genderLabel = VillagerGenderBreeding.resolveGender(baby).name();
         source.sendSuccess(() -> Component.literal("Born a baby " + genderLabel + " villager: " + baby.getName().getString()), true);
         return 1;
     }`
@@ -1474,10 +1475,22 @@ public final class VillagerGenderNames {
 import ${villagerImport};
 
 /**
- * Validates that two villagers have opposite genders${rawConfig.avoidInbreeding ? ' and are not close relatives (parents/children/siblings)' : ''} before breeding.
+ * Validates that two villagers have opposite genders${rawConfig.avoidInbreeding ? ' and are not close relatives (parents/children/siblings)' : ''} before breeding,
+ * and separates gender resolution, eligibility checks, baby appearance, and family-tree bookkeeping.
  */
 public final class VillagerGenderBreeding {
     private VillagerGenderBreeding() {}
+
+    /** Ensures lazy UUID-hash/random initialization has run before trusting a villager's synced gender. */
+    public static Gender resolveGender(Villager villager) {
+        if (villager instanceof VillagerGenderAccess access) {
+            if (!access.${modId}$isGenderInitialized()) {
+                access.${modId}$ensureGenderInitialized();
+            }
+            return access.${modId}$getGender();
+        }
+        return Gender.MALE;
+    }
 
     public static boolean canPairBreed(Villager first, Villager second) {
         return getBreedBlockReason(first, second) == null;
@@ -1493,12 +1506,12 @@ public final class VillagerGenderBreeding {
         }
         if (first instanceof VillagerGenderAccess a && second instanceof VillagerGenderAccess b) {
             // Ensure /summon'd or backfilled villagers never stay stuck at default MALE
-            a.${modId}$ensureGenderInitialized();
-            b.${modId}$ensureGenderInitialized();
+            Gender genderA = resolveGender(first);
+            Gender genderB = resolveGender(second);
 
             boolean requireOpposite = ${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().requireOppositeGenderToBreed' : 'true'};
-            if (requireOpposite && a.${modId}$getGender() == b.${modId}$getGender()) {
-                return "Same gender (both " + a.${modId}$getGender().name() + ")";
+            if (requireOpposite && genderA == genderB) {
+                return "Same gender (both " + genderA.name() + ")";
             }${
               rawConfig.avoidInbreeding && rawConfig.enableFamilyTree
                 ? `\n            boolean avoidInbreeding = ${rawConfig.enableModMenuConfig ? 'VillagerGenderConfig.get().avoidCloseRelativeBreeding' : 'true'};\n            if (avoidInbreeding && a.${modId}$getFamilyData().isCloseRelative(first.getUUID(), second.getUUID(), b.${modId}$getFamilyData())) {\n                return "Close relatives (parent/child/sibling)";\n            }`
@@ -1508,6 +1521,41 @@ public final class VillagerGenderBreeding {
         }
         return null;
     }
+
+    /** Normalizes a block reason into a stable debug outcome tag. */
+    public static String classifyOutcome(String blockReason) {
+        if (blockReason == null) return "allowed";
+        if (blockReason.startsWith("Same gender")) return "blocked-same-gender";
+        if (blockReason.startsWith("Close relatives")) return "blocked-relative";
+        return "blocked-other";
+    }
+
+    /** Rolls baby gender/first name (only if uninitialized) and always inherits parent surname. */
+    public static void assignBabyAppearance(Villager self, net.minecraft.world.entity.AgeableMob otherParent, Villager baby) {
+        if (!(baby instanceof VillagerGenderAccess access)) return;
+
+        if (!access.${modId}$isGenderInitialized()) {
+            boolean isFemale = baby.getRandom().nextDouble() < VillagerGenderMod.FEMALE_SPAWN_CHANCE;
+            Gender assigned = isFemale ? Gender.FEMALE : Gender.MALE;
+            access.${modId}$setGender(assigned);${
+      rawConfig.enableCustomNames
+        ? `\n            access.${modId}$setFirstName(VillagerGenderNames.pickName(assigned, baby.getRandom()));`
+        : ''
+    }
+        }${
+      rawConfig.enableSurnames
+        ? `\n        if (self instanceof VillagerGenderAccess pA && !pA.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(pA.${modId}$getSurname());\n        } else if (otherParent instanceof VillagerGenderAccess pB && !pB.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(pB.${modId}$getSurname());\n        } else if (access.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(VillagerGenderNames.pickSurname(baby.getRandom()));\n        }`
+        : ''
+    }
+    }
+
+    /** Always records Parent/Child/Spouse UUID links independently of appearance initialization. */
+    public static void linkFamilyTree(Villager self, net.minecraft.world.entity.AgeableMob otherParent, Villager baby) {${
+      rawConfig.enableFamilyTree
+        ? `\n        if (!(baby instanceof VillagerGenderAccess access)) return;\n        if (otherParent instanceof Villager partner && self instanceof VillagerGenderAccess pA && partner instanceof VillagerGenderAccess pB) {\n            access.${modId}$getFamilyData().setParents(self.getUUID(), partner.getUUID());\n            pA.${modId}$getFamilyData().addChild(baby.getUUID());\n            pB.${modId}$getFamilyData().addChild(baby.getUUID());\n            pA.${modId}$getFamilyData().setSpouse(partner.getUUID());\n            pB.${modId}$getFamilyData().setSpouse(self.getUUID());\n        }`
+        : ''
+    }
+    }
 }
 `,
     });
@@ -1516,13 +1564,13 @@ public final class VillagerGenderBreeding {
       name: 'VillagerBreedingMixin.java',
       language: 'java',
       category: 'mixin',
-      description: 'Guards villager breeding with clear feedback, fixes offspring initialization order, links family tree UUIDs, and spawns real twins.',
+      description: 'Guards villager breeding with resolveGender lazy-init, debug logging, separated appearance/family links, and safe twin finalizeSpawn.',
       content: `package ${pkg}.mixin;
 
 import ${pkg}.Gender;
 import ${pkg}.VillagerGenderAccess;
 import ${pkg}.VillagerGenderBreeding;${rawConfig.enableModMenuConfig ? `\nimport ${pkg}.VillagerGenderConfig;` : ''}
-import ${pkg}.VillagerGenderMod;${rawConfig.enableCustomNames || rawConfig.enableSurnames ? `\nimport ${pkg}.VillagerGenderNames;` : ''}
+import ${pkg}.VillagerGenderMod;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -1545,6 +1593,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(Villager.class)
 public abstract class VillagerBreedingMixin {
+    /**
+     * Per-thread re-entrancy guard for twin creation.
+     * Always set to TRUE *before* creating/finalizing the twin and cleared in a finally block
+     * so twin spawning can never recurse or lose the primary baby on exception.
+     */
     @Unique
     private static final ThreadLocal<Boolean> ${modId}$spawningTwin =
             ThreadLocal.withInitial(() -> Boolean.FALSE);
@@ -1553,9 +1606,7 @@ public abstract class VillagerBreedingMixin {
     @Inject(method = "customServerAiStep(Lnet/minecraft/server/level/ServerLevel;)V", at = @At("HEAD"), require = 0)
     private void ${modId}$guardActiveBreedTarget(ServerLevel level, CallbackInfo ci) {
         Villager self = (Villager) (Object) this;
-        if (self instanceof VillagerGenderAccess access && !access.${modId}$isGenderInitialized()) {
-            access.${modId}$ensureGenderInitialized();
-        }
+        VillagerGenderBreeding.resolveGender(self);
         if (self.tickCount % 10 != 0) return;
         AgeableMob target = self.getBrain().getMemory(MemoryModuleType.BREED_TARGET).orElse(null);
         if (target instanceof Villager partner) {
@@ -1589,7 +1640,14 @@ public abstract class VillagerBreedingMixin {
     ) {
         Villager self = (Villager) (Object) this;
         if (otherParent instanceof Villager partner) {
+            Gender genderA = VillagerGenderBreeding.resolveGender(self);
+            Gender genderB = VillagerGenderBreeding.resolveGender(partner);
             String blockReason = VillagerGenderBreeding.getBreedBlockReason(self, partner);
+            String outcome = VillagerGenderBreeding.classifyOutcome(blockReason);
+            VillagerGenderMod.LOGGER.debug(
+                    "[{}] getBreedOffspring check: parentA={} ({}), parentB={} ({}), outcome={}",
+                    VillagerGenderMod.MOD_ID, self.getUUID(), genderA.name(), partner.getUUID(), genderB.name(), outcome
+            );
             if (blockReason != null) {
                 self.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
                 partner.getBrain().eraseMemory(MemoryModuleType.BREED_TARGET);
@@ -1622,38 +1680,15 @@ public abstract class VillagerBreedingMixin {
         if (baby == null) return;
         baby.setAge(-24000);
         Villager self = (Villager) (Object) this;
-        ${modId}$applyOffspringMetadata(self, otherParent, baby);
+        VillagerGenderBreeding.assignBabyAppearance(self, otherParent, baby);
+        VillagerGenderBreeding.linkFamilyTree(self, otherParent, baby);
         String genderLabel = baby instanceof VillagerGenderAccess acc ? acc.${modId}$getGender().name() : "UNKNOWN";
         VillagerGenderMod.LOGGER.info("[{}] Baby {} villager born!", VillagerGenderMod.MOD_ID, genderLabel);
         for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(baby) <= 256.0)) {
             ${overlayMsg('nearby', 'Component.literal("A baby " + genderLabel + " villager was born!")')};
         }${
       rawConfig.enableTwins
-        ? `\n        if (!Boolean.TRUE.equals(${modId}$spawningTwin.get())) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin.set(Boolean.TRUE);\n                try {\n                    Villager twin = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        ${modId}$applyOffspringMetadata(self, otherParent, twin);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin.set(Boolean.FALSE);\n                }\n            }\n        }`
-        : ''
-    }
-    }
-
-    @Unique
-    private static void ${modId}$applyOffspringMetadata(Villager self, AgeableMob otherParent, Villager baby) {
-        if (!(baby instanceof VillagerGenderAccess access)) return;
-
-        // Only roll gender & first name if not already initialized (guards against finalizeSpawn running early)
-        if (!access.${modId}$isGenderInitialized()) {
-            boolean isFemale = baby.getRandom().nextDouble() < VillagerGenderMod.FEMALE_SPAWN_CHANCE;
-            Gender assigned = isFemale ? Gender.FEMALE : Gender.MALE;
-            access.${modId}$setGender(assigned);${
-      rawConfig.enableCustomNames
-        ? `\n            access.${modId}$setFirstName(VillagerGenderNames.pickName(assigned, baby.getRandom()));`
-        : ''
-    }
-        }${
-      rawConfig.enableSurnames
-        ? `\n        // Always inherit parent surname even if finalizeSpawn already ran\n        if (self instanceof VillagerGenderAccess pA && !pA.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(pA.${modId}$getSurname());\n        } else if (otherParent instanceof VillagerGenderAccess pB && !pB.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(pB.${modId}$getSurname());\n        } else if (access.${modId}$getSurname().isEmpty()) {\n            access.${modId}$setSurname(VillagerGenderNames.pickSurname(baby.getRandom()));\n        }`
-        : ''
-    }${
-      rawConfig.enableFamilyTree
-        ? `\n        // Always link family tree UUIDs even if finalizeSpawn already ran\n        if (otherParent instanceof Villager partner && self instanceof VillagerGenderAccess pA && partner instanceof VillagerGenderAccess pB) {\n            access.${modId}$getFamilyData().setParents(self.getUUID(), partner.getUUID());\n            pA.${modId}$getFamilyData().addChild(baby.getUUID());\n            pB.${modId}$getFamilyData().addChild(baby.getUUID());\n            pA.${modId}$getFamilyData().setSpouse(partner.getUUID());\n            pB.${modId}$getFamilyData().setSpouse(self.getUUID());\n        }`
+        ? `\n        if (!Boolean.TRUE.equals(${modId}$spawningTwin.get())) {\n            double twinChance = ${rawConfig.enableModMenuConfig ? 'Math.max(0, Math.min(50, VillagerGenderConfig.get().twinChancePercent)) / 100.0' : 'VillagerGenderMod.TWIN_SPAWN_CHANCE'};\n            if (baby.getRandom().nextDouble() < twinChance) {\n                ${modId}$spawningTwin.set(Boolean.TRUE);\n                try {\n                    Villager twin = ${entityTypesClass}.VILLAGER.create(level, EntitySpawnReason.BREEDING);\n                    if (twin != null) {\n                        twin.setVillagerData(baby.getVillagerData());\n                        twin.setAge(-24000);\n                        twin.${posMethod}(baby.getX() + 0.35, baby.getY(), baby.getZ() + 0.35, 0.0F, 0.0F);\n                        // Assign appearance & family links BEFORE finalizeSpawn so initial spawn hook preserves rolled gender\n                        VillagerGenderBreeding.assignBabyAppearance(self, otherParent, twin);\n                        VillagerGenderBreeding.linkFamilyTree(self, otherParent, twin);\n                        twin.finalizeSpawn(level, level.getCurrentDifficultyAt(twin.blockPosition()), EntitySpawnReason.BREEDING, null);\n                        level.addFreshEntity(twin);\n                        level.sendParticles(ParticleTypes.HEART, twin.getX(), twin.getY() + 1.0, twin.getZ(), 4, 0.25, 0.2, 0.25, 0.02);\n                        Gender gA = VillagerGenderBreeding.resolveGender(self);\n                        String pBUuid = otherParent != null ? otherParent.getUUID().toString() : "none";\n                        String gB = otherParent instanceof Villager p ? VillagerGenderBreeding.resolveGender(p).name() : "UNKNOWN";\n                        VillagerGenderMod.LOGGER.debug(\n                                "[{}] getBreedOffspring twin: parentA={} ({}), parentB={} ({}), outcome=twin-spawned, twin={}",\n                                VillagerGenderMod.MOD_ID, self.getUUID(), gA.name(), pBUuid, gB, twin.getUUID()\n                        );\n                    }\n                } catch (Throwable ex) {\n                    VillagerGenderMod.LOGGER.warn("[{}] Twin spawn failed; primary baby preserved.", VillagerGenderMod.MOD_ID, ex);\n                } finally {\n                    ${modId}$spawningTwin.set(Boolean.FALSE);\n                }\n            }\n        }`
         : ''
     }
     }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BUILDER_SUB_TABS,
   BUILD_SUB_TABS,
   getTabActionLabel,
   resolveStudioTarget,
@@ -8,18 +9,22 @@ import {
   TOP_NAV_ITEMS,
 } from './navigation';
 
-test('top navigation exposes exactly 4 tabs in order', () => {
+test('top navigation exposes exactly 4 square specialty destinations', () => {
   assert.deepEqual(
     TOP_NAV_ITEMS.map((item) => item.label),
-    ['Overview', 'Studio', 'Build & Code', 'Golem Mod'],
+    ['Home', 'Villager Gender', 'Golem Family', 'Builder Villager'],
   );
   assert.deepEqual(
     STUDIO_SUB_TABS.map((item) => item.id),
-    ['inspector', 'uv'],
+    ['overview', 'inspector', 'uv', 'features', 'code', 'simulator'],
   );
   assert.deepEqual(
     BUILD_SUB_TABS.map((item) => item.id),
     ['features', 'code', 'simulator'],
+  );
+  assert.deepEqual(
+    BUILDER_SUB_TABS.map((item) => item.id),
+    ['overview', 'preview', 'simulator', 'roster', 'guide', 'skins', 'code'],
   );
 });
 
@@ -34,18 +39,25 @@ test('resolveStudioTarget maps every deep-link target to the right hub and sub-t
     studioSubTab: 'uv',
   });
   assert.deepEqual(resolveStudioTarget('features'), {
-    topTab: 'build',
+    topTab: 'studio',
+    studioSubTab: 'features',
     buildSubTab: 'features',
   });
   assert.deepEqual(resolveStudioTarget('code'), {
-    topTab: 'build',
+    topTab: 'studio',
+    studioSubTab: 'code',
     buildSubTab: 'code',
   });
   assert.deepEqual(resolveStudioTarget('simulator'), {
-    topTab: 'build',
+    topTab: 'studio',
+    studioSubTab: 'simulator',
     buildSubTab: 'simulator',
   });
   assert.deepEqual(resolveStudioTarget('golem'), { topTab: 'golem' });
+  assert.deepEqual(resolveStudioTarget('builder'), {
+    topTab: 'builder',
+    builderSubTab: 'overview',
+  });
 });
 
 test('getTabActionLabel produces friendly labels with file override', () => {
@@ -53,4 +65,5 @@ test('getTabActionLabel produces friendly labels with file override', () => {
   assert.equal(getTabActionLabel('uv'), 'Open UV Converter');
   assert.equal(getTabActionLabel('inspector'), 'Open 3D Inspector');
   assert.equal(getTabActionLabel('simulator'), 'Open Simulator');
+  assert.equal(getTabActionLabel('builder'), 'Open Builder Mod');
 });

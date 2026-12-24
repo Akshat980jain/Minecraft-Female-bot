@@ -18,6 +18,14 @@ import {
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
+import {
+  applyGoldenHourMood,
+  createGoldenHourLighting,
+  createRadialContactShadowTexture,
+  createWarmStonePedestal,
+  getGoldenHourPalette,
+  type GoldenHourLightRefs,
+} from '../three/goldenHourRig';
 
 interface VillagerViewer3DProps {
   renderStrategy: RenderStrategy;
@@ -99,7 +107,9 @@ export function VillagerViewer3D({
     requestRender: () => void;
     isSoftwareGl: boolean;
     texturesToDispose: THREE.Texture[];
-    floorMat: THREE.MeshStandardMaterial;
+    lightRefs: GoldenHourLightRefs;
+    pedestal: ReturnType<typeof createWarmStonePedestal>;
+    grid: THREE.GridHelper;
   } | null>(null);
 
   const propsRef = useRef({
@@ -119,8 +129,6 @@ export function VillagerViewer3D({
     const height = container.clientHeight || 420;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(darkMode ? 0x0f172a : 0xeef2f6);
-    scene.fog = new THREE.Fog(darkMode ? 0x0f172a : 0xeef2f6, 120, 260);
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.5, 400);
     camera.position.set(28, 30, 74);
@@ -131,7 +139,6 @@ export function VillagerViewer3D({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.92;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -142,49 +149,27 @@ export function VillagerViewer3D({
     scene.environment = envTex;
     pmrem.dispose();
 
-    // Warm key + cool sky/ground hemisphere + subtle rim light
-    const hemi = new THREE.HemisphereLight(0xeef5ff, 0x807568, 0.72);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.05);
-    keyLight.position.set(42, 68, 52);
-    keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -45;
-    keyLight.shadow.camera.right = 45;
-    keyLight.shadow.camera.top = 45;
-    keyLight.shadow.camera.bottom = -45;
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 0.5);
-    rimLight.position.set(-45, 30, -45);
-    scene.add(rimLight);
-
-    // Subtle procedural grass/workshop studio plinth
-    const floorGeo = new THREE.CylinderGeometry(38, 40, 2, 48);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: darkMode ? 0x1e293b : 0xdde3ea,
-      roughness: 0.92,
-      metalness: 0.02,
+    const lightRefs = createGoldenHourLighting(scene, renderer, {
+      darkMode,
+      isSoftwareGl,
+      shadowBounds: 45,
+      keyPosition: [42, 68, 52],
+      rimPosition: [-45, 30, -45],
+      fogNear: 120,
+      fogFar: 260,
     });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.position.set(0, -1, 0);
-    floor.receiveShadow = true;
-    scene.add(floor);
+
+    // Warm stone & brass-trimmed golden-hour studio pedestal
+    const pedestal = createWarmStonePedestal({
+      topRadius: 38,
+      bottomRadius: 40,
+      height: 2.2,
+      darkMode,
+    });
+    scene.add(pedestal.group);
 
     // Soft radial contact shadow decal
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 128;
-    shadowCanvas.height = 128;
-    const sctx = shadowCanvas.getContext('2d')!;
-    const grad = sctx.createRadialGradient(64, 64, 10, 64, 64, 60);
-    grad.addColorStop(0, 'rgba(0,0,0,0.34)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    sctx.fillStyle = grad;
-    sctx.fillRect(0, 0, 128, 128);
-    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const shadowTex = createRadialContactShadowTexture(0.34);
     const shadowPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(52, 30),
       new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.65 }),
@@ -193,7 +178,8 @@ export function VillagerViewer3D({
     shadowPlane.position.y = 0.04;
     scene.add(shadowPlane);
 
-    const grid = new THREE.GridHelper(64, 8, darkMode ? 0x334155 : 0xc1cbd6, darkMode ? 0x1f2937 : 0xd0d8e1);
+    const pInit = getGoldenHourPalette(darkMode);
+    const grid = new THREE.GridHelper(64, 8, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
     grid.position.y = 0.02;
     scene.add(grid);
 
@@ -302,7 +288,9 @@ export function VillagerViewer3D({
       requestRender,
       isSoftwareGl,
       texturesToDispose: [],
-      floorMat,
+      lightRefs,
+      pedestal,
+      grid,
     };
 
     requestRender();
@@ -319,8 +307,7 @@ export function VillagerViewer3D({
       }
       envTex.dispose();
       shadowTex.dispose();
-      floorGeo.dispose();
-      floorMat.dispose();
+      pedestal.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -334,10 +321,14 @@ export function VillagerViewer3D({
   useEffect(() => {
     const ctx = sceneRef.current;
     if (!ctx) return;
-    const bgHex = darkMode ? 0x0f172a : 0xeef2f6;
-    ctx.scene.background = new THREE.Color(bgHex);
-    ctx.scene.fog = new THREE.Fog(bgHex, 120, 260);
-    ctx.floorMat.color.setHex(darkMode ? 0x1e293b : 0xdde3ea);
+    applyGoldenHourMood(ctx.lightRefs, darkMode);
+    const p = getGoldenHourPalette(darkMode);
+    ctx.pedestal.topMat.color.setHex(p.pedestalTopHex);
+    ctx.pedestal.sideMat.color.setHex(p.pedestalSideHex);
+    ctx.pedestal.trimMat.color.setHex(darkMode ? 0x6b5332 : 0xb88f4c);
+    const gridMats = Array.isArray(ctx.grid.material) ? ctx.grid.material : [ctx.grid.material];
+    if (gridMats[0] instanceof THREE.LineBasicMaterial) gridMats[0].color.setHex(p.gridPrimaryHex);
+    if (gridMats[1] instanceof THREE.LineBasicMaterial) gridMats[1].color.setHex(p.gridSecondaryHex);
     ctx.requestRender();
   }, [darkMode]);
 
@@ -470,7 +461,7 @@ export function VillagerViewer3D({
 
   return (
     <div
-      className={`relative w-full ${heightClass} overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 select-none`}
+      className={`relative w-full ${heightClass} overflow-hidden rounded-2xl border border-morning-border dark:border-dusk-border bg-[#efe3cb] dark:bg-[#1b1a29] select-none`}
       data-testid="villager-3d-viewport"
       data-strategy={renderStrategy}
       data-profession={profession}

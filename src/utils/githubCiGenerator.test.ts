@@ -95,6 +95,30 @@ test('workflow generator toggles autoCommitWrapper and publishRollingRelease acc
   assert.ok(mono.includes('softprops/action-gh-release@v2'));
   assert.ok(mono.includes('if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then'));
   assert.ok(mono.includes('[skip ci]'));
+
+  const tri = buildMonoRepoWorkflowYaml({
+    villagerModId: 'villagergender',
+    villagerMcVersion: '26.2',
+    villagerTargetMcVersion: '26.2',
+    villagerJavaTarget: '25',
+    villagerFolder: 'villagergender-26.2',
+    golemModId: 'golemfamily',
+    golemMcVersion: '26.2',
+    golemTargetMcVersion: '26.2',
+    golemJavaTarget: '25',
+    golemFolder: 'golemfamily-26.2',
+    builderModId: 'builder_villager',
+    builderMcVersion: '26.2',
+    builderTargetMcVersion: '26.2',
+    builderJavaTarget: '25',
+    builderFolder: 'builder_villager-26.2',
+    options: { autoCommitWrapper: true, publishRollingRelease: true, defaultBranch: 'main' },
+  });
+  assert.ok(tri.includes('Build All 3 Fabric Mods (Separate JARs)'));
+  assert.ok(tri.includes('build-builder-mod:'));
+  assert.ok(tri.includes('name: builder_villager-fabric-26.2-jar'));
+  assert.ok(tri.includes('needs: [build-villager-mod, build-golem-mod, build-builder-mod]'));
+  assert.ok(tri.includes('Latest Build (All 3 Fabric Mods)'));
 });
 
 test('gitignore, gitattributes, push commands, and tag commands contain expected hygiene entries', () => {

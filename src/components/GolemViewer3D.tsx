@@ -10,6 +10,14 @@ import {
   buildConvertedFemaleGolemCanvas,
 } from '../utils/golemUvConverter';
 import { loadImageFromUrl } from '../utils/proceduralTextures';
+import {
+  applyGoldenHourMood,
+  createGoldenHourLighting,
+  createRadialContactShadowTexture,
+  createWarmStonePedestal,
+  getGoldenHourPalette,
+  type GoldenHourLightRefs,
+} from '../three/goldenHourRig';
 
 interface GolemViewer3DProps {
   cameraPreset?: 'threeQuarter' | 'front' | 'back' | 'closeup';
@@ -79,7 +87,9 @@ export function GolemViewer3D({
     };
     requestRender: () => void;
     texturesToDispose: THREE.Texture[];
-    floorMat: THREE.MeshStandardMaterial;
+    lightRefs: GoldenHourLightRefs;
+    pedestal: ReturnType<typeof createWarmStonePedestal>;
+    grid: THREE.GridHelper;
   } | null>(null);
 
   // Mount Three.js renderer and studio scene once
@@ -92,9 +102,6 @@ export function GolemViewer3D({
     const height = container.clientHeight || 360;
 
     const scene = new THREE.Scene();
-    const bgHex = darkMode ? 0x0f172a : 0xeef2f6;
-    scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.Fog(bgHex, 150, 320);
 
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.5, 500);
     camera.position.set(28, 36, 108);
@@ -105,7 +112,6 @@ export function GolemViewer3D({
     });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -116,55 +122,31 @@ export function GolemViewer3D({
     scene.environment = envTex;
     pmrem.dispose();
 
-    const hemi = new THREE.HemisphereLight(0xf1f5ff, 0x7e766b, 0.78);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xfff4e4, 1.05);
-    keyLight.position.set(48, 82, 64);
-    keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.left = -65;
-    keyLight.shadow.camera.right = 65;
-    keyLight.shadow.camera.top = 65;
-    keyLight.shadow.camera.bottom = -65;
-    keyLight.shadow.bias = -0.0005;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0xa5d8ff, 0.5);
-    rimLight.position.set(-55, 42, -55);
-    scene.add(rimLight);
-
-    // Pedestal matching VillagerViewer3D
-    const floorGeo = new THREE.CylinderGeometry(52, 54, 2.2, 48);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: darkMode ? 0x1e293b : 0xdde3ea,
-      roughness: 0.92,
-      metalness: 0.02,
+    const lightRefs = createGoldenHourLighting(scene, renderer, {
+      darkMode,
+      isSoftwareGl,
+      shadowBounds: 65,
+      keyPosition: [48, 82, 64],
+      rimPosition: [-55, 42, -55],
+      fogNear: 150,
+      fogFar: 320,
     });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.position.set(0, -1.1, 0);
-    floor.receiveShadow = true;
-    scene.add(floor);
 
-    const grid = new THREE.GridHelper(
-      88,
-      11,
-      darkMode ? 0x334155 : 0xc1cbd6,
-      darkMode ? 0x1f2937 : 0xd0d8e1,
-    );
+    // Warm stone & brass-trimmed golden-hour plaza pedestal
+    const pedestal = createWarmStonePedestal({
+      topRadius: 52,
+      bottomRadius: 54,
+      height: 2.4,
+      darkMode,
+    });
+    scene.add(pedestal.group);
+
+    const pInit = getGoldenHourPalette(darkMode);
+    const grid = new THREE.GridHelper(88, 11, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
     grid.position.y = 0.03;
     scene.add(grid);
 
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 128;
-    shadowCanvas.height = 128;
-    const sctx = shadowCanvas.getContext('2d')!;
-    const grad = sctx.createRadialGradient(64, 64, 12, 64, 64, 60);
-    grad.addColorStop(0, 'rgba(0,0,0,0.3)');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    sctx.fillStyle = grad;
-    sctx.fillRect(0, 0, 128, 128);
-    const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+    const shadowTex = createRadialContactShadowTexture(0.3);
     const shadowPlane = new THREE.Mesh(
       new THREE.PlaneGeometry(82, 34),
       new THREE.MeshBasicMaterial({
@@ -283,7 +265,9 @@ export function GolemViewer3D({
       models: { male: null, female: null, baby: null },
       requestRender,
       texturesToDispose: [],
-      floorMat,
+      lightRefs,
+      pedestal,
+      grid,
     };
 
     // Load male raw vanilla UV + converted vanilla-UV female & baby textures (1:1 Minecraft match)
@@ -343,8 +327,7 @@ export function GolemViewer3D({
       }
       envTex.dispose();
       shadowTex.dispose();
-      floorGeo.dispose();
-      floorMat.dispose();
+      pedestal.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -358,10 +341,14 @@ export function GolemViewer3D({
   useEffect(() => {
     const ctx = sceneRef.current;
     if (!ctx) return;
-    const bgHex = darkMode ? 0x0f172a : 0xeef2f6;
-    ctx.scene.background = new THREE.Color(bgHex);
-    ctx.scene.fog = new THREE.Fog(bgHex, 150, 320);
-    ctx.floorMat.color.setHex(darkMode ? 0x1e293b : 0xdde3ea);
+    applyGoldenHourMood(ctx.lightRefs, darkMode);
+    const p = getGoldenHourPalette(darkMode);
+    ctx.pedestal.topMat.color.setHex(p.pedestalTopHex);
+    ctx.pedestal.sideMat.color.setHex(p.pedestalSideHex);
+    ctx.pedestal.trimMat.color.setHex(darkMode ? 0x6b5332 : 0xb88f4c);
+    const gridMats = Array.isArray(ctx.grid.material) ? ctx.grid.material : [ctx.grid.material];
+    if (gridMats[0] instanceof THREE.LineBasicMaterial) gridMats[0].color.setHex(p.gridPrimaryHex);
+    if (gridMats[1] instanceof THREE.LineBasicMaterial) gridMats[1].color.setHex(p.gridSecondaryHex);
     ctx.requestRender();
   }, [darkMode]);
 
@@ -414,7 +401,7 @@ export function GolemViewer3D({
 
   return (
     <div
-      className={`relative w-full ${heightClass} overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 select-none`}
+      className={`relative w-full ${heightClass} overflow-hidden rounded-2xl border border-morning-border dark:border-dusk-border bg-[#efe3cb] dark:bg-[#1b1a29] select-none`}
       data-testid="golem-3d-viewport"
     >
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />

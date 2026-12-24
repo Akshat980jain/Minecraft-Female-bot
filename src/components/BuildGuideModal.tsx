@@ -62,8 +62,8 @@ const READINESS_STEPS: { id: string; title: string; detail: string }[] = [
   },
   {
     id: 'release',
-    title: 'Download both .jar files from Releases',
-    detail: 'Grab both standalone .jar files (not -sources.jar) and place them in your Minecraft mods/ folder with Fabric API.',
+    title: 'Download all 3 .jar files from Releases',
+    detail: 'Grab all three standalone .jar files (not -sources.jar) and place them in your Minecraft mods/ folder with Fabric API.',
   },
 ];
 
@@ -119,6 +119,9 @@ export function BuildGuideModal({
   const rawGolemFolder = `${golemModId}-${golemConfig.minecraftVersion}`;
   const golemFolder =
     rawGolemFolder === villagerFolder ? `${rawGolemFolder}-golem` : rawGolemFolder;
+  const builderModId = 'builder_villager';
+  const builderMcVersion = '26.2';
+  const builderFolder = `${builderModId}-${builderMcVersion}`;
 
   const urls = useMemo(() => buildGitHubRepoUrls(ciPrefs), [ciPrefs]);
   const villagerGradle = resolveGradleVersion(config.targetMcVersion);
@@ -137,6 +140,11 @@ export function BuildGuideModal({
         golemTargetMcVersion: golemConfig.targetMcVersion,
         golemJavaTarget: golemConfig.javaTarget,
         golemFolder,
+        builderModId,
+        builderMcVersion,
+        builderTargetMcVersion: builderMcVersion,
+        builderJavaTarget: '25',
+        builderFolder,
         options: {
           autoCommitWrapper: ciPrefs.autoCommitWrapper,
           publishRollingRelease: ciPrefs.publishRollingRelease,
@@ -383,7 +391,7 @@ export function BuildGuideModal({
           {tab === 'monorepo' && (
             <div className="space-y-4 text-xs leading-relaxed">
               <p className="text-slate-600 dark:text-slate-400">
-                Both Fabric mods stay <strong>100% separate</strong> inside one repository (<code className="font-mono text-slate-900 dark:text-slate-100">{villagerFolder}/</code> and <code className="font-mono text-slate-900 dark:text-slate-100">{golemFolder}/</code>). GitHub Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, generates it automatically when missing, compiles both <code className="font-mono">.jar</code> files in parallel, and publishes them to Artifacts and Releases.
+                All three Fabric mods stay <strong>100% separate</strong> inside one repository (<code className="font-mono text-slate-900 dark:text-slate-100">{villagerFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{golemFolder}/</code>, and <code className="font-mono text-slate-900 dark:text-slate-100">{builderFolder}/</code>). GitHub Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, generates it automatically when missing, compiles all three <code className="font-mono">.jar</code> files in parallel, and publishes them to Artifacts and Releases.
               </p>
 
               <CopyBlock label="Push mono-repo bundle to GitHub" code={pushCommands} />
@@ -552,7 +560,7 @@ export function BuildGuideModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white cursor-pointer whitespace-nowrap"
             >
               <Layers className="w-3.5 h-3.5" />
-              {isExportingBundle ? 'Bundling…' : 'Download Both (.zip)'}
+              {isExportingBundle ? 'Bundling…' : 'Download All 3 (.zip)'}
             </button>
           </div>
         </div>

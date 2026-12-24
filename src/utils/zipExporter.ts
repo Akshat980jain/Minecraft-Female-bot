@@ -25,11 +25,13 @@ export interface ZipManifestEntry {
   path: string;
   name: string;
   group: ZipEntryGroup;
-  kind: 'text' | 'png';
+  kind: 'text' | 'png' | 'binary';
   sizeBytes: number;
   description: string;
   textContent?: string;
   blob?: Blob;
+  binaryData?: Uint8Array | ArrayBuffer;
+  executable?: boolean;
   previewDataUrl?: string;
   dimensions?: string;
 }

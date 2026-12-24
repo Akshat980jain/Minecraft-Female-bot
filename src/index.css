@@ -5,17 +5,41 @@
   --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
   --color-pine-50: #f0fdf4;
   --color-pine-100: #dcfce7;
   --color-pine-600: #16a34a;
   --color-pine-700: #15803d;
   --color-pine-800: #166534;
+
+  --color-amber-gold: #c2781a;
+  --color-lantern: #e6a23c;
+  --color-morning-canvas: #f7f3eb;
+  --color-morning-surface: #fffdf9;
+  --color-morning-muted: #efe8da;
+  --color-morning-border: #e4dacb;
+  --color-morning-ink: #1f1c18;
+  --color-morning-sub: #5f574b;
+
+  --color-dusk-canvas: #141318;
+  --color-dusk-surface: #1e1c24;
+  --color-dusk-muted: #272430;
+  --color-dusk-border: #322e3b;
+  --color-dusk-ink: #f5efe6;
+  --color-dusk-sub: #b6ab9c;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--color-morning-canvas);
+    color: var(--color-morning-ink);
+  }
+
+  html.dark {
+    background-color: var(--color-dusk-canvas);
+    color: var(--color-dusk-ink);
   }
 
   h1, h2, h3, h4 {
@@ -33,6 +57,11 @@
 }
 
 .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
