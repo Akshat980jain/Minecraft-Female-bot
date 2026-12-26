@@ -336,7 +336,7 @@ public final class VillageWatchMod implements ModInitializer {
             }
             if (ENABLE_NOTICE_BOARD && level.getBlockState(pos).is(ModBlocks.NOTICE_BOARD)) {
                 if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-                    TavernHearthService.sendNoticeBoardDigest(sp, level.getDayTime());
+                    TavernHearthService.sendNoticeBoardDigest(sp, level.getOverworldClockTime());
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -673,7 +673,7 @@ public final class WatchPatrolService {
 
     public static void tickLevel(ServerLevel level, long ticks) {
         if (!VillageWatchMod.ENABLE_DUSK_PATROLS || ticks % 240 != 0) return;
-        long tod = level.getDayTime() % 24000L;
+        long tod = level.getOverworldClockTime() % 24000L;
         if (tod < 11500L || tod > 23500L) return;
         for (ServerPlayer player : level.players()) {
             BlockPos c = player.blockPosition();
@@ -733,7 +733,7 @@ public final class TavernHearthService {
 
     public static void tickLevel(ServerLevel level, long ticks) {
         if (!VillageWatchMod.ENABLE_EVENING_GATHERINGS || ticks % 240 != 0) return;
-        long tod = level.getDayTime() % 24000L;
+        long tod = level.getOverworldClockTime() % 24000L;
         if (tod < 12000L || tod > 21000L) return;
         for (ServerPlayer player : level.players()) {
             BlockPos c = player.blockPosition();
@@ -778,7 +778,7 @@ public final class VillageWatchCommand {
             }))
             .then(Commands.literal("board").executes(ctx -> {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
-                TavernHearthService.sendNoticeBoardDigest(player, ctx.getSource().getLevel().getDayTime());
+                TavernHearthService.sendNoticeBoardDigest(player, ctx.getSource().getLevel().getOverworldClockTime());
                 return 1;
             }))
         );

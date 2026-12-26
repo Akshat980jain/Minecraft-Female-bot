@@ -56,6 +56,18 @@ function assertValidGeneratedProject(
         !file.content.includes('Minecraft.getInstance().setScreen('),
         `${label} Java file ${file.path} must use MC 26.2 gui.setScreen(...)`,
       );
+      assert.ok(
+        !file.content.includes('.getDayTime('),
+        `${label} Java file ${file.path} must use MC 26.2 getOverworldClockTime() instead of getDayTime()`,
+      );
+      assert.ok(
+        !/EntityType\.(SHEEP|COW|CHICKEN|PIG|CAT|WOLF)\b/.test(file.content),
+        `${label} Java file ${file.path} must use MC 26.2 EntityTypes.* constants`,
+      );
+      assert.ok(
+        !file.content.includes('.setFilter('),
+        `${label} Java file ${file.path} must not use removed MC 26.2 EditBox.setFilter(...)`,
+      );
     }
   }
 

@@ -288,7 +288,8 @@ test('builder panel provides X/Y/Z coordinate EditBoxes + Direction and builders
   assert.ok(screen.includes('EditBox yBox;'));
   assert.ok(screen.includes('EditBox zBox;'));
   assert.ok(screen.includes('parseInputCoords()'));
-  assert.ok(screen.includes('s.matches("-?\\\\d*")'), 'EditBox regex filter must keep escaped \\\\d inside generated Java');
+  assert.ok(!screen.includes('.setFilter('), 'MC 26.2 removed EditBox#setFilter');
+  assert.ok(screen.includes('val.replaceAll("[^0-9-]", "")'), 'EditBox setResponder must sanitize integer coordinates');
   assert.ok(screen.includes('"Pos"'));
   assert.ok(screen.includes('Dir: '));
   assert.ok(!screen.includes('this.minecraft.player.blockPosition(),\n                        DIRECTIONS[directionIndex]'));

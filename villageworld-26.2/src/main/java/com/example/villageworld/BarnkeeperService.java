@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.phys.AABB;
 import java.util.List;
@@ -57,11 +58,11 @@ public final class BarnkeeperService {
 
     private static boolean isFarmLivestock(Animal a) {
         EntityType<?> t = a.getType();
-        return t == EntityType.SHEEP || t == EntityType.COW || t == EntityType.CHICKEN || t == EntityType.PIG;
+        return t == EntityTypes.SHEEP || t == EntityTypes.COW || t == EntityTypes.CHICKEN || t == EntityTypes.PIG;
     }
 
     private static boolean isVillagePet(Animal a) {
         EntityType<?> t = a.getType();
-        return t == EntityType.CAT || t == EntityType.WOLF;
+        return t == EntityTypes.CAT || t == EntityTypes.WOLF;
     }
 }

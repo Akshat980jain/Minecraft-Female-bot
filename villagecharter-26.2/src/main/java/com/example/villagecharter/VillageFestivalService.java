@@ -33,8 +33,9 @@ public final class VillageFestivalService {
     }
 
     public static void tickLevel(ServerLevel level, long serverTicks) {
-        long day = level.getDayTime() / 24000L;
-        long timeOfDay = level.getDayTime() % 24000L;
+        long worldTime = level.getOverworldClockTime();
+        long day = worldTime / 24000L;
+        long timeOfDay = worldTime % 24000L;
         BlockPos festivalPos = ACTIVE_FESTIVALS.get(level.dimension());
 
         if (festivalPos != null && level.isLoaded(festivalPos)) {

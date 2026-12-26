@@ -43,7 +43,7 @@ public final class WatchPatrolService {
 
     public static void tickLevel(ServerLevel level, long ticks) {
         if (!VillageWatchMod.ENABLE_DUSK_PATROLS || ticks % 240 != 0) return;
-        long tod = level.getDayTime() % 24000L;
+        long tod = level.getOverworldClockTime() % 24000L;
         if (tod < 11500L || tod > 23500L) return;
         for (ServerPlayer player : level.players()) {
             BlockPos c = player.blockPosition();

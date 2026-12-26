@@ -59,7 +59,7 @@ public final class VillageWatchMod implements ModInitializer {
             }
             if (ENABLE_NOTICE_BOARD && level.getBlockState(pos).is(ModBlocks.NOTICE_BOARD)) {
                 if (!level.isClientSide() && player instanceof ServerPlayer sp) {
-                    TavernHearthService.sendNoticeBoardDigest(sp, level.getDayTime());
+                    TavernHearthService.sendNoticeBoardDigest(sp, level.getOverworldClockTime());
                 }
                 return InteractionResult.SUCCESS;
             }

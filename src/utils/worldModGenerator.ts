@@ -618,6 +618,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.phys.AABB;
 import java.util.List;
@@ -669,12 +670,12 @@ public final class BarnkeeperService {
 
     private static boolean isFarmLivestock(Animal a) {
         EntityType<?> t = a.getType();
-        return t == EntityType.SHEEP || t == EntityType.COW || t == EntityType.CHICKEN || t == EntityType.PIG;
+        return t == EntityTypes.SHEEP || t == EntityTypes.COW || t == EntityTypes.CHICKEN || t == EntityTypes.PIG;
     }
 
     private static boolean isVillagePet(Animal a) {
         EntityType<?> t = a.getType();
-        return t == EntityType.CAT || t == EntityType.WOLF;
+        return t == EntityTypes.CAT || t == EntityTypes.WOLF;
     }
 }
 `,
@@ -699,7 +700,7 @@ public final class WeatherLifeService {
     private WeatherLifeService() {}
 
     public static void tickLevel(ServerLevel level, long ticks) {
-        long timeOfDay = level.getDayTime() % 24000L;
+        long timeOfDay = level.getOverworldClockTime() % 24000L;
         boolean duskOrNight = timeOfDay >= 12000L && timeOfDay <= 23000L;
         boolean raining = level.isRaining();
         if (!duskOrNight && !raining) return;
@@ -770,7 +771,7 @@ public final class VillageWorldCommand {
             .then(Commands.literal("weather").then(Commands.literal("status").executes(ctx -> {
                 ServerLevel level = ctx.getSource().getLevel();
                 String wx = level.isThundering() ? "Thunderstorm" : (level.isRaining() ? "Rain" : "Clear");
-                long time = level.getDayTime() % 24000L;
+                long time = level.getOverworldClockTime() % 24000L;
                 ctx.getSource().sendSuccess(() -> Component.literal(
                     "§b[Village World] §fWeather: §e" + wx + " §7| Time: §f" + time + " ticks"
                         + " §7| Umbrella Shield: §a" + (VillageWorldMod.ENABLE_STORM_UMBRELLAS ? "ON" : "OFF")

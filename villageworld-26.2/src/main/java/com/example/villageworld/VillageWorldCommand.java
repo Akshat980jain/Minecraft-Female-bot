@@ -25,7 +25,7 @@ public final class VillageWorldCommand {
             .then(Commands.literal("weather").then(Commands.literal("status").executes(ctx -> {
                 ServerLevel level = ctx.getSource().getLevel();
                 String wx = level.isThundering() ? "Thunderstorm" : (level.isRaining() ? "Rain" : "Clear");
-                long time = level.getDayTime() % 24000L;
+                long time = level.getOverworldClockTime() % 24000L;
                 ctx.getSource().sendSuccess(() -> Component.literal(
                     "§b[Village World] §fWeather: §e" + wx + " §7| Time: §f" + time + " ticks"
                         + " §7| Umbrella Shield: §a" + (VillageWorldMod.ENABLE_STORM_UMBRELLAS ? "ON" : "OFF")

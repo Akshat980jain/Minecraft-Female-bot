@@ -27,7 +27,7 @@ public final class VillageWatchCommand {
             }))
             .then(Commands.literal("board").executes(ctx -> {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
-                TavernHearthService.sendNoticeBoardDigest(player, ctx.getSource().getLevel().getDayTime());
+                TavernHearthService.sendNoticeBoardDigest(player, ctx.getSource().getLevel().getOverworldClockTime());
                 return 1;
             }))
         );

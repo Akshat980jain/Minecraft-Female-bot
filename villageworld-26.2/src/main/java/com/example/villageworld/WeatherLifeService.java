@@ -12,7 +12,7 @@ public final class WeatherLifeService {
     private WeatherLifeService() {}
 
     public static void tickLevel(ServerLevel level, long ticks) {
-        long timeOfDay = level.getDayTime() % 24000L;
+        long timeOfDay = level.getOverworldClockTime() % 24000L;
         boolean duskOrNight = timeOfDay >= 12000L && timeOfDay <= 23000L;
         boolean raining = level.isRaining();
         if (!duskOrNight && !raining) return;

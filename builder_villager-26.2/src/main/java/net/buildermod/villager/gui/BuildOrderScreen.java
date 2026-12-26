@@ -173,9 +173,16 @@ public final class BuildOrderScreen extends AbstractContainerScreen<BuildOrderSc
         EditBox box = new EditBox(this.font, bx, by, width, 16, Component.literal(label));
         box.setMaxLength(8);
         box.setValue(initial);
-        box.setFilter(s -> s.isEmpty() || s.matches("-?\\d*"));
         box.setResponder(val -> {
-            onChange.accept(val);
+            String cleaned = val.replaceAll("[^0-9-]", "");
+            if (cleaned.indexOf('-', 1) >= 0) {
+                cleaned = (cleaned.startsWith("-") ? "-" : "") + cleaned.replace("-", "");
+            }
+            if (!cleaned.equals(val)) {
+                box.setValue(cleaned);
+                return;
+            }
+            onChange.accept(cleaned);
             coordError = null;
         });
         return box;

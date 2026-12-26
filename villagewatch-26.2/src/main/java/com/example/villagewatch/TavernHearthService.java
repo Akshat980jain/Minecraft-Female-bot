@@ -42,7 +42,7 @@ public final class TavernHearthService {
 
     public static void tickLevel(ServerLevel level, long ticks) {
         if (!VillageWatchMod.ENABLE_EVENING_GATHERINGS || ticks % 240 != 0) return;
-        long tod = level.getDayTime() % 24000L;
+        long tod = level.getOverworldClockTime() % 24000L;
         if (tod < 12000L || tod > 21000L) return;
         for (ServerPlayer player : level.players()) {
             BlockPos c = player.blockPosition();
