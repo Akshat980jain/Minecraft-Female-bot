@@ -518,7 +518,9 @@ public final class CharterBookItem extends Item {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -690,11 +692,15 @@ public final class CharterScreen extends Screen {
         drawCraftingGrid(graphics, rx, y2 + 11, sign, new ItemStack(ModBlocks.HOUSE_SIGNPOST_ITEM, 2), mouseX, mouseY);
     }
 
+    private static ItemStack vanillaStack(String path) {
+        return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", path)));
+    }
+
     private void renderBannerTableRecipes(GuiGraphicsExtractor graphics, int rx, int ry, int mouseX, int mouseY) {
         graphics.text(this.font, "Border Banner (2x)", rx, ry, COL_INK_TITLE, false);
         ItemStack[] banner = {
-            new ItemStack(Items.BLUE_WOOL), new ItemStack(Items.BLUE_WOOL), ItemStack.EMPTY,
-            new ItemStack(Items.BLUE_WOOL), new ItemStack(Items.BLUE_WOOL), ItemStack.EMPTY,
+            vanillaStack("blue_wool"), vanillaStack("blue_wool"), ItemStack.EMPTY,
+            vanillaStack("blue_wool"), vanillaStack("blue_wool"), ItemStack.EMPTY,
             ItemStack.EMPTY, new ItemStack(Items.STICK), ItemStack.EMPTY
         };
         drawCraftingGrid(graphics, rx, ry + 11, banner, new ItemStack(ModBlocks.BORDER_BANNER, 2), mouseX, mouseY);
@@ -712,7 +718,7 @@ public final class CharterScreen extends Screen {
     private void renderFestivalPage(GuiGraphicsExtractor graphics, int rx, int ry, int mouseX, int mouseY) {
         graphics.text(this.font, "Festival Pole (2x)", rx, ry, COL_INK_TITLE, false);
         ItemStack[] pole = {
-            ItemStack.EMPTY, new ItemStack(Items.RED_WOOL), ItemStack.EMPTY,
+            ItemStack.EMPTY, vanillaStack("red_wool"), ItemStack.EMPTY,
             ItemStack.EMPTY, new ItemStack(Items.OAK_FENCE), ItemStack.EMPTY,
             ItemStack.EMPTY, new ItemStack(Items.OAK_FENCE), ItemStack.EMPTY
         };

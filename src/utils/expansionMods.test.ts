@@ -228,6 +228,8 @@ test('villagecharter generator produces a standalone MC 26.2 Fabric project', ()
   assert.ok(charterBlocks.includes('grantCharterBookOnce'));
   const charterScreen = files.find((f) => f.path.endsWith('/CharterScreen.java'))?.content ?? '';
   assert.ok(charterScreen.includes('PAGE_TITLES') && charterScreen.includes('drawCraftingGrid'));
+  assert.ok(!charterScreen.includes('Items.BLUE_WOOL') && !charterScreen.includes('Items.RED_WOOL'));
+  assert.ok(charterScreen.includes('BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", path))'));
   assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/book.json')));
   assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/en_us/entries/overview/welcome.json')));
   assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/en_us/entries/governance/festivals_and_commands.json')));
