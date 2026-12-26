@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 public final class ModBlocks {
     public static final ResourceKey<Block> DEPOSIT_LECTERN_KEY = blockKey("deposit_lectern");
@@ -23,7 +24,7 @@ public final class ModBlocks {
     );
     public static final Block PICNIC_BLANKET = registerBlock(
         PICNIC_BLANKET_KEY,
-        new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.RED_CARPET).setId(PICNIC_BLANKET_KEY).strength(0.6f).noOcclusion().sound(SoundType.WOOL))
+        new Block(BlockBehaviour.Properties.of().setId(PICNIC_BLANKET_KEY).mapColor(MapColor.COLOR_RED).strength(0.6f).noOcclusion().sound(SoundType.WOOL))
     );
 
     public static final Item DEPOSIT_LECTERN_ITEM = registerBlockItem("deposit_lectern", DEPOSIT_LECTERN);

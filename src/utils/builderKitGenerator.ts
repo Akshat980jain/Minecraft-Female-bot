@@ -738,7 +738,9 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -811,20 +813,32 @@ public final class MossBrushItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    private static Block vanillaBlock(String path) {
+        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
+    }
+
     private static Block resolveReplacement(Block current, String mode) {
+        if (current == Blocks.AIR) return null;
         if ("mossify".equals(mode)) {
             if (current == Blocks.COBBLESTONE) return Blocks.MOSSY_COBBLESTONE;
             if (current == Blocks.STONE_BRICKS) return Blocks.MOSSY_STONE_BRICKS;
             if (current == Blocks.STONE_BRICK_WALL) return Blocks.MOSSY_STONE_BRICK_WALL;
         } else if ("weather".equals(mode) && BuilderKitMod.ENABLE_COPPER_WEATHERING) {
             if (current == Blocks.STONE_BRICKS) return Blocks.CRACKED_STONE_BRICKS;
-            if (current == Blocks.COPPER_BLOCK) return Blocks.WEATHERED_COPPER;
-            if (current == Blocks.WEATHERED_COPPER) return Blocks.OXIDIZED_COPPER;
+            Block copper = vanillaBlock("copper_block");
+            Block weatheredCopper = vanillaBlock("weathered_copper");
+            Block oxidizedCopper = vanillaBlock("oxidized_copper");
+            if (copper != Blocks.AIR && weatheredCopper != Blocks.AIR && current == copper) return weatheredCopper;
+            if (weatheredCopper != Blocks.AIR && oxidizedCopper != Blocks.AIR && current == weatheredCopper) return oxidizedCopper;
         } else if ("scrub".equals(mode) && BuilderKitMod.ENABLE_SCRUB_CLEAN) {
             if (current == Blocks.MOSSY_COBBLESTONE) return Blocks.COBBLESTONE;
             if (current == Blocks.MOSSY_STONE_BRICKS || current == Blocks.CRACKED_STONE_BRICKS) return Blocks.STONE_BRICKS;
             if (current == Blocks.MOSSY_STONE_BRICK_WALL) return Blocks.STONE_BRICK_WALL;
-            if (current == Blocks.OXIDIZED_COPPER || current == Blocks.WEATHERED_COPPER || current == Blocks.EXPOSED_COPPER) return Blocks.COPPER_BLOCK;
+            Block copper = vanillaBlock("copper_block");
+            Block exposedCopper = vanillaBlock("exposed_copper");
+            Block weatheredCopper = vanillaBlock("weathered_copper");
+            Block oxidizedCopper = vanillaBlock("oxidized_copper");
+            if (copper != Blocks.AIR && (current == oxidizedCopper || current == weatheredCopper || current == exposedCopper)) return copper;
         }
         return null;
     }
