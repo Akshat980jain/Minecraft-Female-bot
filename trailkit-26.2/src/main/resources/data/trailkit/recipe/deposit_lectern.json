@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    " C ",
+    " S "
+  ],
+  "key": {
+    "P": "minecraft:oak_planks",
+    "C": "minecraft:chest",
+    "S": "minecraft:oak_slab"
+  },
+  "result": {
+    "id": "trailkit:deposit_lectern",
+    "count": 1
+  }
+}

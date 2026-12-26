@@ -102,6 +102,38 @@ export function SpecialtyEmblem({
     );
   }
 
+  if (variant === 'builderkit') {
+    // Builder's Field Kit: Set-square ruler + cyan guide star
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path
+          d="M4 19V5l15 14H4z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M8 15v-3.5l3.5 3.5H8z" stroke="currentColor" strokeWidth="1.5" opacity="0.65" />
+        <circle cx="17.5" cy="7.5" r="2.2" fill="#38bdf8" />
+      </svg>
+    );
+  }
+
+  if (variant === 'trailkit') {
+    // Trail & Camp Kit: Camp tent triangle + warm lantern/ember spark
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path
+          d="M3 19L12 5l9 14H3z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M9.5 19l2.5-5 2.5 5" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        <circle cx="12" cy="4.5" r="1.4" fill="#e6a23c" />
+      </svg>
+    );
+  }
+
   // Builder Villager: Drafting hammer + blueprint square
   return (
     <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
@@ -139,6 +171,10 @@ const VARIANT_ACCENT: Record<Exclude<TopLevelTab, 'overview'>, string> = {
     'bg-[#eaf4f2] dark:bg-[#182927] border-[#b2d8d2] dark:border-[#2e524e] text-[#1f6f65] dark:text-[#6fd3c6]',
   watch:
     'bg-[#f7ebed] dark:bg-[#2b1a1f] border-[#e2bec5] dark:border-[#5e2f3a] text-[#7f2f3c] dark:text-[#e68e9c]',
+  builderkit:
+    'bg-[#e9f2f7] dark:bg-[#172630] border-[#b5d2e1] dark:border-[#2c4f63] text-[#2e6076] dark:text-[#7dc0de]',
+  trailkit:
+    'bg-[#eef4e7] dark:bg-[#1c2817] border-[#c4d8ae] dark:border-[#3c5627] text-[#4d692c] dark:text-[#b6d87e]',
 };
 
 export function ModSpaceHeader({

@@ -17,56 +17,59 @@ function mapGolemGroup(category: string): ZipEntryGroup {
   return 'config';
 }
 
-function createGolemIconCanvas(): HTMLCanvasElement {
+export function createGolemIconCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
+  const px = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
 
-  // Slate-forest background tile
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#293548';
-  ctx.fillRect(8, 8, 112, 112);
+  // Slate-forest beveled frame with corner rivets
+  px(0, 0, 128, 128, '#111827');
+  px(6, 6, 116, 116, '#233044');
+  px(6, 6, 116, 6, '#6ee7b7');
+  px(6, 116, 116, 6, '#14533c');
+  px(6, 6, 6, 116, '#34d399');
+  px(116, 6, 6, 116, '#14533c');
+  px(8, 8, 6, 6, '#fef08a'); px(114, 8, 6, 6, '#fef08a');
+  px(8, 114, 6, 6, '#d9a441'); px(114, 114, 6, 6, '#d9a441');
+  px(12, 12, 104, 104, '#29374d');
+  for (let g = 28; g < 112; g += 16) px(12, g, 104, 2, '#2f3f58');
 
-  // Subtle emerald border frame
-  ctx.fillStyle = '#2e7d5f';
-  ctx.fillRect(8, 8, 112, 6);
-  ctx.fillRect(8, 114, 112, 6);
-  ctx.fillRect(8, 8, 6, 112);
-  ctx.fillRect(114, 8, 6, 112);
-
-  // Stylized Iron Golem head silhouette
-  ctx.fillStyle = '#d6cfc2';
-  ctx.fillRect(32, 32, 64, 68);
-  ctx.fillStyle = '#c2b9aa';
-  ctx.fillRect(32, 32, 64, 12);
-  ctx.fillRect(32, 88, 64, 12);
+  // Outlined Iron Golem head silhouette
+  px(28, 28, 72, 76, '#1f2329');
+  px(32, 32, 64, 68, '#d8d2c6');
+  px(32, 32, 64, 8, '#ebe6dc');
+  px(32, 90, 64, 10, '#aba294');
+  // Subtle mossy vine accent along cheek
+  px(32, 40, 10, 18, '#4d7c0f');
+  px(34, 42, 6, 10, '#65a30d');
 
   // Dark brow & glowing eyes (left blue = baby, right ruby = female blossom accent)
-  ctx.fillStyle = '#4a3f35';
-  ctx.fillRect(38, 52, 52, 6);
-  ctx.fillStyle = '#38bdf8';
-  ctx.fillRect(42, 60, 12, 10);
-  ctx.fillStyle = '#e11d48';
-  ctx.fillRect(74, 60, 12, 10);
+  px(38, 50, 52, 8, '#362e26');
+  px(40, 58, 16, 14, '#1e293b');
+  px(42, 60, 12, 10, '#38bdf8');
+  px(44, 60, 6, 4, '#bae6fd');
+  px(72, 58, 16, 14, '#3b151e');
+  px(74, 60, 12, 10, '#f43f5e');
+  px(76, 60, 6, 4, '#fecdd3');
 
-  // Iconic golem nose
-  ctx.fillStyle = '#a89d8b';
-  ctx.fillRect(58, 68, 12, 24);
-  ctx.fillStyle = '#7d7365';
-  ctx.fillRect(58, 88, 12, 4);
+  // Iconic golem nose with dark outline
+  px(56, 66, 16, 28, '#4a4339');
+  px(58, 68, 12, 24, '#b5aa98');
+  px(58, 68, 6, 18, '#c9bfb0');
+  px(58, 88, 12, 4, '#7d7365');
 
-  // Pixel floral crown accent across forehead
-  ctx.fillStyle = '#4d7c0f';
-  ctx.fillRect(34, 34, 60, 6);
-  ctx.fillStyle = '#fb7185';
-  ctx.fillRect(38, 28, 10, 10);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(59, 26, 10, 10);
-  ctx.fillStyle = '#fb7185';
-  ctx.fillRect(80, 28, 10, 10);
+  // Outlined pixel floral crown across forehead
+  px(32, 32, 64, 8, '#2d4a08');
+  px(34, 34, 60, 6, '#65a30d');
+  px(36, 24, 14, 14, '#3b151e'); px(38, 26, 10, 10, '#fb7185'); px(40, 28, 4, 4, '#ffe4e6');
+  px(57, 22, 14, 14, '#451a03'); px(59, 24, 10, 10, '#facc15'); px(61, 26, 4, 4, '#fef9c3');
+  px(78, 24, 14, 14, '#3b151e'); px(80, 26, 10, 10, '#fb7185'); px(82, 28, 4, 4, '#ffe4e6');
 
   return canvas;
 }

@@ -8,6 +8,8 @@ interface ExportMenuProps {
   onExportCharter: () => void;
   onExportWorld: () => void;
   onExportWatch: () => void;
+  onExportBuilderKit: () => void;
+  onExportTrailKit: () => void;
   onExportBundle: () => void;
   onPreviewVillager: () => void;
   onPreviewGolem: () => void;
@@ -15,6 +17,8 @@ interface ExportMenuProps {
   onPreviewCharter: () => void;
   onPreviewWorld: () => void;
   onPreviewWatch: () => void;
+  onPreviewBuilderKit: () => void;
+  onPreviewTrailKit: () => void;
   onOpenCiGuide: () => void;
   isExportingVillager: boolean;
   isExportingGolem: boolean;
@@ -22,6 +26,8 @@ interface ExportMenuProps {
   isExportingCharter: boolean;
   isExportingWorld: boolean;
   isExportingWatch: boolean;
+  isExportingBuilderKit: boolean;
+  isExportingTrailKit: boolean;
   isExportingBundle: boolean;
 }
 
@@ -32,6 +38,8 @@ export function ExportMenu({
   onExportCharter,
   onExportWorld,
   onExportWatch,
+  onExportBuilderKit,
+  onExportTrailKit,
   onExportBundle,
   onPreviewVillager,
   onPreviewGolem,
@@ -39,6 +47,8 @@ export function ExportMenu({
   onPreviewCharter,
   onPreviewWorld,
   onPreviewWatch,
+  onPreviewBuilderKit,
+  onPreviewTrailKit,
   onOpenCiGuide,
   isExportingVillager,
   isExportingGolem,
@@ -46,6 +56,8 @@ export function ExportMenu({
   isExportingCharter,
   isExportingWorld,
   isExportingWatch,
+  isExportingBuilderKit,
+  isExportingTrailKit,
   isExportingBundle,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
@@ -58,6 +70,8 @@ export function ExportMenu({
     isExportingCharter ||
     isExportingWorld ||
     isExportingWatch ||
+    isExportingBuilderKit ||
+    isExportingTrailKit ||
     isExportingBundle;
 
   useEffect(() => {
@@ -130,6 +144,8 @@ export function ExportMenu({
             { busy: isExportingCharter, title: 'Download Charter Mod (.zip)', sub: 'Standalone villagecharter mod', fn: onExportCharter },
             { busy: isExportingWorld, title: 'Download World Mod (.zip)', sub: 'Standalone villageworld mod', fn: onExportWorld },
             { busy: isExportingWatch, title: 'Download Watch Mod (.zip)', sub: 'Standalone villagewatch mod', fn: onExportWatch },
+            { busy: isExportingBuilderKit, title: 'Download Field Kit (.zip)', sub: 'Standalone builderkit mod', fn: onExportBuilderKit },
+            { busy: isExportingTrailKit, title: 'Download Trail Kit (.zip)', sub: 'Standalone trailkit mod', fn: onExportTrailKit },
           ].map((item) => (
             <button
               key={item.title}
@@ -159,10 +175,10 @@ export function ExportMenu({
             <Layers className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingBundle ? 'Bundling All 6 ZIPs…' : 'Download All 6 Mods (.zip)'}
+                {isExportingBundle ? 'Bundling All 8 ZIPs…' : 'Download All 8 Mods (.zip)'}
               </span>
               <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Six separate folders in one archive
+                Eight separate folders in one archive
               </span>
             </span>
           </button>
@@ -180,6 +196,8 @@ export function ExportMenu({
             { label: 'Preview Charter ZIP', fn: onPreviewCharter },
             { label: 'Preview World ZIP', fn: onPreviewWorld },
             { label: 'Preview Watch ZIP', fn: onPreviewWatch },
+            { label: 'Preview Field Kit ZIP', fn: onPreviewBuilderKit },
+            { label: 'Preview Trail Kit ZIP', fn: onPreviewTrailKit },
           ].map((item) => (
             <button
               key={item.label}

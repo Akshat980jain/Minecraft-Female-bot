@@ -22,6 +22,12 @@ import { exportModZip } from './utils/zipExporter';
 import { DEFAULT_GOLEM_MOD_CONFIG } from './utils/golemConfigDefaults';
 import { buildGolemZipManifest, exportGolemModZip } from './utils/golemZipExporter';
 import {
+  DEFAULT_BUILDER_KIT_CONFIG,
+  DEFAULT_TRAIL_KIT_CONFIG,
+  type BuilderKitConfig,
+  type TrailKitConfig,
+} from './types/toolkitMods';
+import {
   buildCharterZipManifest,
   buildWatchZipManifest,
   buildWorldZipManifest,
@@ -29,6 +35,12 @@ import {
   exportWatchModZip,
   exportWorldModZip,
 } from './utils/expansionZipExporter';
+import {
+  buildBuilderKitZipManifest,
+  buildTrailKitZipManifest,
+  exportBuilderKitZip,
+  exportTrailKitZip,
+} from './utils/toolkitZipExporter';
 import { exportBundleModZip } from './utils/bundleZipExporter';
 import {
   DEFAULT_GITHUB_CI_PREFS,
@@ -48,6 +60,7 @@ import { CodeStudioView } from './components/CodeStudioView';
 import { SimulatorView } from './components/SimulatorView';
 import { GolemModView } from './components/GolemModView';
 import { CharterModView, WatchModView, WorldModView } from './components/ExpansionModView';
+import { BuilderKitModView, TrailKitModView } from './components/ToolkitModView';
 import { BuilderModWorkspace } from './builder/BuilderModWorkspace';
 import { downloadModZip as downloadBuilderModZip } from './builder/modgen/projectBuilder';
 import { DEFAULT_MOD_OPTIONS as DEFAULT_BUILDER_MOD_OPTIONS } from './builder/modgen/types';
@@ -70,6 +83,8 @@ const STORAGE_KEYS = {
   charterConfig: 'village-charter-studio.config.v1',
   worldConfig: 'village-world-studio.config.v1',
   watchConfig: 'village-watch-studio.config.v1',
+  builderKitConfig: 'builder-field-kit.config.v1',
+  trailKitConfig: 'trail-camp-kit.config.v1',
   githubCi: 'villager-gender-studio.github-ci.v1',
   steps: 'villager-gender-studio.steps.v1',
   theme: 'villager-gender-studio.theme.v1',
@@ -137,6 +152,8 @@ export default function App() {
   const [isExportingCharter, setIsExportingCharter] = useState(false);
   const [isExportingWorld, setIsExportingWorld] = useState(false);
   const [isExportingWatch, setIsExportingWatch] = useState(false);
+  const [isExportingBuilderKit, setIsExportingBuilderKit] = useState(false);
+  const [isExportingTrailKit, setIsExportingTrailKit] = useState(false);
   const [isExportingBundle, setIsExportingBundle] = useState(false);
   const [buildGuideOpen, setBuildGuideOpen] = useState(false);
   const [zipPreviewOpen, setZipPreviewOpen] = useState(false);
@@ -144,6 +161,8 @@ export default function App() {
   const [charterZipPreviewOpen, setCharterZipPreviewOpen] = useState(false);
   const [worldZipPreviewOpen, setWorldZipPreviewOpen] = useState(false);
   const [watchZipPreviewOpen, setWatchZipPreviewOpen] = useState(false);
+  const [builderKitZipPreviewOpen, setBuilderKitZipPreviewOpen] = useState(false);
+  const [trailKitZipPreviewOpen, setTrailKitZipPreviewOpen] = useState(false);
   const [toast, setToast] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
 
   const [config, setConfig] = useState<ModConfig>(() => {
@@ -477,6 +496,30 @@ export default function App() {
     return DEFAULT_WATCH_MOD_CONFIG;
   });
 
+  const [builderKitConfig, setBuilderKitConfig] = useState<BuilderKitConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.builderKitConfig);
+      if (raw) {
+        return { ...DEFAULT_BUILDER_KIT_CONFIG, ...JSON.parse(raw) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_BUILDER_KIT_CONFIG;
+  });
+
+  const [trailKitConfig, setTrailKitConfig] = useState<TrailKitConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.trailKitConfig);
+      if (raw) {
+        return { ...DEFAULT_TRAIL_KIT_CONFIG, ...JSON.parse(raw) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_TRAIL_KIT_CONFIG;
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.charterConfig, JSON.stringify(charterConfig));
@@ -500,6 +543,22 @@ export default function App() {
       // ignore
     }
   }, [watchConfig]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.builderKitConfig, JSON.stringify(builderKitConfig));
+    } catch {
+      // ignore
+    }
+  }, [builderKitConfig]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.trailKitConfig, JSON.stringify(trailKitConfig));
+    } catch {
+      // ignore
+    }
+  }, [trailKitConfig]);
 
   const handleUpdateCharterConfig = (patch: Partial<CharterModConfig>) => {
     setCharterConfig((prev) => ({ ...prev, ...patch }));
@@ -598,6 +657,16 @@ export default function App() {
     [watchConfig, customCaptainSkinUrl, customInnkeeperSkinUrl],
   );
 
+  const builderKitManifestLoader = useCallback(
+    () => buildBuilderKitZipManifest(builderKitConfig),
+    [builderKitConfig],
+  );
+
+  const trailKitManifestLoader = useCallback(
+    () => buildTrailKitZipManifest(trailKitConfig),
+    [trailKitConfig],
+  );
+
   const handleExportCharterZip = async () => {
     try {
       setIsExportingCharter(true);
@@ -647,6 +716,36 @@ export default function App() {
     }
   };
 
+  const handleExportBuilderKitZip = async () => {
+    try {
+      setIsExportingBuilderKit(true);
+      const { filename, fileCount } = await exportBuilderKitZip(builderKitConfig);
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : "Failed to build Builder's Field Kit ZIP archive.",
+      );
+    } finally {
+      setIsExportingBuilderKit(false);
+    }
+  };
+
+  const handleExportTrailKitZip = async () => {
+    try {
+      setIsExportingTrailKit(true);
+      const { filename, fileCount } = await exportTrailKitZip(trailKitConfig);
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to build Trail & Camp Kit ZIP archive.',
+      );
+    } finally {
+      setIsExportingTrailKit(false);
+    }
+  };
+
   const handleExportZip = async () => {
     try {
       setIsExporting(true);
@@ -690,10 +789,12 @@ export default function App() {
         watchConfig,
         customCaptainSkinUrl,
         customInnkeeperSkinUrl,
+        builderKitConfig,
+        trailKitConfig,
       );
       showToast(
         'success',
-        `Downloaded ${filename} (${fileCount} files — six separate mod folders).`,
+        `Downloaded ${filename} (${fileCount} files — eight separate mod folders).`,
       );
     } catch (err) {
       showToast(
@@ -725,6 +826,12 @@ export default function App() {
       if (id === 'watch') {
         return 'bg-[#f7eaed] dark:bg-[#2c1a1f] border-[#7f2f3c] dark:border-[#e68e9c] text-[#6d2632] dark:text-[#e68e9c] shadow-xs';
       }
+      if (id === 'builderkit') {
+        return 'bg-[#e9f2f7] dark:bg-[#172630] border-[#2e6076] dark:border-[#7dc0de] text-[#244c5e] dark:text-[#7dc0de] shadow-xs';
+      }
+      if (id === 'trailkit') {
+        return 'bg-[#eef4e7] dark:bg-[#1c2817] border-[#4d692c] dark:border-[#b6d87e] text-[#3d5422] dark:text-[#b6d87e] shadow-xs';
+      }
       return 'bg-morning-muted dark:bg-dusk-muted border-morning-ink/40 dark:border-dusk-ink/40 text-morning-ink dark:text-dusk-ink shadow-xs';
     }
     return 'bg-morning-surface dark:bg-dusk-surface border-morning-border dark:border-dusk-border text-morning-sub dark:text-dusk-sub hover:border-amber-gold/60 dark:hover:border-lantern/60 hover:text-morning-ink dark:hover:text-dusk-ink';
@@ -744,10 +851,10 @@ export default function App() {
             VillagerMod Studio
           </button>
 
-          {/* Zone 2: 7 Compact Square Specialty Boxes */}
+          {/* Zone 2: 9 Compact Square Specialty Boxes */}
           <nav
             aria-label="Mod workspaces"
-            className="hidden md:flex items-center gap-1.5 lg:gap-2"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5"
           >
             {TOP_NAV_ITEMS.map((item) => {
               const active = activeTopTab === item.id;
@@ -759,13 +866,13 @@ export default function App() {
                   aria-current={active ? 'page' : undefined}
                   aria-label={`${item.label} — ${item.specialty}`}
                   title={`${item.label} · ${item.specialty}`}
-                  className={`w-[64px] lg:w-[76px] h-[54px] rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 ${tileTone(
+                  className={`w-[56px] lg:w-[64px] xl:w-[72px] h-[52px] rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 ${tileTone(
                     item.id,
                     active,
                   )}`}
                 >
                   <SpecialtyEmblem variant={item.id} size="sm" />
-                  <span className="text-[10.5px] font-semibold leading-none tracking-tight whitespace-nowrap">
+                  <span className="text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap">
                     {item.shortLabel}
                   </span>
                 </button>
@@ -781,6 +888,8 @@ export default function App() {
             onExportCharter={handleExportCharterZip}
             onExportWorld={handleExportWorldZip}
             onExportWatch={handleExportWatchZip}
+            onExportBuilderKit={handleExportBuilderKitZip}
+            onExportTrailKit={handleExportTrailKitZip}
             onExportBundle={handleExportBundleZip}
             onPreviewVillager={() => setZipPreviewOpen(true)}
             onPreviewGolem={() => setGolemZipPreviewOpen(true)}
@@ -788,6 +897,8 @@ export default function App() {
             onPreviewCharter={() => setCharterZipPreviewOpen(true)}
             onPreviewWorld={() => setWorldZipPreviewOpen(true)}
             onPreviewWatch={() => setWatchZipPreviewOpen(true)}
+            onPreviewBuilderKit={() => setBuilderKitZipPreviewOpen(true)}
+            onPreviewTrailKit={() => setTrailKitZipPreviewOpen(true)}
             onOpenCiGuide={() => setBuildGuideOpen(true)}
             isExportingVillager={isExporting}
             isExportingGolem={isExportingGolem}
@@ -795,14 +906,16 @@ export default function App() {
             isExportingCharter={isExportingCharter}
             isExportingWorld={isExportingWorld}
             isExportingWatch={isExportingWatch}
+            isExportingBuilderKit={isExportingBuilderKit}
+            isExportingTrailKit={isExportingTrailKit}
             isExportingBundle={isExportingBundle}
           />
         </div>
 
-        {/* Mobile Square Specialty Row (balanced 4 + 3 layout, zero overflow at 390px) */}
+        {/* Mobile Square Specialty Grid (balanced 3×3 layout, zero overflow at 390px) */}
         <nav
           aria-label="Mobile mod workspaces"
-          className="md:hidden flex flex-wrap justify-center gap-1.5 px-3 pb-2.5 pt-1.5 border-t border-morning-border/70 dark:border-dusk-border/70"
+          className="md:hidden grid grid-cols-3 gap-1.5 px-3 pb-2.5 pt-1.5 border-t border-morning-border/70 dark:border-dusk-border/70"
         >
           {TOP_NAV_ITEMS.map((item) => {
             const active = activeTopTab === item.id;
@@ -813,7 +926,7 @@ export default function App() {
                 onClick={() => handleSelectTopTab(item.id)}
                 aria-current={active ? 'page' : undefined}
                 aria-label={`${item.label} — ${item.specialty}`}
-                className={`w-[calc(25%-5px)] h-[48px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${tileTone(
+                className={`h-[46px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${tileTone(
                   item.id,
                   active,
                 )}`}
@@ -1003,6 +1116,26 @@ export default function App() {
             darkMode={darkMode}
           />
         )}
+
+        {activeTopTab === 'builderkit' && (
+          <BuilderKitModView
+            config={builderKitConfig}
+            onChange={setBuilderKitConfig}
+            onExportZip={handleExportBuilderKitZip}
+            isExporting={isExportingBuilderKit}
+            darkMode={darkMode}
+          />
+        )}
+
+        {activeTopTab === 'trailkit' && (
+          <TrailKitModView
+            config={trailKitConfig}
+            onChange={setTrailKitConfig}
+            onExportZip={handleExportTrailKitZip}
+            isExporting={isExportingTrailKit}
+            darkMode={darkMode}
+          />
+        )}
       </main>
 
       <BuildGuideModal
@@ -1013,6 +1146,8 @@ export default function App() {
         charterConfig={charterConfig}
         worldConfig={worldConfig}
         watchConfig={watchConfig}
+        builderKitConfig={builderKitConfig}
+        trailKitConfig={trailKitConfig}
         ciPrefs={ciPrefs}
         onUpdateCiPrefs={handleUpdateCiPrefs}
         onExportZip={handleExportZip}
@@ -1077,6 +1212,30 @@ export default function App() {
         footerNote="Standalone villagewatch Fabric 26.2 project — includes Watch Captain & Innkeeper skins, Guard Post, Training Dummy, Hearth Kettle, Notice Board, Watch Horn, Hearth Stew, and GitHub Actions workflow."
         defaultPngName="watch_captain.png"
         manifestLoader={watchManifestLoader}
+      />
+
+      <ZipPreviewDrawer
+        open={builderKitZipPreviewOpen}
+        onClose={() => setBuilderKitZipPreviewOpen(false)}
+        config={config}
+        onExportZip={handleExportBuilderKitZip}
+        isExporting={isExportingBuilderKit}
+        title="Standalone Builder's Field Kit ZIP Preview"
+        footerNote="Standalone builderkit Fabric 26.2 project — Symmetry Wand, Tape Measure, Chalk Stick, Marker Post, Moss Brush, Torch Launcher, Lantern Pole, and GitHub Actions workflow."
+        defaultPngName="symmetry_wand.png"
+        manifestLoader={builderKitManifestLoader}
+      />
+
+      <ZipPreviewDrawer
+        open={trailKitZipPreviewOpen}
+        onClose={() => setTrailKitZipPreviewOpen(false)}
+        config={config}
+        onExportZip={handleExportTrailKitZip}
+        isExporting={isExportingTrailKit}
+        title="Standalone Trail & Camp Kit ZIP Preview"
+        footerNote="Standalone trailkit Fabric 26.2 project — Toolbelt, Timber Saw, Leaf Rake, Pocket Satchel, Deposit Lectern, Picnic Blanket, Roasting Stick, Thermos Flask, and GitHub Actions workflow."
+        defaultPngName="toolbelt.png"
+        manifestLoader={trailKitManifestLoader}
       />
 
       {/* Clean Footer with Golden Morning / Lantern Dusk Theme Switch */}

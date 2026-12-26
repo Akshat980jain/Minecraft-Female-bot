@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "builderkit:item/torch_launcher"
+  }
+}

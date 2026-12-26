@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    " S ",
+    " S "
+  ],
+  "key": {
+    "B": "minecraft:bamboo",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "trailkit:leaf_rake",
+    "count": 1
+  }
+}

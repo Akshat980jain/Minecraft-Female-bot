@@ -9,7 +9,7 @@ import {
   TOP_NAV_ITEMS,
 } from './navigation';
 
-test('top navigation exposes exactly 7 square specialty destinations', () => {
+test('top navigation exposes exactly 9 square specialty destinations', () => {
   assert.deepEqual(
     TOP_NAV_ITEMS.map((item) => item.label),
     [
@@ -20,6 +20,8 @@ test('top navigation exposes exactly 7 square specialty destinations', () => {
       'Village Charter & Life',
       'Village World & Weather',
       'Village Watch & Hearth',
+      "Builder's Field Kit",
+      'Trail & Camp Kit',
     ],
   );
   assert.deepEqual(
@@ -69,6 +71,8 @@ test('resolveStudioTarget maps every deep-link target to the right hub and sub-t
   assert.deepEqual(resolveStudioTarget('charter'), { topTab: 'charter' });
   assert.deepEqual(resolveStudioTarget('world'), { topTab: 'world' });
   assert.deepEqual(resolveStudioTarget('watch'), { topTab: 'watch' });
+  assert.deepEqual(resolveStudioTarget('builderkit'), { topTab: 'builderkit' });
+  assert.deepEqual(resolveStudioTarget('trailkit'), { topTab: 'trailkit' });
 });
 
 test('getTabActionLabel produces friendly labels with file override', () => {
@@ -80,4 +84,6 @@ test('getTabActionLabel produces friendly labels with file override', () => {
   assert.equal(getTabActionLabel('charter'), 'Open Charter Mod');
   assert.equal(getTabActionLabel('world'), 'Open World Mod');
   assert.equal(getTabActionLabel('watch'), 'Open Watch Mod');
+  assert.equal(getTabActionLabel('builderkit'), 'Open Field Kit');
+  assert.equal(getTabActionLabel('trailkit'), 'Open Trail Kit');
 });

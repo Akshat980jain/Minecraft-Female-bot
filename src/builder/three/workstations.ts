@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import { renderWorkstationTextureCanvas } from '../modgen/workstationTextures';
+import {
+  makeMcMat,
+  mcFabricTex,
+  mcLogBarkTex,
+  mcLogEndTex,
+  mcOakLeavesTex,
+  mcOakPlankTex,
+} from '../../three/mcPixelTextures';
 
 /**
  * Generates a tileable procedural pixel-art grass/dirt/stone CanvasTexture
@@ -162,7 +170,7 @@ export function createForemansDesk(customSkinTex?: THREE.Texture | null): THREE.
   // Rolled blueprint scroll resting at front-right
   const scroll = new THREE.Mesh(
     new THREE.CylinderGeometry(0.065, 0.065, 0.56, 10),
-    new THREE.MeshStandardMaterial({ color: 0xf0e4c8, roughness: 0.86 })
+    makeMcMat(mcFabricTex('#f0e4c8', '#cfc0a0', '#fff7e6', 311), { roughness: 0.86 })
   );
   scroll.rotation.z = Math.PI / 2;
   scroll.position.set(0.42, 1.03, 0.3);
@@ -261,7 +269,7 @@ export function createBuildersWorkbench(customSkinTex?: THREE.Texture | null): T
   // Spare oak plank & steel saw blade resting on top
   const sparePlank = new THREE.Mesh(
     new THREE.BoxGeometry(0.52, 0.07, 0.28),
-    new THREE.MeshStandardMaterial({ color: 0xc49562, roughness: 0.88 })
+    makeMcMat(mcOakPlankTex(317), { roughness: 0.86 })
   );
   sparePlank.position.set(-0.2, 1.1, -0.14);
   sparePlank.rotation.y = 0.18;
@@ -287,11 +295,14 @@ export function createBuildersWorkbench(customSkinTex?: THREE.Texture | null): T
  */
 export function createVoxelOakTree(scale = 1): THREE.Group {
   const group = new THREE.Group();
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4c2e, roughness: 0.92 });
-  const leafDark = new THREE.MeshStandardMaterial({ color: 0x457335, roughness: 0.9 });
-  const leafLight = new THREE.MeshStandardMaterial({ color: 0x578842, roughness: 0.88 });
+  const barkMat = makeMcMat(mcLogBarkTex(331), { roughness: 0.92 });
+  const endMat = makeMcMat(mcLogEndTex(333), { roughness: 0.88 });
+  const leafDark = makeMcMat(mcOakLeavesTex(true, 337), { roughness: 0.9 });
+  const leafLight = makeMcMat(mcOakLeavesTex(false, 339), { roughness: 0.88 });
 
-  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 0.9), trunkMat);
+  const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 0.9), [
+    barkMat, barkMat, endMat, endMat, barkMat, barkMat,
+  ]);
   trunk.position.y = 1.6;
   trunk.castShadow = true;
   trunk.receiveShadow = true;

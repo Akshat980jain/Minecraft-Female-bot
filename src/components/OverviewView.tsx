@@ -56,7 +56,7 @@ export function OverviewView({
         }}
       />
 
-      {/* All 5 genuine standalone Fabric mods — live Three.js diorama cards with name below */}
+      {/* All 8 genuine standalone Fabric mods — live Three.js diorama cards in a balanced 4×2 grid */}
       <section aria-label="Standalone Minecraft Mods" className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
           <div>
@@ -68,11 +68,11 @@ export function OverviewView({
             </p>
           </div>
           <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub whitespace-nowrap shrink-0">
-            MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
+            8 mods · MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
           <ModDioramaCard3D
             kind="villager"
             title="Villager Gender"
@@ -119,9 +119,6 @@ export function OverviewView({
             darkMode={darkMode}
             onOpen={() => onOpenBuilder('overview')}
           />
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 pt-2">
           <ModDioramaCard3D
             kind="charter"
             title="Village Charter & Life"
@@ -166,6 +163,34 @@ export function OverviewView({
             customSkinUrl={customCaptainSkinUrl}
             customSecondarySkinUrl={customInnkeeperSkinUrl}
             onOpen={() => onNavigate('watch')}
+          />
+
+          <ModDioramaCard3D
+            kind="builderkit"
+            title="Builder's Field Kit"
+            subtitle="builderkit · Measure, Chalk & Lights"
+            summary="Symmetry Wand hologram guides, Tape Measure block distance ruler, glowing cave chalk markers, Moss & Copper weathering brush, Torch Launcher, and stackable Lantern Poles."
+            bullets={[
+              'Symmetry X/Z/XZ/Circle guides & scaffold ladders',
+              'Mossify, weather copper, or scrub stone clean',
+              'Torch Launcher & one-click stackable streetlamps',
+            ]}
+            darkMode={darkMode}
+            onOpen={() => onNavigate('builderkit')}
+          />
+
+          <ModDioramaCard3D
+            kind="trailkit"
+            title="Trail & Camp Kit"
+            subtitle="trailkit · Tools, Sorting & Picnics"
+            summary="Toolbelt quick-swap pouch with low-durability pickaxe guard, bottom-up Timber Saw & Leaf Rake, Pocket Satchel magnet ring & Deposit Lectern, plus cozy campfire picnics."
+            bullets={[
+              'Auto-saves pickaxes before they break',
+              'Timber Saw fells trees & replants saplings',
+              'Magnet quick-stash & starry-night picnic bonuses',
+            ]}
+            darkMode={darkMode}
+            onOpen={() => onNavigate('trailkit')}
           />
         </div>
       </section>

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " B ",
+    "   "
+  ],
+  "key": {
+    "C": "minecraft:calcite",
+    "B": "minecraft:bone_meal"
+  },
+  "result": {
+    "id": "builderkit:chalk_stick",
+    "count": 4
+  }
+}

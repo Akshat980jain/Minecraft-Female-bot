@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  S",
+    " T ",
+    "K  "
+  ],
+  "key": {
+    "S": "minecraft:sugar",
+    "T": "minecraft:sweet_berries",
+    "K": "minecraft:stick"
+  },
+  "result": {
+    "id": "trailkit:roasting_stick",
+    "count": 4
+  }
+}

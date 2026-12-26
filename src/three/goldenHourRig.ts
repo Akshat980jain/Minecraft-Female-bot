@@ -1,4 +1,12 @@
 import * as THREE from 'three';
+import {
+  makeMcCanvasTex,
+  makeMcMat,
+  mcDarkOakTex,
+  mcIronTex,
+  mcLanternCageTex,
+  mcLanternEmissiveTex,
+} from './mcPixelTextures';
 
 export interface GoldenHourPalette {
   skyHex: number;
@@ -322,24 +330,23 @@ export function createVoxelLantern(
   const p = getGoldenHourPalette(darkMode);
   const group = new THREE.Group();
 
-  const ironMat = new THREE.MeshStandardMaterial({
-    color: 0x3b383d,
-    roughness: 0.48,
-    metalness: 0.65,
-  });
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0xffe49e,
-    emissive: p.lanternEmissiveHex,
-    emissiveIntensity: p.lanternIntensity,
+  const ironMat = makeMcMat(mcIronTex(211), { roughness: 0.45, metalness: 0.65 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(213), { roughness: 0.9 });
+  const cageTex = mcLanternCageTex(215);
+  const glowMask = mcLanternEmissiveTex();
+  const glassMat = makeMcMat(cageTex, {
     roughness: 0.25,
     metalness: 0.05,
+    emissive: p.lanternEmissiveHex,
+    emissiveIntensity: p.lanternIntensity,
+    emissiveMap: glowMask,
   });
 
-  const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 0.22), new THREE.MeshStandardMaterial({ color: 0x5c3f26, roughness: 0.92 }));
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.4, 0.22), darkOakMat);
   post.position.y = 1.2;
   post.castShadow = true;
 
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.18), new THREE.MeshStandardMaterial({ color: 0x5c3f26, roughness: 0.92 }));
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.18, 0.18), darkOakMat);
   arm.position.set(0.32, 2.35, 0);
 
   const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.46), ironMat);
@@ -359,19 +366,22 @@ export function createVoxelLantern(
  */
 export function createVoxelPoppy(scale = 1): THREE.Group {
   const g = new THREE.Group();
-  const stem = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.46, 0.12),
-    new THREE.MeshStandardMaterial({ color: 0x3f7a2c, roughness: 0.9 }),
-  );
+  const stemTex = makeMcCanvasTex((px, rand) => {
+    for (let y = 0; y < 16; y++) px(0, y, rand() > 0.5 ? '#3d7829' : '#4e8f35', 16, 1);
+  }, 221);
+  const petalTex = makeMcCanvasTex((px, rand) => {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) px(x, y, rand() > 0.5 ? '#d93838' : '#bf2a2a');
+    }
+    px(2, 2, '#f26161', 5, 4);
+  }, 223);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.46, 0.12), makeMcMat(stemTex, { roughness: 0.9 }));
   stem.position.y = 0.23;
-  const petal = new THREE.Mesh(
-    new THREE.BoxGeometry(0.3, 0.22, 0.3),
-    new THREE.MeshStandardMaterial({ color: 0xd93838, roughness: 0.72 }),
-  );
+  const petal = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.3), makeMcMat(petalTex, { roughness: 0.72 }));
   petal.position.y = 0.5;
   const core = new THREE.Mesh(
     new THREE.BoxGeometry(0.14, 0.24, 0.14),
-    new THREE.MeshStandardMaterial({ color: 0x2a1414, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ color: 0x241010, roughness: 0.85 }),
   );
   core.position.y = 0.52;
   g.add(stem, petal, core);
@@ -384,15 +394,18 @@ export function createVoxelPoppy(scale = 1): THREE.Group {
  */
 export function createVoxelDandelion(scale = 1): THREE.Group {
   const g = new THREE.Group();
-  const stem = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.38, 0.1),
-    new THREE.MeshStandardMaterial({ color: 0x458030, roughness: 0.9 }),
-  );
+  const stemTex = makeMcCanvasTex((px, rand) => {
+    for (let y = 0; y < 16; y++) px(0, y, rand() > 0.5 ? '#437d2d' : '#56963c', 16, 1);
+  }, 227);
+  const petalTex = makeMcCanvasTex((px, rand) => {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) px(x, y, rand() > 0.5 ? '#f5cb36' : '#e0b024');
+    }
+    px(3, 3, '#fff099', 6, 4);
+  }, 229);
+  const stem = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, 0.1), makeMcMat(stemTex, { roughness: 0.9 }));
   stem.position.y = 0.19;
-  const petal = new THREE.Mesh(
-    new THREE.BoxGeometry(0.26, 0.2, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf4c830, roughness: 0.72 }),
-  );
+  const petal = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.2, 0.26), makeMcMat(petalTex, { roughness: 0.72 }));
   petal.position.y = 0.42;
   g.add(stem, petal);
   g.scale.setScalar(scale);

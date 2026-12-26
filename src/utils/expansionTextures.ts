@@ -62,296 +62,381 @@ export function paintExpansionTexture(id: string, width: number, height: number,
   };
   const planks = (y0: number, y1: number, pal: string[], seam: string, seed = 1) => {
     for (let y = y0; y < y1; y++) {
+      const rowInPlank = (y - y0) % 4;
+      const isSeam = rowInPlank === 3;
       for (let x = 0; x < 16; x++) {
-        if ((y - y0) % 4 === 3) px(x, y, seam);
-        else px(x, y, pal[Math.floor(hash(x * 13 + y * 29 + seed) * pal.length)]);
+        if (isSeam) {
+          px(x, y, seam);
+        } else {
+          const r = hash(x * 13 + y * 29 + seed);
+          let col = pal[Math.floor(r * pal.length)];
+          if (rowInPlank === 0 && r > 0.35) col = pal[pal.length - 1];
+          else if (rowInPlank === 2 && r < 0.35) col = pal[0];
+          px(x, y, col);
+        }
+      }
+      if (!isSeam && rowInPlank === 1) {
+        const jx = ((Math.floor((y - y0) / 4) * 7 + 3 + seed) % 14) + 1;
+        px(jx, y - 1, seam, 1, 3);
       }
     }
   };
-  const oak = ['#9E743D', '#AD834A', '#BC9259', '#C89F66'];
-  const darkOak = ['#432B17', '#52351C', '#614023', '#362212'];
-  const gold = '#E6B23D';
-  const royal = '#24527A';
+  const cobbleStrip = (y0: number, h: number, seed = 1) => {
+    px(0, y0, '#323538', 16, h);
+    const mid = ['#63666A', '#73777B', '#808489', '#6B6F73'];
+    const hi = ['#9BA0A6', '#A8ADB3'];
+    const lo = ['#484B4F', '#4E5256'];
+    let x = -(seed % 3);
+    let i = 0;
+    while (x < 16) {
+      const w = 4 + (Math.floor(hash(seed * 11 + i * 19) * 3));
+      const sx = Math.max(0, x);
+      const sw = Math.min(16, x + w - 1) - sx;
+      if (sw > 0 && h > 1) {
+        px(sx, y0, mid[Math.floor(hash(seed + i * 7) * mid.length)], sw, h - 1);
+        px(sx, y0, hi[Math.floor(hash(seed + i * 13) * hi.length)], sw, 1);
+        if (h >= 3) px(sx, y0 + h - 2, lo[Math.floor(hash(seed + i * 17) * lo.length)], sw, 1);
+      }
+      x += w;
+      i++;
+    }
+  };
+  const oak = ['#8F6735', '#A57A42', '#BA8F53', '#CFA56A'];
+  const darkOak = ['#362212', '#472D17', '#58391F', '#6B4728'];
+  const gold = '#EAB83E';
+  const goldHi = '#FFF0A8';
+  const goldLo = '#9C6F1B';
+  const royal = '#245785';
 
   clear();
 
   switch (id) {
     case 'charter_icon': {
-      // 64x64 crimson-royal Town Hall crest on golden cream border
-      px(0, 0, '#1D3550', 64, 64);
-      px(4, 4, '#29507A', 56, 56);
-      px(4, 4, gold, 56, 3); px(4, 57, gold, 56, 3); px(4, 4, gold, 3, 56); px(57, 4, gold, 3, 56);
-      // Roof
-      px(14, 22, '#B63E35', 36, 8);
-      px(18, 16, '#CF4F45', 28, 6);
-      px(24, 12, '#DF6456', 16, 4);
-      px(30, 8, gold, 4, 4);
-      // Walls & columns
-      px(16, 30, '#EFE4CC', 32, 22);
-      px(20, 30, '#C7B593', 4, 22);
-      px(30, 30, '#C7B593', 4, 22);
-      px(40, 30, '#C7B593', 4, 22);
-      // Door
-      px(27, 40, '#6B3E21', 10, 12);
-      px(34, 46, gold, 2, 2);
-      // Charter ribbon
-      px(14, 50, '#C93A3A', 36, 5);
-      px(18, 51, gold, 28, 2);
+      // 64x64 crimson-royal Town Hall crest on beveled brass frame with corner rivets
+      px(0, 0, '#132436', 64, 64);
+      px(3, 3, '#214468', 58, 58);
+      px(3, 3, goldHi, 58, 3); px(3, 58, goldLo, 58, 3); px(3, 3, gold, 3, 58); px(58, 3, goldLo, 3, 58);
+      px(4, 4, '#FFFFFF', 2, 2); px(58, 4, goldHi, 2, 2); px(4, 58, gold, 2, 2); px(58, 58, gold, 2, 2);
+      px(6, 6, '#27517C', 52, 52);
+      for (let g = 14; g < 58; g += 8) px(6, g, '#2E5E8F', 52, 1);
+      // Outlined pitched Town Hall roof
+      px(12, 21, '#3D1514', 40, 10);
+      px(16, 15, '#3D1514', 32, 8);
+      px(22, 11, '#3D1514', 20, 6);
+      px(14, 22, '#B63A32', 36, 8);
+      px(18, 16, '#D14B42', 28, 6);
+      px(24, 12, '#E56657', 16, 4);
+      px(29, 7, '#593C0F', 6, 5);
+      px(30, 8, gold, 4, 4); px(30, 8, goldHi, 2, 2);
+      // Outlined limestone walls & fluted columns
+      px(15, 30, '#4A3F2F', 34, 22);
+      px(16, 30, '#F3E9D2', 32, 20);
+      px(16, 30, '#C2B18E', 32, 2);
+      px(20, 31, '#C9B895', 4, 19); px(20, 31, '#FFF6E3', 1, 19);
+      px(30, 31, '#C9B895', 4, 19); px(30, 31, '#FFF6E3', 1, 19);
+      px(40, 31, '#C9B895', 4, 19); px(40, 31, '#FFF6E3', 1, 19);
+      // Oak arched doorway & brass handle
+      px(26, 39, '#2B170A', 12, 12);
+      px(27, 40, '#784624', 10, 10);
+      px(34, 45, goldHi, 2, 2);
+      // Royal crimson & gold charter ribbon
+      px(12, 48, '#3B1212', 40, 7);
+      px(14, 49, '#CF3838', 36, 5);
+      px(18, 51, gold, 28, 2); px(18, 50, goldHi, 28, 1);
       break;
     }
     case 'world_icon': {
-      // 64x64 road + lantern + umbrella + green hill emblem
-      px(0, 0, '#224136', 64, 64);
-      px(4, 4, '#3B6F56', 56, 56);
-      px(4, 4, '#79C1A0', 56, 3); px(4, 57, '#79C1A0', 56, 3); px(4, 4, '#79C1A0', 3, 56); px(57, 4, '#79C1A0', 3, 56);
-      // Sky half
-      px(7, 7, '#64A2CF', 50, 26);
-      // Sun / lantern glow
+      // 64x64 road + lantern + umbrella + rolling meadow in beveled emerald frame
+      px(0, 0, '#142B22', 64, 64);
+      px(3, 3, '#2B5744', 58, 58);
+      px(3, 3, '#98DEC0', 58, 3); px(3, 58, '#2F6E53', 58, 3); px(3, 3, '#72C9A4', 3, 58); px(58, 3, '#2F6E53', 3, 58);
+      px(4, 4, '#E8FFF5', 2, 2); px(58, 4, '#B9F2D9', 2, 2); px(4, 58, '#55A885', 2, 2); px(58, 58, '#55A885', 2, 2);
+      // Crisp sky gradient bands
+      px(6, 6, '#5094C9', 52, 16);
+      px(6, 22, '#73B3DF', 52, 11);
+      // Sun with warm halo
+      px(40, 10, '#E39A27', 12, 12);
       px(42, 12, '#FFE078', 8, 8);
-      px(44, 14, '#FFF6C8', 4, 4);
-      // Rolling meadow
-      px(7, 33, '#6AA64A', 50, 24);
-      px(7, 31, '#7DB856', 34, 4);
-      // Cobble road receding
-      px(24, 34, '#8E9296', 16, 23);
-      px(20, 42, '#7D8186', 24, 15);
-      px(27, 38, '#B8BCC0', 4, 4);
-      px(34, 46, '#B8BCC0', 5, 4);
-      // Umbrella on left
-      px(12, 22, '#DF5446', 16, 6);
-      px(14, 20, '#EE7061', 12, 2);
-      px(19, 28, '#6B4223', 2, 12);
-      // Lantern post on right
-      px(45, 25, '#4A3A2A', 3, 24);
-      px(43, 23, '#FFD966', 7, 5);
+      px(44, 14, '#FFF9D4', 4, 4);
+      // Rolling emerald meadow
+      px(6, 33, '#57943A', 52, 25);
+      px(6, 30, '#3C6926', 36, 3);
+      px(6, 31, '#79BD50', 35, 4);
+      px(6, 31, '#98D468', 35, 1);
+      // Staggered cobblestone road receding
+      px(23, 34, '#41454A', 18, 24);
+      px(19, 42, '#41454A', 26, 16);
+      px(24, 34, '#8A8F95', 16, 24);
+      px(20, 42, '#777C82', 24, 16);
+      px(26, 36, '#B8BDC4', 5, 4);
+      px(33, 41, '#A4AAB2', 5, 4);
+      px(23, 47, '#B8BDC4', 6, 4);
+      px(33, 49, '#C6CBD1', 6, 4);
+      // Outlined red-and-cream striped umbrella
+      px(10, 20, '#3D1514', 20, 9);
+      px(12, 18, '#3D1514', 16, 4);
+      px(12, 22, '#D94336', 16, 6);
+      px(14, 20, '#F26B5E', 12, 2);
+      px(16, 22, '#F7EFE0', 3, 6);
+      px(21, 22, '#F7EFE0', 3, 6);
+      px(18, 28, '#2C180B', 4, 13);
+      px(19, 28, '#87552B', 2, 12);
+      // Forged iron road lantern post on right
+      px(44, 23, '#1C2024', 5, 27);
+      px(45, 24, '#3A4148', 3, 25);
+      px(41, 21, '#1B1F24', 11, 9);
+      px(43, 23, '#FFB833', 7, 5);
+      px(45, 24, '#FFF2AE', 3, 3);
       break;
     }
     case 'charter_lectern_top': {
-      // Rich dark-oak rimmed lectern slope with crimson velvet mat, stitched gold border & royal parchment charter
-      planks(0, 16, oak, '#6E4C24', 5);
-      px(0, 0, '#4A2F16', 16, 1); px(0, 15, '#4A2F16', 16, 1); px(0, 0, '#4A2F16', 1, 16); px(15, 0, '#4A2F16', 1, 16);
-      px(1, 1, '#D3AC68', 14, 1); // top bevel highlight
-      px(0, 0, gold, 2, 2); px(14, 0, gold, 2, 2); px(0, 14, gold, 2, 2); px(14, 14, gold, 2, 2); // brass corners
-      // Crimson velvet mat
-      px(2, 2, '#7D2224', 12, 12);
-      px(3, 3, '#A23032', 10, 10);
-      // Open parchment charter with inked calligraphy & wax seal
-      px(4, 3, '#F4EBD6', 8, 10);
-      px(4, 3, '#DFD2B6', 1, 10); // page shadow along gutter
-      px(7, 3, '#C7B695', 1, 10);
-      px(5, 5, '#44301E', 2, 1); px(9, 5, '#44301E', 2, 1);
-      px(5, 7, '#44301E', 2, 1); px(9, 7, '#44301E', 2, 1);
-      px(5, 9, '#C93A3A', 2, 2); px(6, 9, '#F05B4F', 1, 1); // glossy wax seal
-      px(9, 9, gold, 2, 2); // gold crest stamp
+      planks(0, 16, oak, '#5A3D1D', 5);
+      px(0, 0, '#3B2510', 16, 1); px(0, 15, '#35200D', 16, 1); px(0, 0, '#3B2510', 1, 16); px(15, 0, '#35200D', 1, 16);
+      px(1, 1, '#DDB779', 14, 1);
+      px(0, 0, goldLo, 2, 2); px(0, 0, goldHi, 1, 1);
+      px(14, 0, goldLo, 2, 2); px(14, 0, goldHi, 1, 1);
+      px(0, 14, goldLo, 2, 2); px(0, 14, gold, 1, 1);
+      px(14, 14, goldLo, 2, 2); px(14, 14, gold, 1, 1);
+      // Outlined crimson velvet mat
+      px(2, 2, '#3E1112', 12, 12);
+      px(3, 3, '#A82F32', 10, 10);
+      px(3, 3, '#C44346', 10, 1);
+      // Outlined open parchment charter with wax seal
+      px(3, 3, '#57432B', 10, 10);
+      px(4, 3, '#F6EED9', 8, 9);
+      px(4, 3, '#FFFFFF', 8, 1);
+      px(7, 3, '#C5B493', 1, 9);
+      px(5, 5, '#3B2818', 2, 1); px(9, 5, '#3B2818', 2, 1);
+      px(5, 7, '#3B2818', 2, 1); px(9, 7, '#3B2818', 2, 1);
+      px(5, 9, '#C93434', 2, 2); px(5, 9, '#FF7A70', 1, 1);
+      px(9, 9, gold, 2, 2); px(9, 9, goldHi, 1, 1);
       break;
     }
     case 'charter_lectern_front': {
-      // Dark oak carved pedestal front with royal slate tabard panel, gold filigree & beveled molding
-      planks(0, 16, darkOak, '#26170B', 9);
-      px(0, 0, '#C69A5B', 16, 2); // upper oak molding
-      px(0, 2, '#6E4C24', 16, 1);
-      px(0, 13, '#6F7378', 16, 3); // carved stone base plinth
-      px(0, 13, '#9BA0A6', 16, 1);
-      px(3, 4, '#1B3B59', 10, 8); // deep royal slate inset
-      px(4, 5, '#26547C', 8, 6);
-      px(3, 4, gold, 10, 1); px(3, 11, gold, 10, 1); px(3, 4, gold, 1, 8); px(12, 4, gold, 1, 8);
-      // Crimson herald diamond + gold core
-      px(7, 6, '#C93A3A', 2, 4);
-      px(6, 7, '#C93A3A', 4, 2);
-      px(7, 7, '#F5D26A', 2, 2);
+      planks(0, 16, darkOak, '#1E1208', 9);
+      px(0, 0, '#D4AC6D', 16, 2); px(0, 0, '#EDD096', 16, 1);
+      px(0, 2, '#4E3317', 16, 1);
+      cobbleStrip(13, 3, 21);
+      px(2, 3, '#17283A', 12, 10);
+      px(3, 4, goldLo, 10, 8);
+      px(4, 5, '#255885', 8, 6);
+      px(3, 4, gold, 10, 1); px(3, 11, goldLo, 10, 1); px(3, 4, gold, 1, 8); px(12, 4, goldLo, 1, 8);
+      px(7, 6, '#CC3535', 2, 4);
+      px(6, 7, '#CC3535', 4, 2);
+      px(7, 7, goldHi, 2, 2);
       break;
     }
     case 'charter_lectern_side': {
-      // Dark oak recessed side panel with brass rivets & stone base plinth
-      planks(0, 16, darkOak, '#26170B', 13);
-      px(0, 0, '#C69A5B', 16, 2);
-      px(0, 2, '#6E4C24', 16, 1);
-      px(2, 4, '#362212', 12, 8); // recessed box
-      px(3, 5, '#4A2F18', 10, 6);
-      px(2, 4, '#B98728', 12, 1);
-      px(2, 11, '#B98728', 12, 1);
-      px(3, 5, gold, 1, 1); px(12, 5, gold, 1, 1); px(3, 10, gold, 1, 1); px(12, 10, gold, 1, 1);
-      px(0, 13, '#6F7378', 16, 3);
-      px(0, 13, '#9BA0A6', 16, 1);
+      planks(0, 16, darkOak, '#1E1208', 13);
+      px(0, 0, '#D4AC6D', 16, 2); px(0, 0, '#EDD096', 16, 1);
+      px(0, 2, '#4E3317', 16, 1);
+      px(2, 4, '#21140A', 12, 8);
+      px(3, 5, '#54371D', 10, 6);
+      px(3, 5, '#6B4728', 10, 1);
+      px(2, 4, gold, 12, 1);
+      px(2, 11, goldLo, 12, 1);
+      px(3, 5, goldHi, 1, 1); px(12, 5, goldHi, 1, 1); px(3, 10, gold, 1, 1); px(12, 10, gold, 1, 1);
+      cobbleStrip(13, 3, 29);
       break;
     }
     case 'house_signpost': {
-      // Carved oak signboard with dark frame, brass corner pins, parchment nameplate & hearth emblem
-      planks(0, 16, oak, '#6E4C24', 21);
-      px(0, 0, '#4A2F16', 16, 2); px(0, 14, '#4A2F16', 16, 2);
-      px(0, 0, '#4A2F16', 1, 16); px(15, 0, '#4A2F16', 1, 16);
-      px(1, 1, gold, 1, 1); px(14, 1, gold, 1, 1); px(1, 14, gold, 1, 1); px(14, 14, gold, 1, 1);
-      px(2, 3, '#EFE5CC', 12, 10);
-      px(2, 3, '#D1C2A0', 12, 1);
-      // Tiny pitched roof + cottage icon
-      px(5, 5, '#B63E35', 6, 2); px(4, 6, '#C94E43', 8, 1);
-      px(5, 7, '#6B4223', 6, 4);
-      px(7, 8, gold, 2, 3);
+      planks(0, 16, oak, '#5A3D1D', 21);
+      px(0, 0, '#3B2510', 16, 2); px(0, 14, '#35200D', 16, 2);
+      px(0, 0, '#3B2510', 1, 16); px(15, 0, '#35200D', 1, 16);
+      px(1, 1, goldHi, 1, 1); px(14, 1, goldHi, 1, 1); px(1, 14, gold, 1, 1); px(14, 14, gold, 1, 1);
+      px(2, 3, '#57432B', 12, 10);
+      px(3, 4, '#F5ECD6', 10, 8);
+      px(3, 4, '#FFFFFF', 10, 1);
+      // Outlined cottage emblem
+      px(5, 5, '#3D1514', 6, 2); px(4, 6, '#C94238', 8, 1); px(5, 5, '#DF574B', 6, 1);
+      px(5, 7, '#4A2B14', 6, 4);
+      px(6, 8, '#87552B', 4, 3);
+      px(7, 8, goldHi, 2, 3);
       break;
     }
     case 'festival_pole': {
-      // Turned timber festival post with crisp diagonal crimson/gold/pine bunting bands & brass collars
-      planks(0, 16, ['#D9B472', '#C9A15C', '#B78C4A', '#E3C388'], '#8C6730', 31);
+      planks(0, 16, ['#D9B472', '#C9A15C', '#B78C4A', '#E3C388'], '#755324', 31);
       for (let y = 2; y < 14; y++) {
         for (let x = 2; x < 14; x++) {
           const band = Math.floor((x + y) / 3) % 3;
-          px(x, y, band === 0 ? '#D93D3D' : band === 1 ? '#F2BE32' : '#287551');
+          px(x, y, band === 0 ? '#D93838' : band === 1 ? '#F7C93B' : '#267A54');
         }
       }
-      px(0, 0, '#5E3F20', 16, 2); px(1, 0, gold, 14, 1);
-      px(0, 14, '#5E3F20', 16, 2); px(1, 15, gold, 14, 1);
+      px(1, 2, '#2B1B0C', 1, 12); px(14, 2, '#2B1B0C', 1, 12);
+      px(0, 0, '#4A2F16', 16, 2); px(1, 0, goldHi, 14, 1);
+      px(0, 14, '#4A2F16', 16, 2); px(1, 15, goldLo, 14, 1);
       break;
     }
     case 'oak_table': {
-      // Polished oak plank tabletop with brass corner plates & woven cream/crimson runner
-      planks(0, 16, oak, '#7D5A30', 41);
-      px(0, 0, '#57391C', 16, 1); px(0, 15, '#57391C', 16, 1);
-      px(0, 0, '#57391C', 1, 16); px(15, 0, '#57391C', 1, 16);
-      px(1, 1, '#D9B273', 14, 1);
-      px(0, 0, gold, 2, 1); px(14, 0, gold, 2, 1); px(0, 15, gold, 2, 1); px(14, 15, gold, 2, 1);
-      // Embroidered linen hall runner
-      px(5, 0, '#EDE2C8', 6, 16);
-      px(5, 0, '#D4C6A6', 1, 16); px(10, 0, '#D4C6A6', 1, 16);
-      px(6, 1, '#B93E36', 4, 2); px(6, 13, '#B93E36', 4, 2);
-      px(7, 2, gold, 2, 1); px(7, 13, gold, 2, 1);
-      px(6, 7, '#C93A3A', 4, 2); px(7, 7, gold, 2, 2);
+      planks(0, 16, oak, '#5E401F', 41);
+      px(0, 0, '#3D2712', 16, 1); px(0, 15, '#35200D', 16, 1);
+      px(0, 0, '#3D2712', 1, 16); px(15, 0, '#35200D', 1, 16);
+      px(1, 1, '#DDB779', 14, 1);
+      px(0, 0, goldHi, 2, 1); px(14, 0, goldHi, 2, 1); px(0, 15, goldLo, 2, 1); px(14, 15, goldLo, 2, 1);
+      // Outlined embroidered linen hall runner
+      px(4, 0, '#6E5A3E', 8, 16);
+      px(5, 0, '#F5ECD6', 6, 16);
+      px(5, 0, '#FFFFFF', 1, 16); px(10, 0, '#D4C6A6', 1, 16);
+      px(6, 1, '#B9332D', 4, 2); px(6, 13, '#B9332D', 4, 2);
+      px(7, 2, goldHi, 2, 1); px(7, 13, goldHi, 2, 1);
+      px(6, 6, '#3D1514', 4, 4); px(6, 7, '#CC3535', 4, 2); px(7, 7, goldHi, 2, 2);
       break;
     }
     case 'charter_book': {
-      px(3, 2, '#1A1C20', 10, 12);
-      px(4, 3, royal, 8, 10);
-      px(4, 3, '#173754', 2, 10);
-      px(6, 5, gold, 4, 4);
-      px(7, 6, '#C93A3A', 2, 2);
-      px(5, 11, '#EFE5CC', 7, 2);
+      // 1px dark Minecraft outline + royal blue cover + gold clasp + cream page edge
+      px(3, 1, '#14171D', 10, 1);
+      px(2, 2, '#14171D', 1, 12); px(13, 2, '#14171D', 1, 12);
+      px(3, 14, '#14171D', 10, 1);
+      px(3, 2, '#13304A', 2, 12); // spine
+      px(5, 2, royal, 8, 10);
+      px(5, 2, '#3E79B0', 8, 1); // cover highlight
+      px(4, 4, goldLo, 1, 1); px(4, 9, goldLo, 1, 1); // spine ribs
+      px(6, 4, goldLo, 6, 6);
+      px(7, 5, gold, 4, 4);
+      px(8, 6, '#CC3535', 2, 2); px(8, 6, '#FF7A70', 1, 1);
+      px(5, 11, '#F5ECD6', 8, 3); // cream pages
+      px(5, 12, '#CFC09F', 8, 1);
+      px(12, 10, '#C93838', 1, 5); // bookmark ribbon
       break;
     }
     case 'border_banner': {
-      px(7, 2, '#6B4822', 2, 13);
-      px(4, 2, '#24527A', 8, 8);
-      px(4, 2, gold, 8, 1);
-      px(4, 9, '#C93A3A', 8, 2);
-      px(7, 5, gold, 2, 2);
+      // Outlined heraldic pennant on oak pole with brass finial
+      px(6, 1, '#26180B', 4, 15);
+      px(7, 2, '#9E6E3C', 2, 13);
+      px(7, 1, goldHi, 2, 1); // finial
+      px(3, 2, '#152536', 10, 9); // dark cloth outline
+      px(4, 3, royal, 8, 6);
+      px(4, 3, gold, 8, 1); px(4, 3, goldHi, 4, 1);
+      px(4, 8, '#CC3535', 8, 2);
+      px(6, 5, gold, 4, 2); px(7, 5, goldHi, 2, 1);
+      px(3, 10, '#152536', 3, 2); px(10, 10, '#152536', 3, 2);
       break;
     }
     case 'claim_key': {
-      px(4, 4, '#5E4014', 5, 5);
-      px(5, 5, '#F0C44B', 3, 3);
-      px(6, 6, '#5E4014', 1, 1);
-      px(8, 6, '#E2B23E', 5, 2);
-      px(11, 8, '#C99629', 2, 2);
-      px(9, 8, '#C99629', 1, 2);
+      // Outlined ornate brass house key with bright specular edges
+      px(3, 3, '#3D2709', 7, 7);
+      px(4, 4, gold, 5, 5);
+      px(4, 4, goldHi, 3, 2);
+      px(5, 5, '#3D2709', 3, 3); // key ring hole
+      px(9, 5, '#3D2709', 6, 4);
+      px(9, 6, gold, 5, 2);
+      px(9, 6, goldHi, 5, 1);
+      px(10, 8, '#3D2709', 5, 3);
+      px(10, 8, '#CFA032', 1, 2);
+      px(12, 8, '#CFA032', 2, 2);
       break;
     }
     case 'surveyors_post_top': {
-      // Slate-rimmed cartographer's compass table with parchment map grid & brass cardinal rose
-      planks(0, 16, ['#787E84', '#868C92', '#6C7177'], '#505458', 51);
-      px(0, 0, gold, 2, 2); px(14, 0, gold, 2, 2); px(0, 14, gold, 2, 2); px(14, 14, gold, 2, 2);
-      px(2, 2, '#EDE2C6', 12, 12);
-      // Faint map grid lines
-      px(5, 2, '#C8BC9D', 1, 12); px(10, 2, '#C8BC9D', 1, 12);
-      px(2, 5, '#C8BC9D', 12, 1); px(2, 10, '#C8BC9D', 12, 1);
-      // Tiny river blue ribbon across corner
-      px(2, 11, '#4C9AC9', 5, 2); px(6, 12, '#4C9AC9', 4, 2);
-      // Crisp compass rose
-      px(7, 3, '#C93A3A', 2, 4); // North needle
-      px(7, 9, '#3A4A5A', 2, 4); // South needle
+      planks(0, 16, ['#787E84', '#8B9299', '#676C72'], '#3F4347', 51);
+      px(0, 0, goldLo, 2, 2); px(0, 0, goldHi, 1, 1);
+      px(14, 0, goldLo, 2, 2); px(14, 0, goldHi, 1, 1);
+      px(0, 14, goldLo, 2, 2); px(0, 14, gold, 1, 1);
+      px(14, 14, goldLo, 2, 2); px(14, 14, gold, 1, 1);
+      px(2, 2, '#4F3E28', 12, 12);
+      px(3, 3, '#F2E8CE', 10, 10);
+      px(5, 3, '#C8BC9D', 1, 10); px(10, 3, '#C8BC9D', 1, 10);
+      px(3, 5, '#C8BC9D', 10, 1); px(3, 10, '#C8BC9D', 10, 1);
+      px(3, 10, '#3C92C4', 4, 2); px(6, 11, '#58B0DE', 4, 2);
+      // Outlined compass rose
+      px(7, 3, '#D13838', 2, 4); px(7, 3, '#FF7A70', 1, 2);
+      px(7, 9, '#2F3F4F', 2, 4);
       px(3, 7, '#B98728', 10, 2);
-      px(6, 6, '#1F6F65', 4, 4);
-      px(7, 7, '#F5D26A', 2, 2);
+      px(6, 6, '#18544D', 4, 4);
+      px(7, 7, goldHi, 2, 2);
       break;
     }
     case 'surveyors_post_side': {
-      // Oak surveyor pedestal with cobblestone footing, brass plaque & leather tool strap
-      planks(0, 16, oak, '#6E4C24', 59);
-      px(0, 0, '#6F7378', 16, 2); // stone table collar
-      px(0, 2, '#4E5256', 16, 1);
-      px(0, 12, '#6E7378', 16, 4); // cobble footing
-      px(0, 12, '#999EA4', 16, 1);
-      px(3, 14, '#54585C', 4, 1); px(10, 13, '#54585C', 4, 2);
-      // Brass compass crest plate & teal surveyor ribbon
-      px(4, 5, '#3E2B16', 8, 6);
-      px(5, 6, gold, 6, 4);
-      px(6, 7, '#1F6F65', 4, 2);
-      px(2, 8, '#87552B', 2, 4); // leather pouch strap
-      px(12, 8, '#87552B', 2, 4);
+      planks(0, 16, oak, '#5A3D1D', 59);
+      px(0, 0, '#969CA3', 16, 1); px(0, 1, '#686E75', 16, 1);
+      px(0, 2, '#3A3E42', 16, 1);
+      cobbleStrip(12, 4, 37);
+      // Outlined brass compass crest & leather straps
+      px(3, 4, '#2E1E0E', 10, 7);
+      px(4, 5, gold, 8, 5); px(4, 5, goldHi, 8, 1);
+      px(6, 6, '#1B665D', 4, 3);
+      px(2, 7, '#3D220F', 2, 5); px(2, 8, '#9C6230', 1, 3);
+      px(12, 7, '#3D220F', 2, 5); px(12, 8, '#9C6230', 1, 3);
       break;
     }
     case 'road_lantern': {
-      // Forged wrought-iron frame with warm candle-flame amber-white core
-      px(0, 0, '#2B2F35', 16, 16);
-      px(1, 1, '#464C54', 14, 14);
-      px(2, 2, '#D99329', 12, 12);
-      px(3, 3, '#FFC94A', 10, 10);
-      px(4, 4, '#FFF0A8', 8, 7);
+      // Forged dark wrought-iron frame with warm candle-flame amber-white core
+      px(0, 0, '#1B1F24', 16, 16);
+      px(1, 1, '#3B424A', 14, 14);
+      px(1, 1, '#6A747E', 2, 1); px(13, 1, '#6A747E', 2, 1);
+      px(2, 2, '#C97B18', 12, 12);
+      px(3, 3, '#FFA92E', 10, 10);
+      px(4, 4, '#FFD766', 8, 8);
+      px(5, 4, '#FFF2AE', 6, 6);
       px(6, 5, '#FFFFFF', 4, 4);
-      // Crossed iron mullion cage
-      px(7, 1, '#343940', 2, 14);
-      px(1, 7, '#343940', 14, 2);
-      px(1, 1, '#5F6670', 2, 1); px(13, 1, '#5F6670', 2, 1);
+      px(7, 1, '#262B31', 2, 14);
+      px(1, 7, '#262B31', 14, 2);
+      px(7, 7, '#3B424A', 1, 1);
       break;
     }
     case 'directional_signpost': {
-      // Weathered oak post with carved cream/slate trail arrow boards & iron bolt studs
-      planks(0, 16, oak, '#6E4C24', 67);
-      px(0, 0, '#4A2F16', 16, 1); px(0, 15, '#4A2F16', 16, 1);
-      px(1, 3, '#EFE5CC', 12, 4);
-      px(13, 4, '#EFE5CC', 2, 2);
-      px(1, 3, '#C7B894', 12, 1);
-      px(3, 9, '#EFE5CC', 12, 4);
-      px(1, 10, '#EFE5CC', 2, 2);
-      px(3, 9, '#C7B894', 12, 1);
+      planks(0, 16, oak, '#5A3D1D', 67);
+      px(0, 0, '#3D2712', 16, 1); px(0, 15, '#35200D', 16, 1);
+      // Outlined right-pointing board
+      px(0, 2, '#4A3620', 14, 6); px(14, 3, '#4A3620', 2, 4);
+      px(1, 3, '#F5ECD6', 12, 4); px(13, 4, '#F5ECD6', 2, 2);
+      px(1, 3, '#FFFFFF', 12, 1);
       px(4, 5, '#3B2816', 7, 1);
-      px(6, 11, '#1F6F65', 7, 1);
-      px(2, 4, '#43484E', 1, 2); px(13, 10, '#43484E', 1, 2);
+      px(2, 4, '#2F343A', 1, 2);
+      // Outlined left-pointing board
+      px(2, 8, '#4A3620', 14, 6); px(0, 9, '#4A3620', 2, 4);
+      px(3, 9, '#F5ECD6', 12, 4); px(1, 10, '#F5ECD6', 2, 2);
+      px(3, 9, '#FFFFFF', 12, 1);
+      px(6, 11, '#1A6960', 7, 1);
+      px(13, 10, '#2F343A', 1, 2);
       break;
     }
     case 'feed_trough_top': {
-      // Dark-oak plank rim framing lush golden hay & scattered oats inside
-      planks(0, 16, darkOak, '#2E1E10', 73);
-      px(1, 1, '#5F3F20', 14, 1); px(1, 14, '#3B2512', 14, 1);
+      planks(0, 16, darkOak, '#211409', 73);
+      px(1, 1, '#704B28', 14, 1); px(1, 14, '#2C1A0C', 14, 1);
       for (let y = 2; y < 14; y++) {
         for (let x = 2; x < 14; x++) {
           const r = hash(x * 19 + y * 23);
-          px(x, y, r < 0.25 ? '#B88925' : r < 0.65 ? '#D8B243' : '#EDD06A');
+          px(x, y, r < 0.25 ? '#AD7F1E' : r < 0.65 ? '#D8B243' : '#F2D66E');
         }
       }
-      // Crisp golden straw blades & darker grain shadow hollows
-      px(3, 4, '#F5DD82', 5, 1);
-      px(8, 6, '#A3771D', 4, 1);
-      px(4, 8, '#F5DD82', 6, 1);
-      px(3, 11, '#A3771D', 5, 1);
-      px(7, 10, '#F5DD82', 5, 1);
-      px(5, 5, '#C4952C', 3, 2);
+      px(3, 4, '#FFF09E', 5, 1);
+      px(8, 6, '#966C15', 4, 1);
+      px(4, 8, '#FFF09E', 6, 1);
+      px(3, 11, '#966C15', 5, 1);
+      px(7, 10, '#FFF09E', 5, 1);
       break;
     }
     case 'feed_trough_side': {
-      // Weathered oak slats strapped with riveted wrought-iron bands & golden hay peeking over lip
-      planks(0, 16, oak, '#6E4C24', 79);
-      px(0, 0, '#D8B243', 4, 1); px(6, 0, '#EDD06A', 5, 1); px(13, 0, '#D8B243', 3, 1); // hay wisps
-      px(0, 1, '#4A2F16', 16, 2); // thick dark oak lip
-      px(0, 3, '#6F4D27', 16, 1); // highlight beneath lip
-      // Forged iron strap bands with bright steel rivets
-      px(0, 6, '#43484E', 16, 2);
-      px(0, 6, '#6E757D', 16, 1);
-      px(2, 6, '#B8C0C8', 1, 1); px(7, 6, '#B8C0C8', 1, 1); px(13, 6, '#B8C0C8', 1, 1);
-      px(0, 12, '#3D4248', 16, 2);
-      px(2, 12, '#A0A8B0', 1, 1); px(13, 12, '#A0A8B0', 1, 1);
-      px(0, 14, '#362212', 16, 2);
-      // Corner iron post trims
-      px(0, 0, '#43484E', 2, 16); px(14, 0, '#43484E', 2, 16);
-      px(1, 2, '#7E868F', 1, 12); px(14, 2, '#7E868F', 1, 12);
+      planks(0, 16, oak, '#5A3D1D', 79);
+      px(0, 0, '#D8B243', 4, 1); px(6, 0, '#FFF09E', 5, 1); px(13, 0, '#D8B243', 3, 1);
+      px(0, 1, '#3D2712', 16, 2);
+      px(0, 3, '#7C562C', 16, 1);
+      // Forged iron strap bands with bright specular rivets
+      px(0, 5, '#25292E', 16, 3);
+      px(0, 6, '#50565E', 16, 1);
+      px(2, 6, '#DCE4EA', 1, 1); px(7, 6, '#DCE4EA', 1, 1); px(13, 6, '#DCE4EA', 1, 1);
+      px(0, 11, '#25292E', 16, 3);
+      px(0, 12, '#4A5058', 16, 1);
+      px(2, 12, '#C8D0D8', 1, 1); px(13, 12, '#C8D0D8', 1, 1);
+      px(0, 14, '#2E1C0D', 16, 2);
+      px(0, 0, '#2E3339', 2, 16); px(14, 0, '#2E3339', 2, 16);
+      px(1, 2, '#7D858E', 1, 12); px(14, 2, '#7D858E', 1, 12);
       break;
     }
     case 'umbrella': {
-      // Cozy red-and-cream striped umbrella
-      px(2, 5, '#C93A3A', 12, 3);
-      px(4, 3, '#DF5446', 8, 2);
-      px(6, 2, '#E9DFC9', 4, 1);
-      px(5, 5, '#F5ECE0', 2, 3);
-      px(9, 5, '#F5ECE0', 2, 3);
-      px(7, 8, '#6B4223', 2, 6);
-      px(6, 13, '#6B4223', 2, 1);
+      // Outlined red-and-cream striped umbrella with oak handle
+      px(3, 2, '#3A1413', 10, 2);
+      px(1, 4, '#3A1413', 14, 5);
+      px(6, 1, '#3A1413', 4, 2);
+      px(2, 5, '#CC3333', 12, 3);
+      px(4, 3, '#EB5849', 8, 2);
+      px(6, 2, '#F7EFE0', 4, 1);
+      px(5, 5, '#FBF5EA', 2, 3);
+      px(9, 5, '#FBF5EA', 2, 3);
+      px(6, 8, '#2C180B', 4, 7);
+      px(7, 8, '#8F592C', 2, 6);
+      px(5, 13, '#2C180B', 3, 2);
+      px(6, 13, '#8F592C', 2, 1);
       break;
     }
     case 'charter_herald': {
@@ -511,134 +596,146 @@ export function paintExpansionTexture(id: string, width: number, height: number,
       break;
     }
     case 'watch_icon': {
-      // 64x64 crimson shield + crossed steel halberd + golden hearth ember
-      px(0, 0, '#3D1720', 64, 64);
-      px(4, 4, '#6A2431', 56, 56);
-      px(4, 4, gold, 56, 3); px(4, 57, gold, 56, 3); px(4, 4, gold, 3, 56); px(57, 4, gold, 3, 56);
-      // Warm glowing arch behind shield
+      // 64x64 crimson shield + beveled brass frame + glowing hearth ember
+      px(0, 0, '#2B0E15', 64, 64);
+      px(3, 3, '#5C1E2B', 58, 58);
+      px(3, 3, goldHi, 58, 3); px(3, 58, goldLo, 58, 3); px(3, 3, gold, 3, 58); px(58, 3, goldLo, 3, 58);
+      px(4, 4, '#FFFFFF', 2, 2); px(58, 4, goldHi, 2, 2); px(4, 58, gold, 2, 2); px(58, 58, gold, 2, 2);
+      px(6, 6, '#752938', 52, 52);
       px(12, 12, '#8F3642', 40, 40);
-      // Heraldic kite shield
-      px(18, 14, '#C5CCD4', 28, 22);
+      // Outlined heraldic kite shield
+      px(16, 12, '#1E2228', 32, 26);
+      px(18, 38, '#1E2228', 28, 8);
+      px(22, 46, '#1E2228', 20, 6);
+      px(26, 52, '#1E2228', 12, 4);
+      px(18, 14, '#CBD3DC', 28, 22); px(18, 14, '#EEF3F7', 28, 2);
       px(20, 36, '#A8B1BC', 24, 8);
       px(24, 44, '#8A94A0', 16, 6);
       px(28, 50, '#707A86', 8, 4);
-      // Burgundy inner shield + gold trim
-      px(21, 17, '#7F2F3C', 22, 18);
-      px(23, 35, '#7F2F3C', 18, 7);
-      px(27, 42, '#7F2F3C', 10, 6);
-      // Golden hearth flame core
-      px(28, 21, '#E6A23C', 8, 14);
-      px(30, 24, '#FFE27D', 4, 8);
+      // Burgundy inner shield
+      px(21, 17, '#7D2837', 22, 18);
+      px(23, 35, '#7D2837', 18, 7);
+      px(27, 42, '#7D2837', 10, 6);
+      // Glowing hearth flame core
+      px(27, 20, '#B55312', 10, 15);
+      px(28, 21, '#F29F29', 8, 14);
+      px(30, 24, '#FFE88A', 4, 8);
       px(31, 18, '#FFD25A', 2, 4);
-      // Horizontal steel crossbar
-      px(22, 34, gold, 20, 3);
+      px(31, 26, '#FFFFFF', 2, 4);
+      // Crossed brass bar
+      px(20, 33, '#4F350C', 24, 5);
+      px(22, 34, gold, 20, 3); px(22, 34, goldHi, 20, 1);
       break;
     }
     case 'guard_post_top': {
-      // Forged slate & iron rimmed watch deck with burgundy heraldic banner inlay
-      planks(0, 16, ['#6A7078', '#777D86', '#5D636B'], '#454A50', 121);
-      px(0, 0, '#3C4046', 16, 1); px(0, 15, '#3C4046', 16, 1); px(0, 0, '#3C4046', 1, 16); px(15, 0, '#3C4046', 1, 16);
-      px(0, 0, gold, 2, 2); px(14, 0, gold, 2, 2); px(0, 14, gold, 2, 2); px(14, 14, gold, 2, 2);
-      px(3, 3, '#7F2F3C', 10, 10);
-      px(4, 4, '#9E3949', 8, 8);
+      planks(0, 16, ['#6A7078', '#7F8690', '#585E66'], '#353A40', 121);
+      px(0, 0, '#2B2F35', 16, 1); px(0, 15, '#2B2F35', 16, 1); px(0, 0, '#2B2F35', 1, 16); px(15, 0, '#2B2F35', 1, 16);
+      px(0, 0, goldLo, 2, 2); px(0, 0, goldHi, 1, 1);
+      px(14, 0, goldLo, 2, 2); px(14, 0, goldHi, 1, 1);
+      px(0, 14, goldLo, 2, 2); px(0, 14, gold, 1, 1);
+      px(14, 14, goldLo, 2, 2); px(14, 14, gold, 1, 1);
+      px(2, 2, '#3D151D', 12, 12);
+      px(3, 3, '#822C3B', 10, 10);
+      px(4, 4, '#A83B4E', 8, 8);
       px(7, 4, gold, 2, 8); px(4, 7, gold, 8, 2);
-      px(7, 7, '#FFE28A', 2, 2);
+      px(7, 7, goldHi, 2, 2);
       break;
     }
     case 'guard_post_side': {
-      // Stone plinth + riveted iron straps + oak weapon rack panel + crimson shield stripe
-      planks(0, 16, darkOak, '#26170B', 127);
-      px(0, 0, '#6B7178', 16, 2);
-      px(0, 2, '#454A50', 16, 1);
-      px(0, 13, '#6F7378', 16, 3);
-      px(0, 13, '#9BA0A6', 16, 1);
-      px(2, 4, '#7F2F3C', 12, 8);
-      px(3, 5, '#9E3949', 10, 6);
-      px(2, 4, '#C5CCD4', 1, 8); px(13, 4, '#C5CCD4', 1, 8);
-      px(7, 5, gold, 2, 6); px(5, 7, gold, 6, 2);
+      planks(0, 16, darkOak, '#1E1208', 127);
+      px(0, 0, '#969CA3', 16, 1); px(0, 1, '#686E75', 16, 1);
+      px(0, 2, '#353A40', 16, 1);
+      cobbleStrip(13, 3, 43);
+      px(1, 3, '#2B2F35', 14, 9);
+      px(2, 4, '#C9D2DA', 1, 7); px(13, 4, '#9BA4AE', 1, 7);
+      px(3, 4, '#822C3B', 10, 7);
+      px(4, 5, '#A83B4E', 8, 5);
+      px(7, 5, gold, 2, 5); px(5, 7, gold, 6, 1);
+      px(7, 6, goldHi, 2, 1);
       break;
     }
     case 'training_dummy': {
-      // Stitched burlap torso with painted crimson bullseye & crossed leather belt
-      planks(0, 16, ['#C9AE7E', '#BFA16E', '#D4BB8C', '#B09261'], '#8F7448', 131);
-      px(0, 0, '#6B4822', 16, 1); px(0, 15, '#6B4822', 16, 1);
-      // Bullseye rings
-      px(4, 4, '#EFE5CC', 8, 8);
-      px(5, 5, '#B23338', 6, 6);
-      px(6, 6, '#EFE5CC', 4, 4);
-      px(7, 7, '#B23338', 2, 2);
-      // Leather belt across base
-      px(0, 12, '#5E3A1E', 16, 2);
-      px(7, 12, gold, 2, 2);
+      planks(0, 16, ['#C9AE7E', '#BFA16E', '#D9C092', '#AD8E5C'], '#7E643B', 131);
+      px(0, 0, '#4A2F16', 16, 1); px(0, 15, '#4A2F16', 16, 1);
+      // Crisp outlined bullseye rings
+      px(3, 3, '#3B2816', 10, 10);
+      px(4, 4, '#F7EFE0', 8, 8);
+      px(5, 5, '#BD2F35', 6, 6);
+      px(6, 6, '#F7EFE0', 4, 4);
+      px(7, 7, '#BD2F35', 2, 2);
+      px(7, 7, '#FF7A70', 1, 1);
+      px(0, 11, '#2C180B', 16, 4);
+      px(0, 12, '#6E4322', 16, 2);
+      px(7, 12, goldHi, 2, 2);
       break;
     }
     case 'hearth_kettle_top': {
-      // Cast-iron cauldron rim bubbling with hearty golden herb stew
-      px(0, 0, '#2B2E34', 16, 16);
+      px(0, 0, '#1B1D21', 16, 16);
       px(1, 1, '#434850', 14, 14);
-      px(2, 2, '#B65E24', 12, 12);
-      px(3, 3, '#D8802C', 10, 10);
-      px(4, 4, '#E8A53A', 8, 8);
-      // Herb flecks, carrots & steaming cream bubbles
-      px(5, 5, '#4A8E44', 2, 1); px(9, 8, '#4A8E44', 2, 1); px(6, 10, '#4A8E44', 1, 2);
-      px(9, 5, '#F05B32', 2, 2); px(4, 8, '#F05B32', 2, 1);
-      px(6, 6, '#FFF0B8', 2, 2); px(10, 10, '#FFF0B8', 1, 1);
+      px(1, 1, '#68707A', 14, 1);
+      px(2, 2, '#9E4D1B', 12, 12);
+      px(3, 3, '#D87E29', 10, 10);
+      px(4, 4, '#F0AE3A', 8, 8);
+      px(5, 5, '#44943E', 2, 1); px(9, 8, '#44943E', 2, 1); px(6, 10, '#44943E', 1, 2);
+      px(9, 5, '#F0562B', 2, 2); px(4, 8, '#F0562B', 2, 1);
+      px(6, 6, '#FFF4C2', 2, 2); px(10, 10, '#FFF4C2', 1, 1);
       break;
     }
     case 'hearth_kettle_side': {
-      // Hammered dark cast-iron kettle wall with brass rivet band & warm ember glow underneath
-      planks(0, 16, ['#34383F', '#3F444C', '#2B2E34', '#4A5058'], '#22252A', 139);
-      px(0, 0, '#59606A', 16, 2); // kettle rim highlight
-      px(0, 5, '#B98728', 16, 2);
-      px(2, 5, gold, 1, 1); px(7, 5, gold, 1, 1); px(13, 5, gold, 1, 1);
-      // Ember glow reflection across lower belly
-      px(1, 12, '#A8381D', 14, 2);
-      px(3, 13, '#E8702A', 10, 2);
-      px(5, 14, '#FFC84A', 6, 2);
+      planks(0, 16, ['#2E3239', '#3B4048', '#25282E', '#495059'], '#1B1D21', 139);
+      px(0, 0, '#6B737E', 16, 1); px(0, 1, '#484E57', 16, 1);
+      px(0, 4, '#4F350C', 16, 4);
+      px(0, 5, '#CFA032', 16, 2);
+      px(2, 5, goldHi, 1, 1); px(7, 5, goldHi, 1, 1); px(13, 5, goldHi, 1, 1);
+      px(0, 12, '#7D2412', 16, 2);
+      px(2, 12, '#D95D24', 12, 2);
+      px(4, 13, '#FFA92E', 8, 2);
+      px(6, 14, '#FFE88A', 4, 2);
       break;
     }
     case 'notice_board': {
-      // Cork & oak village bulletin board pinned with parchment bounties & red wax seals
-      planks(0, 16, oak, '#6E4C24', 149);
-      px(0, 0, '#4A2F16', 16, 2); px(0, 14, '#4A2F16', 16, 2);
-      px(0, 0, '#4A2F16', 1, 16); px(15, 0, '#4A2F16', 1, 16);
-      px(2, 2, '#9C7A4D', 12, 12); // cork backing
-      // Left bounty parchment
-      px(3, 3, '#F2E8D0', 4, 5);
-      px(4, 3, '#C93A3A', 1, 1);
-      px(4, 5, '#4A3622', 2, 1);
-      // Right duty roster parchment
-      px(8, 3, '#ECE0C2', 5, 6);
-      px(10, 3, gold, 1, 1);
-      px(9, 5, '#4A3622', 3, 1); px(9, 7, '#7F2F3C', 2, 1);
-      // Bottom tavern special card
-      px(4, 9, '#F5ECD8', 7, 4);
-      px(7, 9, '#C93A3A', 1, 1);
-      px(5, 11, '#B65E24', 5, 1);
+      planks(0, 16, oak, '#5A3D1D', 149);
+      px(0, 0, '#3B2510', 16, 2); px(0, 14, '#35200D', 16, 2);
+      px(0, 0, '#3B2510', 1, 16); px(15, 0, '#35200D', 1, 16);
+      px(2, 2, '#6E5130', 12, 12);
+      px(3, 3, '#A68354', 10, 10);
+      // Outlined bounty notes & wax pins
+      px(2, 2, '#4A3824', 6, 7); px(3, 3, '#F6EED9', 4, 5);
+      px(4, 3, '#D13838', 1, 1); px(4, 5, '#4A3622', 2, 1);
+      px(8, 2, '#4A3824', 6, 8); px(9, 3, '#EFE3C5', 4, 6);
+      px(10, 3, goldHi, 1, 1); px(9, 5, '#4A3622', 3, 1); px(9, 7, '#8A2B3A', 2, 1);
+      px(4, 9, '#4A3824', 8, 5); px(5, 10, '#F7EFE0', 6, 3);
+      px(7, 10, '#D13838', 1, 1); px(5, 11, '#B65E24', 5, 1);
       break;
     }
     case 'watch_horn': {
-      // Curved brass-bound ivory watch horn
-      px(3, 8, '#EFE5CC', 3, 4);
-      px(5, 7, '#E6D6B0', 4, 4);
-      px(8, 5, '#DFCC9D', 4, 4);
-      px(11, 3, '#F2E8D0', 2, 3);
-      // Brass mouthpiece & band rings
-      px(2, 9, gold, 2, 3);
+      // Outlined curved brass-bound ivory watch horn
+      px(1, 8, '#3B2710', 6, 5);
+      px(4, 6, '#3B2710', 6, 6);
+      px(7, 4, '#3B2710', 6, 6);
+      px(10, 2, '#3B2710', 5, 6);
+      px(2, 9, gold, 2, 3); px(2, 9, goldHi, 1, 2);
+      px(4, 8, '#F2E8D0', 2, 3);
+      px(5, 7, '#E8D9B5', 4, 4);
       px(7, 6, '#B98728', 1, 5);
+      px(8, 5, '#F2E8D0', 4, 4);
       px(10, 4, gold, 1, 4);
-      px(12, 3, '#FFE28A', 2, 2);
+      px(11, 3, '#FFFFFF', 2, 3);
+      px(12, 3, goldHi, 2, 2);
       break;
     }
     case 'hearth_stew': {
-      // Steaming ceramic tavern bowl filled with golden herb stew
-      px(3, 8, '#8C5834', 10, 4);
+      // Outlined ceramic tavern bowl with hearty bubbling golden herb stew & steam
+      px(2, 7, '#2E1B0E', 12, 6);
+      px(3, 12, '#2E1B0E', 10, 3);
+      px(4, 6, '#2E1B0E', 8, 2);
+      px(3, 8, '#9C6238', 10, 4);
+      px(3, 8, '#B8794B', 10, 1);
       px(4, 12, '#6A4024', 8, 2);
-      px(4, 7, '#D8802C', 8, 2);
-      px(5, 6, '#F2AC3E', 6, 2);
-      px(6, 7, '#4A8E44', 2, 1); px(9, 7, '#F05B32', 1, 1);
-      // Subtle steam wisps
-      px(6, 3, '#EFEAE0', 1, 2); px(9, 2, '#EFEAE0', 1, 3); px(11, 4, '#EFEAE0', 1, 1);
+      px(4, 7, '#D87E29', 8, 2);
+      px(5, 6, '#F5B542', 6, 2);
+      px(6, 7, '#44943E', 2, 1); px(9, 7, '#F0562B', 1, 1);
+      px(6, 2, '#F7F3EA', 1, 3); px(9, 1, '#F7F3EA', 1, 4); px(11, 3, '#F7F3EA', 1, 2);
       break;
     }
     case 'watch_captain': {

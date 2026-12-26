@@ -61,9 +61,40 @@ import {
   extractRgbaFromImage,
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
+import {
+  createDepositLectern,
+  createLanternPole,
+  createMarkerPost,
+  createMossBrushBlock,
+  createPicnicCamp,
+  createSymmetryStation,
+  createTimberSawHorse,
+  createToolbeltRack,
+} from '../three/toolkitProps';
+import {
+  makeMcMat,
+  mcBrassTex,
+  mcCobbleTex,
+  mcDarkOakTex,
+  mcFabricTex,
+  mcGrassSideTex,
+  mcHeartTex,
+  mcOakPlankTex,
+  mcStoneBrickTex,
+  mcWaterTex,
+  mcWoolTex,
+} from '../three/mcPixelTextures';
 import { SpecialtyEmblem } from './ModSpaceHeader';
 
-export type DioramaKind = 'villager' | 'golem' | 'builder' | 'charter' | 'world' | 'watch';
+export type DioramaKind =
+  | 'villager'
+  | 'golem'
+  | 'builder'
+  | 'charter'
+  | 'world'
+  | 'watch'
+  | 'builderkit'
+  | 'trailkit';
 
 interface ModDioramaCard3DProps {
   kind: DioramaKind;
@@ -181,10 +212,10 @@ export function ModDioramaCard3D({
       kind === 'golem'
         ? createPixelTileTexture(['#9c978f', '#8e8a82', '#a8a39b', '#817d75'], 16, 4, 15)
         : createPixelTileTexture(['#6b9641', '#5f8a38', '#74a04a', '#568031'], 16, 4, 32);
-    const pedSideMat = new THREE.MeshStandardMaterial({
-      color: kind === 'golem' ? 0x6e6a64 : 0x735238,
-      roughness: 0.96,
-    });
+    const pedSideMat =
+      kind === 'golem'
+        ? makeMcMat(mcCobbleTex(19, 5, 1), { roughness: 0.96 })
+        : makeMcMat(mcGrassSideTex(21, 5, 1), { roughness: 0.96 });
     const pedBase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.65, 4.4), pedSideMat);
     pedBase.position.y = -0.5;
     pedBase.receiveShadow = true;
@@ -218,17 +249,18 @@ export function ModDioramaCard3D({
     let npcHeadRef: THREE.Object3D | null = null;
     let npcHead2Ref: THREE.Object3D | null = null;
     let rainRef: THREE.Points | null = null;
+    let holoRingRef: THREE.Group | null = null;
 
     if (kind === 'villager') {
       const poppy = createVoxelPoppy(0.75);
       poppy.position.set(1.65, 0, 1.05);
       stage.add(poppy);
 
+      const hTex = mcHeartTex();
       const hMesh = new THREE.Mesh(
         new THREE.BoxGeometry(0.28, 0.28, 0.28),
-        new THREE.MeshStandardMaterial({
-          color: 0xe64860,
-          emissive: 0x801a28,
+        makeMcMat(hTex, {
+          emissive: 0xa61f38,
           emissiveIntensity: 0.35,
           roughness: 0.35,
         }),
@@ -379,8 +411,8 @@ export function ModDioramaCard3D({
       stage.add(bob.group);
 
       // Animated rising voxel cottage wall blocks
-      const plankMat = new THREE.MeshStandardMaterial({ color: 0xb38652, roughness: 0.88 });
-      const cobbleMat = new THREE.MeshStandardMaterial({ color: 0x8e8980, roughness: 0.92 });
+      const plankMat = makeMcMat(mcOakPlankTex(601), { roughness: 0.88 });
+      const cobbleMat = makeMcMat(mcCobbleTex(603), { roughness: 0.92 });
       const blockDefs: Array<[number, number, number, THREE.Material]> = [
         [-0.38, 0.26, -0.95, cobbleMat],
         [0.18, 0.26, -0.95, cobbleMat],
@@ -396,11 +428,14 @@ export function ModDioramaCard3D({
       }
     } else if (kind === 'charter') {
       // Town Hall Charter Lectern + Festival Banner Pole + Oak Table + House Signpost
-      const darkOak = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-      const gold = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.35, roughness: 0.35 });
+      const darkOak = makeMcMat(mcDarkOakTex(611), { roughness: 0.88 });
+      const gold = makeMcMat(mcBrassTex(613), { metalness: 0.65, roughness: 0.32 });
 
       // Stone Town Hall dais
-      const dais = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 2.0), new THREE.MeshStandardMaterial({ color: 0xa5a096, roughness: 0.92 }));
+      const dais = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.24, 2.0),
+        makeMcMat(mcStoneBrickTex(615, 3, 2), { roughness: 0.92 }),
+      );
       dais.position.set(0, 0.12, -0.2);
       dais.receiveShadow = true;
       stage.add(dais);
@@ -457,11 +492,11 @@ export function ModDioramaCard3D({
         .catch(() => {});
     } else if (kind === 'world') {
       // Cobble road, timber bridge over sparkling stream, Road Lantern, Directional Signpost, Feed Trough, Surveyor's Post, Sheep & Storm Umbrella
-      const cobble = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.9 });
-      const plank = new THREE.MeshStandardMaterial({ color: 0xb1834d, roughness: 0.86 });
-      const darkOak = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-      const water = new THREE.MeshStandardMaterial({ color: 0x3b8ec4, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.88 });
-      const wool = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.95 });
+      const cobble = makeMcMat(mcCobbleTex(621, 1, 1), { roughness: 0.92 });
+      const plank = makeMcMat(mcOakPlankTex(623), { roughness: 0.86 });
+      const darkOak = makeMcMat(mcDarkOakTex(625), { roughness: 0.88 });
+      const water = makeMcMat(mcWaterTex(627, 3, 1), { roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.9 });
+      const wool = makeMcMat(mcWoolTex(629), { roughness: 0.95 });
 
       // Sparkling brook strip
       const brook = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.78), water);
@@ -520,11 +555,13 @@ export function ModDioramaCard3D({
       sBody.position.set(0, 0.48, 0);
       sBody.castShadow = true;
       sheepGroup.add(sBody);
-      const sHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.34), new THREE.MeshStandardMaterial({ color: 0xe3cbb0, roughness: 0.9 }));
+      const sFaceMat = makeMcMat(mcFabricTex('#e3cbb0', '#c7ac8f', '#f2e0ca', 631), { roughness: 0.92 });
+      const sHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.34), sFaceMat);
       sHead.position.set(0, 0.62, 0.44);
       sheepGroup.add(sHead);
+      const sLegMat = makeMcMat(mcFabricTex('#ccb49a', '#ab9277', '#e0cbb2', 633), { roughness: 0.92 });
       for (const [lx, lz] of [[-0.16, -0.22], [0.16, -0.22], [-0.16, 0.22], [0.16, 0.22]]) {
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), new THREE.MeshStandardMaterial({ color: 0xccb49a, roughness: 0.9 }));
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), sLegMat);
         leg.position.set(lx, 0.14, lz);
         sheepGroup.add(leg);
       }
@@ -578,7 +615,7 @@ export function ModDioramaCard3D({
     } else if (kind === 'watch') {
       const cobblePlaza = new THREE.Mesh(
         new THREE.BoxGeometry(3.8, 0.14, 3.0),
-        new THREE.MeshStandardMaterial({ color: 0x8e8980, roughness: 0.92 }),
+        makeMcMat(mcStoneBrickTex(641, 4, 3), { roughness: 0.92 }),
       );
       cobblePlaza.position.set(0, 0.07, 0);
       cobblePlaza.receiveShadow = true;
@@ -642,6 +679,56 @@ export function ModDioramaCard3D({
           stage.add(inn.group);
         })
         .catch(() => {});
+    } else if (kind === 'builderkit') {
+      const sym = createSymmetryStation();
+      sym.group.position.set(-1.12, 0, -0.24);
+      sym.group.scale.setScalar(0.84);
+      sym.group.rotation.y = 0.26;
+      holoRingRef = sym.ring;
+      stage.add(sym.group);
+
+      const post = createMarkerPost();
+      post.position.set(0.24, 0, -0.92);
+      post.scale.setScalar(0.86);
+      post.rotation.y = -0.14;
+      stage.add(post);
+
+      const brush = createMossBrushBlock();
+      brush.position.set(-0.18, 0, 0.94);
+      brush.scale.setScalar(0.86);
+      brush.rotation.y = 0.42;
+      stage.add(brush);
+
+      const pole = createLanternPole(darkRef.current);
+      pole.group.position.set(1.36, 0, 0.24);
+      pole.group.scale.setScalar(0.84);
+      flickerLanterns.push(pole.glowMat);
+      stage.add(pole.group);
+    } else if (kind === 'trailkit') {
+      const rack = createToolbeltRack();
+      rack.position.set(-1.26, 0, -0.58);
+      rack.scale.setScalar(0.84);
+      rack.rotation.y = 0.28;
+      stage.add(rack);
+
+      const saw = createTimberSawHorse();
+      saw.position.set(0.36, 0, -0.96);
+      saw.scale.setScalar(0.84);
+      saw.rotation.y = -0.18;
+      stage.add(saw);
+
+      const lectern = createDepositLectern();
+      lectern.position.set(1.28, 0, 0.62);
+      lectern.scale.setScalar(0.84);
+      lectern.rotation.y = -0.3;
+      stage.add(lectern);
+
+      const picnic = createPicnicCamp(darkRef.current);
+      picnic.group.position.set(-0.72, 0, 0.76);
+      picnic.group.scale.setScalar(0.82);
+      picnic.group.rotation.y = 0.18;
+      flickerLanterns.push(picnic.emberMat);
+      stage.add(picnic.group);
     }
 
     const ro = new ResizeObserver(() => {
@@ -707,6 +794,9 @@ export function ModDioramaCard3D({
       }
       if (npcHead2Ref) {
         npcHead2Ref.rotation.y = Math.sin(t * 0.72 + 1.2) * 0.16;
+      }
+      if (holoRingRef) {
+        holoRingRef.rotation.y = t * 0.9;
       }
       steamPuffs.forEach((puff, idx) => {
         const phase = (t * 0.55 + idx * 0.34) % 1;

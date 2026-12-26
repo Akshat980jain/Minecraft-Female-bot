@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "  M",
+    " P ",
+    "S  "
+  ],
+  "key": {
+    "M": "minecraft:moss_block",
+    "P": "minecraft:oak_planks",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "builderkit:moss_brush",
+    "count": 1
+  }
+}

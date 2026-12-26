@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    "IBI",
+    " I "
+  ],
+  "key": {
+    "R": "minecraft:red_dye",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:glass_bottle"
+  },
+  "result": {
+    "id": "trailkit:thermos_flask",
+    "count": 1
+  }
+}

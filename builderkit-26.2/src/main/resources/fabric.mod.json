@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "builderkit",
+  "version": "${version}",
+  "name": "Builder's Field Kit",
+  "description": "Symmetry wand & tape measure, chalk markers & stencils, moss/copper brush, torch launcher, and stackable lantern poles for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/builderkit/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.builderkit.BuilderKitMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

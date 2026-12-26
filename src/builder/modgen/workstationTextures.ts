@@ -57,19 +57,24 @@ function drawPlanks(
   seedOffset: number
 ) {
   for (let y = yStart; y < yEnd; y++) {
-    const isSeam = (y - yStart) % 4 === 3;
+    const rowInPlank = (y - yStart) % 4;
+    const isSeam = rowInPlank === 3;
+    const isTopHighlight = rowInPlank === 0;
     for (let x = 0; x < 16; x++) {
       if (isSeam) {
         px(x, y, seamColor);
       } else {
         const r = seeded(x * 13 + y * 29 + seedOffset);
-        const col = r < 0.25 ? palette[0] : r < 0.55 ? palette[1] : r < 0.85 ? palette[2] : palette[3];
+        let col = r < 0.2 ? palette[0] : r < 0.52 ? palette[1] : r < 0.82 ? palette[2] : palette[3];
+        if (isTopHighlight && r > 0.3) col = palette[3];
+        else if (rowInPlank === 2 && r < 0.38) col = palette[0];
         px(x, y, col);
       }
     }
-    if (!isSeam && (y - yStart) % 4 === 1) {
-      const jointX = (Math.floor((y - yStart) / 4) * 7 + 4 + seedOffset) % 14 + 1;
+    if (!isSeam && rowInPlank === 1) {
+      const jointX = ((Math.floor((y - yStart) / 4) * 7 + 4 + seedOffset) % 14) + 1;
       px(jointX, y - 1, seamColor, 1, 3);
+      if (jointX + 1 < 16) px(jointX + 1, y - 1, palette[3], 1, 1);
     }
   }
 }
@@ -80,19 +85,44 @@ function drawCobble(
   yEnd: number,
   seedOffset: number
 ) {
-  const tones = ['#5D5E5F', '#727475', '#858788', '#969899', '#67696A'];
-  for (let y = yStart; y < yEnd; y++) {
-    for (let x = 0; x < 16; x++) {
-      const r = seeded(x * 17 + y * 31 + seedOffset);
-      px(x, y, tones[Math.floor(r * tones.length)]);
+  // Deep mortar bed
+  px(0, yStart, '#343638', 16, yEnd - yStart);
+  const stoneMid = ['#636669', '#73767A', '#83868A', '#7A7D82', '#6C6F73'];
+  const stoneHi = ['#969A9E', '#A4A8AC', '#8F9398'];
+  const stoneLo = ['#4B4E51', '#53565A', '#45484B'];
+  const rowH = 4;
+  for (let rowStart = yStart; rowStart < yEnd; rowStart += rowH) {
+    const rowIdx = Math.floor((rowStart - yStart) / rowH);
+    const offset = rowIdx % 2 === 0 ? 0 : 3;
+    const h = Math.min(rowH - 1, yEnd - rowStart - (yEnd - rowStart >= 2 ? 1 : 0));
+    if (h <= 0) continue;
+    let x = -offset;
+    let colIdx = 0;
+    while (x < 16) {
+      const w = 4 + (Math.floor(seeded(rowIdx * 19 + colIdx * 11 + seedOffset) * 3));
+      const sx = Math.max(0, x);
+      const ex = Math.min(16, x + w - 1);
+      const sw = ex - sx;
+      if (sw > 0) {
+        const seed = rowIdx * 37 + colIdx * 23 + seedOffset;
+        const base = stoneMid[Math.floor(seeded(seed) * stoneMid.length)];
+        const hi = stoneHi[Math.floor(seeded(seed + 5) * stoneHi.length)];
+        const lo = stoneLo[Math.floor(seeded(seed + 9) * stoneLo.length)];
+        px(sx, rowStart, base, sw, h);
+        px(sx, rowStart, hi, sw, 1); // crisp top edge bevel
+        if (sx === x && sw > 1) px(sx, rowStart, hi, 1, Math.max(1, h - 1));
+        if (h >= 2) px(sx, rowStart + h - 1, lo, sw, 1); // bottom shadow lip
+        for (let dy = 0; dy < h; dy++) {
+          for (let dx = 0; dx < sw; dx++) {
+            const n = seeded((sx + dx) * 17 + (rowStart + dy) * 31 + seedOffset);
+            if (n > 0.84) px(sx + dx, rowStart + dy, hi);
+            else if (n < 0.14) px(sx + dx, rowStart + dy, lo);
+          }
+        }
+      }
+      x += w;
+      colIdx++;
     }
-  }
-  // Crisp mortar lines for readable cobblestone silhouette
-  if (yEnd - yStart >= 4) {
-    px(0, yStart, '#4F5051', 16, 1);
-    px(4, yStart + 1, '#505253', 1, Math.min(3, yEnd - yStart - 1));
-    px(11, yStart + 1, '#505253', 1, Math.min(3, yEnd - yStart - 1));
-    if (yStart + 3 < yEnd) px(0, yStart + 3, '#525455', 16, 1);
   }
 }
 
@@ -101,71 +131,88 @@ export function renderWorkstationTextureCanvas(specId: string): HTMLCanvasElemen
   if (!c) return null;
   const { canvas, px } = c;
 
-  const oak: [string, string, string, string] = ['#9D743F', '#AD834B', '#B99158', '#C39B62'];
-  const darkOak: [string, string, string, string] = ['#3F2916', '#4B311B', '#573920', '#634327'];
+  const oak: [string, string, string, string] = ['#8F6735', '#A57A42', '#BA8F53', '#CFA56A'];
+  const darkOak: [string, string, string, string] = ['#382312', '#472D17', '#58391F', '#6B4728'];
 
   switch (specId) {
     case 'wb_top': {
-      drawPlanks(px, 0, 16, oak, '#7D5A30', 11);
-      // Dark oak border rim
-      px(0, 0, '#745229', 16, 1);
-      px(0, 15, '#745229', 16, 1);
-      px(0, 0, '#745229', 1, 16);
-      px(15, 0, '#745229', 1, 16);
-      // Corner iron rivets
-      px(1, 1, '#8D959C');
-      px(14, 1, '#8D959C');
-      px(1, 14, '#8D959C');
-      px(14, 14, '#8D959C');
-      // Blueprint mat pinned to left side of workbench
-      px(2, 3, '#1D466A', 7, 9);
-      px(3, 4, '#29608E', 5, 7);
-      px(4, 5, '#D9E9F5', 3, 1);
-      px(4, 7, '#D9E9F5', 3, 3);
-      px(5, 7, '#29608E', 1, 2);
-      // Saw blade & wooden handle on right side
-      px(11, 2, '#B6C0C8', 2, 7);
-      px(12, 3, '#DCE3E8', 1, 5);
-      px(10, 9, '#7E4D24', 4, 3);
+      drawPlanks(px, 0, 16, oak, '#5E401F', 11);
+      // Dark beveled oak frame + inner highlight rim
+      px(0, 0, '#462E14', 16, 1);
+      px(0, 15, '#3E2811', 16, 1);
+      px(0, 0, '#462E14', 1, 16);
+      px(15, 0, '#3E2811', 1, 16);
+      px(1, 1, '#D7AF71', 14, 1);
+      px(1, 1, '#CFA56A', 1, 14);
+      // Forged iron corner rivets with specular highlight
+      px(1, 1, '#4C535A', 2, 2); px(1, 1, '#C5CDD4', 1, 1);
+      px(13, 1, '#4C535A', 2, 2); px(13, 1, '#C5CDD4', 1, 1);
+      px(1, 13, '#4C535A', 2, 2); px(1, 13, '#C5CDD4', 1, 1);
+      px(13, 13, '#4C535A', 2, 2); px(13, 13, '#C5CDD4', 1, 1);
+      // Outlined Blueprint mat pinned to left side of workbench
+      px(2, 3, '#10273B', 7, 10);
+      px(3, 4, '#245B8A', 5, 8);
+      px(3, 4, '#3675A8', 5, 1);
+      px(4, 5, '#EAF4FC', 3, 1);
+      px(4, 7, '#EAF4FC', 3, 3);
+      px(5, 8, '#245B8A', 1, 2);
+      px(3, 11, '#1A456A', 5, 1);
+      // Outlined steel saw blade & contoured oak handle on right side
+      px(10, 2, '#32383E', 4, 7);
+      px(11, 3, '#C2CCD4', 2, 5);
+      px(11, 3, '#EEF3F7', 1, 4);
+      px(10, 4, '#8A949E', 1, 1); px(10, 6, '#8A949E', 1, 1); // saw teeth
+      px(10, 9, '#3A210F', 4, 3);
       px(11, 10, '#A56A36', 2, 1);
-      // Measuring T-square pencil mark
-      px(10, 13, '#E8C054', 4, 1);
+      px(11, 9, '#C78649', 1, 1);
+      // Measuring brass ruler with crisp ticks
+      px(9, 13, '#543A0E', 5, 2);
+      px(10, 13, '#E8C054', 3, 1);
+      px(11, 13, '#543A0E', 1, 1);
       break;
     }
 
     case 'wb_front': {
-      // Upper oak cabinet
-      drawPlanks(px, 0, 11, oak, '#78562C', 23);
-      // Tabletop lip shadow
-      px(0, 0, '#C89F66', 16, 2);
-      px(0, 2, '#6A4923', 16, 1);
-      // Twin recessed tool drawers
-      px(2, 4, '#6E4C26', 5, 5);
-      px(3, 5, '#9A703C', 3, 3);
-      px(4, 6, '#DFB252', 1, 1); // Brass pull
+      // Upper oak cabinet with crisp overhanging tabletop shadow
+      drawPlanks(px, 0, 11, oak, '#5A3D1D', 23);
+      px(0, 0, '#D7AF71', 16, 2);
+      px(0, 0, '#ECC98D', 16, 1);
+      px(0, 2, '#4A2F14', 16, 1);
+      // Side timber stiles + rivets
+      px(0, 2, '#57391B', 1, 9);
+      px(15, 2, '#57391B', 1, 9);
+      // Twin recessed tool drawers with strong shadow frames & shining brass pulls
+      px(2, 4, '#432A12', 5, 5);
+      px(3, 5, '#9F743D', 3, 3);
+      px(3, 5, '#BF9256', 3, 1);
+      px(4, 6, '#F2C95A', 1, 1);
 
-      px(9, 4, '#6E4C26', 5, 5);
-      px(10, 5, '#9A703C', 3, 3);
-      px(11, 6, '#DFB252', 1, 1); // Brass pull
-      // Side timber stiles
-      px(0, 2, '#7D582E', 1, 9);
-      px(15, 2, '#7D582E', 1, 9);
-      // Cobblestone base plinth
+      px(9, 4, '#432A12', 5, 5);
+      px(10, 5, '#9F743D', 3, 3);
+      px(10, 5, '#BF9256', 3, 1);
+      px(11, 6, '#F2C95A', 1, 1);
+      // Cobblestone base plinth with dark transition shadow
+      px(0, 10, '#3D2712', 16, 1);
       drawCobble(px, 11, 16, 37);
       break;
     }
 
     case 'wb_side': {
-      drawPlanks(px, 0, 11, oak, '#78562C', 41);
-      px(0, 0, '#C89F66', 16, 2);
-      px(0, 2, '#6A4923', 16, 1);
-      // Hanging iron carpenter's square decal
-      px(5, 4, '#7E8790', 6, 1);
-      px(5, 4, '#7E8790', 1, 5);
-      px(6, 4, '#B9C3CA', 4, 1);
-      // Brass side peg
-      px(11, 6, '#D2A24B', 2, 1);
-      // Cobblestone base plinth
+      drawPlanks(px, 0, 11, oak, '#5A3D1D', 41);
+      px(0, 0, '#D7AF71', 16, 2);
+      px(0, 0, '#ECC98D', 16, 1);
+      px(0, 2, '#4A2F14', 16, 1);
+      px(0, 2, '#57391B', 1, 9);
+      px(15, 2, '#57391B', 1, 9);
+      // Outlined hanging iron carpenter's square
+      px(4, 4, '#2E3339', 7, 2);
+      px(4, 4, '#2E3339', 2, 6);
+      px(5, 4, '#C3CCD4', 5, 1);
+      px(5, 4, '#9AA4AE', 1, 5);
+      // Brass side peg with shadow
+      px(11, 6, '#593D10', 3, 2);
+      px(11, 6, '#E8BA4C', 2, 1);
+      px(0, 10, '#3D2712', 16, 1);
       drawCobble(px, 11, 16, 53);
       break;
     }
@@ -176,101 +223,130 @@ export function renderWorkstationTextureCanvas(specId: string): HTMLCanvasElemen
     }
 
     case 'wb_iron': {
+      // Hammered forged steel plate with bevel rim & corner rivets
       for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 16; x++) {
           const r = seeded(x * 11 + y * 19 + 83);
-          px(x, y, r < 0.3 ? '#5E656B' : r < 0.7 ? '#7E878E' : '#A9B2B8');
+          px(x, y, r < 0.25 ? '#4E555C' : r < 0.65 ? '#757E87' : r < 0.9 ? '#9AA4AE' : '#B8C1C9');
         }
       }
-      px(0, 0, '#C4CCD2', 16, 1);
-      px(0, 15, '#4A5056', 16, 1);
+      px(0, 0, '#D1D8DE', 16, 1);
+      px(0, 0, '#BDC5CC', 1, 16);
+      px(0, 15, '#33383E', 16, 1);
+      px(15, 0, '#33383E', 1, 16);
+      px(2, 2, '#3A4046', 2, 2); px(2, 2, '#DEE4E8', 1, 1);
+      px(12, 2, '#3A4046', 2, 2); px(12, 2, '#DEE4E8', 1, 1);
+      px(2, 12, '#3A4046', 2, 2); px(2, 12, '#C8D0D6', 1, 1);
+      px(12, 12, '#3A4046', 2, 2); px(12, 12, '#C8D0D6', 1, 1);
       break;
     }
 
     case 'desk_top': {
-      drawPlanks(px, 0, 16, darkOak, '#2D1D0F', 101);
-      // Outer timber trim + brass corner brackets
-      px(0, 0, '#322011', 16, 1);
-      px(0, 15, '#322011', 16, 1);
-      px(0, 0, '#322011', 1, 16);
-      px(15, 0, '#322011', 1, 16);
-      px(0, 0, '#D2A24B', 2, 2);
-      px(14, 0, '#D2A24B', 2, 2);
-      px(0, 14, '#D2A24B', 2, 2);
-      px(14, 14, '#D2A24B', 2, 2);
-      // Open blueprint & parchment drafting sheet
-      px(2, 3, '#EFE7D3', 9, 10);
-      px(3, 4, '#245075', 7, 8);
-      px(4, 5, '#D9E9F5', 5, 1);
-      px(4, 7, '#D9E9F5', 5, 3);
-      px(6, 7, '#245075', 1, 2);
-      // Inkwell & brass seal
-      px(12, 4, '#2A2F36', 2, 2);
-      px(12, 9, '#E4B13C', 2, 2);
-      px(13, 10, '#F5CF6B');
+      drawPlanks(px, 0, 16, darkOak, '#211409', 101);
+      // Outer dark frame + beveled highlight + brass corner plates
+      px(0, 0, '#221409', 16, 1);
+      px(0, 15, '#1D1107', 16, 1);
+      px(0, 0, '#221409', 1, 16);
+      px(15, 0, '#1D1107', 1, 16);
+      px(0, 0, '#8C621D', 3, 3); px(0, 0, '#F5D26A', 2, 2); px(0, 0, '#FFF1B8', 1, 1);
+      px(13, 0, '#8C621D', 3, 3); px(14, 0, '#F5D26A', 2, 2); px(14, 0, '#FFF1B8', 1, 1);
+      px(0, 13, '#8C621D', 3, 3); px(0, 14, '#E0B248', 2, 2);
+      px(13, 13, '#8C621D', 3, 3); px(14, 14, '#E0B248', 2, 2);
+      // Crisp outlined parchment drafting sheet & blueprint inset
+      px(2, 2, '#594228', 10, 12);
+      px(3, 3, '#F4EBD6', 8, 10);
+      px(3, 3, '#FFFFFF', 8, 1);
+      px(4, 4, '#1F4D75', 6, 8);
+      px(4, 5, '#2E6DA0', 6, 6);
+      px(5, 5, '#EAF4FC', 4, 1);
+      px(5, 7, '#EAF4FC', 4, 3);
+      px(6, 8, '#2E6DA0', 2, 2);
+      // Outlined inkwell & gleaming brass wax seal stamp
+      px(12, 4, '#16191D', 3, 3); px(13, 4, '#3D4856', 1, 1);
+      px(12, 9, '#6B4812', 3, 3); px(12, 9, '#F0C04A', 2, 2); px(12, 9, '#FFF0A8', 1, 1);
       break;
     }
 
     case 'desk_front': {
-      drawPlanks(px, 0, 16, darkOak, '#2A1B0E', 113);
+      drawPlanks(px, 0, 16, darkOak, '#1F1308', 113);
       // Tabletop beveled cap
-      px(0, 0, '#6B492A', 16, 2);
-      px(0, 2, '#2B1B0E', 16, 1);
-      // Recessed twin drawers with brass pulls
-      px(2, 4, '#2C1C0E', 5, 4);
-      px(3, 5, '#583A21', 3, 2);
-      px(4, 5, '#E4B13C');
+      px(0, 0, '#7B5532', 16, 2);
+      px(0, 0, '#966A40', 16, 1);
+      px(0, 2, '#1E1208', 16, 1);
+      px(0, 2, '#28180B', 1, 14);
+      px(15, 2, '#28180B', 1, 14);
+      // Twin recessed drawers with bright brass pulls
+      px(2, 4, '#1E1208', 5, 4);
+      px(3, 5, '#5E3D22', 3, 2);
+      px(3, 5, '#775030', 3, 1);
+      px(4, 5, '#F5CB5C');
 
-      px(9, 4, '#2C1C0E', 5, 4);
-      px(10, 5, '#583A21', 3, 2);
-      px(11, 5, '#E4B13C');
-      // Signature Blueprint Blue cloth banner strip with brass edge
-      px(2, 10, '#245075', 12, 4);
-      px(2, 10, '#DFB252', 12, 1);
-      px(5, 11, '#F2C65A', 6, 1);
-      px(7, 12, '#DCE7F0', 2, 1);
+      px(9, 4, '#1E1208', 5, 4);
+      px(10, 5, '#5E3D22', 3, 2);
+      px(10, 5, '#775030', 3, 1);
+      px(11, 5, '#F5CB5C');
+      // Signature Blueprint Blue cloth banner strip with outlined gold border
+      px(1, 9, '#162F47', 14, 6);
+      px(2, 10, '#245985', 12, 4);
+      px(2, 10, '#F0C04A', 12, 1);
+      px(2, 13, '#B58322', 12, 1);
+      px(5, 11, '#FFE07A', 6, 1);
+      px(7, 12, '#EAF4FC', 2, 1);
       break;
     }
 
     case 'desk_side': {
-      drawPlanks(px, 0, 16, darkOak, '#2A1B0E', 127);
-      px(0, 0, '#6B492A', 16, 2);
-      px(0, 2, '#2B1B0E', 16, 1);
-      // Framed brass corner accents
-      px(2, 4, '#332111', 12, 9);
-      px(3, 5, '#52361E', 10, 7);
-      px(3, 5, '#C99B42');
-      px(12, 5, '#C99B42');
-      px(3, 11, '#C99B42');
-      px(12, 11, '#C99B42');
+      drawPlanks(px, 0, 16, darkOak, '#1F1308', 127);
+      px(0, 0, '#7B5532', 16, 2);
+      px(0, 0, '#966A40', 16, 1);
+      px(0, 2, '#1E1208', 16, 1);
+      // Deep recessed panel with bright brass corner rivets
+      px(2, 4, '#21140A', 12, 9);
+      px(3, 5, '#583A20', 10, 7);
+      px(3, 5, '#6F4A2B', 10, 1);
+      px(3, 5, '#F0C04A'); px(12, 5, '#F0C04A');
+      px(3, 11, '#D49E35'); px(12, 11, '#D49E35');
       break;
     }
 
     case 'desk_bottom': {
-      drawPlanks(px, 0, 16, darkOak, '#291A0D', 139);
+      drawPlanks(px, 0, 16, darkOak, '#1D1107', 139);
       break;
     }
 
     case 'desk_brass': {
+      // Brushed antique brass plate with specular edge & corner rivets
       for (let y = 0; y < 16; y++) {
         for (let x = 0; x < 16; x++) {
           const r = seeded(x * 7 + y * 23 + 151);
-          px(x, y, r < 0.25 ? '#9E7128' : r < 0.65 ? '#CFA049' : '#ECC66C');
+          px(x, y, r < 0.25 ? '#8C621D' : r < 0.65 ? '#CFA042' : r < 0.9 ? '#ECC660' : '#F8DF8A');
         }
       }
-      px(0, 0, '#F6DA8E', 16, 1);
-      px(0, 15, '#7A5419', 16, 1);
+      px(0, 0, '#FFF1B8', 16, 1);
+      px(0, 0, '#F5D472', 1, 16);
+      px(0, 15, '#5E3E10', 16, 1);
+      px(15, 0, '#5E3E10', 1, 16);
+      px(2, 2, '#6A4712', 2, 2); px(2, 2, '#FFF1B8', 1, 1);
+      px(12, 2, '#6A4712', 2, 2); px(12, 2, '#FFF1B8', 1, 1);
+      px(2, 12, '#6A4712', 2, 2); px(2, 12, '#F5D472', 1, 1);
+      px(12, 12, '#6A4712', 2, 2); px(12, 12, '#F5D472', 1, 1);
       break;
     }
 
     case 'desk_lantern': {
-      px(0, 0, '#3B2F22', 16, 16);
-      px(2, 2, '#FFD77A', 12, 12);
-      px(3, 3, '#FFF0B8', 10, 8);
-      px(5, 4, '#FFFFFF', 4, 4);
-      // Iron crossbars
-      px(7, 2, '#4A3B2A', 2, 12);
-      px(2, 8, '#4A3B2A', 12, 2);
+      // Forged dark wrought-iron lantern cage with glowing amber-white core
+      px(0, 0, '#1B1F24', 16, 16);
+      px(1, 1, '#3B424A', 14, 14);
+      px(1, 1, '#66707A', 2, 1); px(13, 1, '#66707A', 2, 1);
+      px(2, 2, '#C97B18', 12, 12);
+      px(3, 3, '#FFA92E', 10, 10);
+      px(4, 4, '#FFD766', 8, 8);
+      px(5, 4, '#FFF2AE', 6, 6);
+      px(6, 5, '#FFFFFF', 4, 4);
+      // Dark wrought-iron mullion crossbars
+      px(7, 1, '#262B31', 2, 14);
+      px(1, 7, '#262B31', 14, 2);
+      px(7, 7, '#3B424A', 1, 1);
       break;
     }
   }

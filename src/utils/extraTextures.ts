@@ -304,52 +304,70 @@ export function createBabyFemaleAsset(
  */
 export function createModIconAsset(palette: FemaleSkinPalette): GeneratedTextureAsset {
   const [canvas, ctx] = makeCanvas(128, 128);
-  // Rich pine gradient backdrop
-  const grad = ctx.createLinearGradient(0, 0, 128, 128);
-  grad.addColorStop(0, '#0f3d2e');
-  grad.addColorStop(1, '#1b6b4a');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 128);
+  const px = (x: number, y: number, w: number, h: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
 
-  // Subtle pixel frame
-  ctx.fillStyle = '#34d399';
-  ctx.fillRect(4, 4, 120, 4);
-  ctx.fillRect(4, 120, 120, 4);
-  ctx.fillRect(4, 4, 4, 120);
-  ctx.fillRect(120, 4, 4, 120);
+  // Rich pine backdrop + subtle pixel bevel frame matching toolkit/expansion icons
+  px(0, 0, 128, 128, '#0b2920');
+  px(6, 6, 116, 116, '#154d38');
+  px(6, 6, 116, 6, '#6ee7b7');
+  px(6, 116, 116, 6, '#0d3627');
+  px(6, 6, 6, 116, '#34d399');
+  px(116, 6, 6, 116, '#0d3627');
+  // Brass corner rivets
+  px(8, 8, 6, 6, '#fde68a'); px(114, 8, 6, 6, '#fde68a');
+  px(8, 114, 6, 6, '#d9a441'); px(114, 114, 6, 6, '#d9a441');
+  // Subtle inner pixel grid
+  px(12, 12, 104, 104, '#1b5f45');
+  for (let g = 28; g < 112; g += 16) {
+    px(12, g, 104, 2, '#1e694d');
+  }
 
-  // Stylized pixel villager bust centered in icon
+  // Stylized pixel villager bust with crisp 4px dark Minecraft outline
   const skin = palette.skinColor || '#bd8b72';
   const cloth = palette.clothColor || '#6d4c33';
   const hair = palette.recolorHair ? palette.hairColor : '#edcc87';
 
-  // Robe shoulders
-  ctx.fillStyle = cloth;
-  ctx.fillRect(28, 86, 72, 34);
-  ctx.fillStyle = '#3d281a';
-  ctx.fillRect(28, 102, 72, 10);
+  // Outline silhouette
+  px(24, 82, 80, 38, '#1b1410');
+  px(32, 22, 64, 68, '#1b1410');
+  px(28, 14, 72, 24, '#1b1410');
+  px(28, 30, 16, 50, '#1b1410');
+  px(84, 30, 16, 50, '#1b1410');
 
-  // Head
-  ctx.fillStyle = skin;
-  ctx.fillRect(36, 26, 56, 62);
+  // Robe shoulders & belt trim
+  px(28, 86, 72, 32, cloth);
+  px(28, 86, 72, 4, '#8f6748');
+  px(28, 102, 72, 10, '#3d281a');
+  px(58, 100, 12, 14, '#e6b23d');
+  px(60, 102, 8, 10, '#fff0a8');
 
-  // Hair cap + side locks
-  ctx.fillStyle = hair;
-  ctx.fillRect(32, 18, 64, 18);
-  ctx.fillRect(32, 34, 10, 42);
-  ctx.fillRect(86, 34, 10, 42);
+  // Head with brow/chin shading
+  px(36, 28, 56, 58, skin);
+  px(36, 80, 56, 6, '#9c6e58');
 
-  // Eyes (emerald accents)
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(46, 54, 12, 8);
-  ctx.fillRect(70, 54, 12, 8);
-  ctx.fillStyle = '#1ca04f';
-  ctx.fillRect(52, 54, 6, 8);
-  ctx.fillRect(70, 54, 6, 8);
+  // Hair cap + side locks + highlight streak
+  px(32, 18, 64, 18, hair);
+  px(36, 18, 56, 4, '#fef3c7');
+  px(32, 34, 10, 42, hair);
+  px(86, 34, 10, 42, hair);
 
-  // Subtle nose
-  ctx.fillStyle = '#9c6e58';
-  ctx.fillRect(60, 62, 8, 14);
+  // Expressive emerald eyes + subtle brows
+  px(44, 48, 16, 4, '#3d281a');
+  px(68, 48, 16, 4, '#3d281a');
+  px(46, 54, 12, 8, '#f8fafc');
+  px(70, 54, 12, 8, '#f8fafc');
+  px(52, 54, 6, 8, '#16a34a');
+  px(70, 54, 6, 8, '#16a34a');
+  px(54, 54, 2, 4, '#86efac');
+  px(72, 54, 2, 4, '#86efac');
+
+  // Iconic villager nose with bevel
+  px(58, 60, 12, 18, '#7a5240');
+  px(60, 62, 8, 14, '#9c6e58');
+  px(60, 62, 4, 10, '#b5846c');
 
   return {
     id: 'icon',

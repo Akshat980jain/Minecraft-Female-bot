@@ -65,6 +65,22 @@ import {
   extractRgbaFromImage,
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
+import {
+  makeMcMat,
+  mcBrassTex,
+  mcCobbleTex,
+  mcCottageDoorTex,
+  mcCottageWindowTex,
+  mcDarkOakTex,
+  mcFabricTex,
+  mcHeartTex,
+  mcLogBarkTex,
+  mcOakPlankTex,
+  mcShingleRoofTex,
+  mcStoneBrickTex,
+  mcWaterTex,
+  mcWoolTex,
+} from '../three/mcPixelTextures';
 
 export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders' | 'charter' | 'world' | 'watch';
 
@@ -118,17 +134,18 @@ function buildMiniOakCottage(darkMode: boolean): {
   const p = getGoldenHourPalette(darkMode);
   const group = new THREE.Group();
 
-  const cobbleTex = createPixelTileTexture(['#8e8980', '#7e7971', '#99948b', '#736f67'], 16, 2, 101);
-  const plankTex = createPixelTileTexture(['#b38652', '#a67947', '#be925e', '#996e3e'], 16, 2, 202);
-  const logMat = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.92 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a482b, roughness: 0.88 });
-  const plankMat = new THREE.MeshStandardMaterial({ map: plankTex, roughness: 0.9 });
-  const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.94 });
-  const doorMat = new THREE.MeshStandardMaterial({ color: 0x54361d, roughness: 0.88 });
-  const windowMat = new THREE.MeshStandardMaterial({
-    color: 0xffe6a6,
+  const cobbleTex = mcCobbleTex(101, 2, 1);
+  const plankTex = mcOakPlankTex(202, 2, 2);
+  const logMat = makeMcMat(mcLogBarkTex(205), { roughness: 0.92 });
+  const roofMat = makeMcMat(mcShingleRoofTex('#7a482b', '#4d2b18', '#995c39', 207, 3, 1), { roughness: 0.88 });
+  const plankMat = makeMcMat(plankTex, { roughness: 0.9 });
+  const cobbleMat = makeMcMat(cobbleTex, { roughness: 0.94 });
+  const doorMat = makeMcMat(mcCottageDoorTex(), { roughness: 0.86 });
+  const winTex = mcCottageWindowTex();
+  const windowMat = makeMcMat(winTex, {
     emissive: p.lanternEmissiveHex,
-    emissiveIntensity: darkMode ? 1.1 : 0.35,
+    emissiveIntensity: darkMode ? 1.05 : 0.35,
+    emissiveMap: winTex,
     roughness: 0.25,
   });
 
@@ -194,17 +211,14 @@ function buildMiniOakCottage(darkMode: boolean): {
 
 function buildVillageWell(darkMode: boolean): THREE.Group {
   const group = new THREE.Group();
-  const cobbleMat = new THREE.MeshStandardMaterial({ color: 0x8e8980, roughness: 0.92 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x614126, roughness: 0.9 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a482b, roughness: 0.88 });
-  const waterMat = new THREE.MeshPhysicalMaterial({
-    color: darkMode ? 0x2c6082 : 0x3b8fbf,
-    roughness: 0.14,
-    metalness: 0.05,
-    transmission: 0.45,
-    thickness: 0.4,
+  const cobbleMat = makeMcMat(mcCobbleTex(231, 2, 1), { roughness: 0.92 });
+  const woodMat = makeMcMat(mcDarkOakTex(233), { roughness: 0.9 });
+  const roofMat = makeMcMat(mcShingleRoofTex('#7a482b', '#4d2b18', '#995c39', 235, 2, 1), { roughness: 0.88 });
+  const waterMat = makeMcMat(mcWaterTex(237), {
+    roughness: 0.18,
+    metalness: 0.08,
     transparent: true,
-    opacity: 0.88,
+    opacity: darkMode ? 0.84 : 0.9,
   });
 
   // Outer stone rim
@@ -400,7 +414,7 @@ export function HeroVillage3D({
     const grassTex = createPixelTileTexture(['#68953f', '#5d8a37', '#74a047', '#568031'], 16, 12, 12);
     const dirtTex = createPixelTileTexture(['#78563a', '#6c4b32', '#825e40', '#63432c'], 16, 8, 44);
     const pathTex = createPixelTileTexture(['#c4a678', '#b8986b', '#cfaF82', '#aa8c5f'], 16, 5, 88);
-    const stoneTex = createPixelTileTexture(['#9d9991', '#908c84', '#a8a49c', '#827e77'], 16, 3, 77);
+    const stoneTex = mcStoneBrickTex(77, 4, 4);
 
     const islandDirt = new THREE.Mesh(
       new THREE.BoxGeometry(25.6, 2.2, 18.0),
@@ -521,9 +535,9 @@ export function HeroVillage3D({
     // --- DISTRICT 4: Village Charter & Life (west wing) ---
     const charterZone = new THREE.Group();
     charterZone.position.set(-8.2, 0, -2.5);
-    const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-    const oakMat = new THREE.MeshStandardMaterial({ color: 0xb48850, roughness: 0.85 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.35, roughness: 0.35 });
+    const darkOakMat = makeMcMat(mcDarkOakTex(701), { roughness: 0.88 });
+    const oakMat = makeMcMat(mcOakPlankTex(703), { roughness: 0.85 });
+    const goldMat = makeMcMat(mcBrassTex(705), { metalness: 0.65, roughness: 0.32 });
 
     const dais = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.2, 3.8), plazaMat);
     dais.position.set(0, 0.1, 0);
@@ -568,15 +582,14 @@ export function HeroVillage3D({
     // --- DISTRICT 5: Village World & Weather (east wing) ---
     const worldZone = new THREE.Group();
     worldZone.position.set(8.4, 0, -2.4);
-    const cobbleRoadMat = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.9 });
-    const brookMat = new THREE.MeshStandardMaterial({
-      color: 0x3b8ec4,
+    const cobbleRoadMat = makeMcMat(mcCobbleTex(711), { roughness: 0.92 });
+    const brookMat = makeMcMat(mcWaterTex(713, 4, 1), {
       roughness: 0.2,
-      metalness: 0.1,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
     });
-    const woolMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.95 });
+    const woolMat = makeMcMat(mcWoolTex(715), { roughness: 0.95 });
 
     // Sparkling brook + cobble road + timber bridge
     const wBrook = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 0.95), brookMat);
@@ -631,15 +644,13 @@ export function HeroVillage3D({
     sBody.castShadow = true;
     const sHead = new THREE.Mesh(
       new THREE.BoxGeometry(0.38, 0.34, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0xe3cbb0, roughness: 0.9 }),
+      makeMcMat(mcFabricTex('#e3cbb0', '#c7ac8f', '#f2e0ca', 721), { roughness: 0.92 }),
     );
     sHead.position.set(0, 0.72, 0.52);
     heroSheep.add(sBody, sHead);
+    const sLegMat = makeMcMat(mcFabricTex('#ccb49a', '#ab9277', '#e0cbb2', 723), { roughness: 0.92 });
     for (const [lx, lz] of [[-0.2, -0.26], [0.2, -0.26], [-0.2, 0.26], [0.2, 0.26]]) {
-      const leg = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 0.34, 0.14),
-        new THREE.MeshStandardMaterial({ color: 0xccb49a, roughness: 0.9 }),
-      );
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.14), sLegMat);
       leg.position.set(lx, 0.17, lz);
       heroSheep.add(leg);
     }
@@ -738,11 +749,10 @@ export function HeroVillage3D({
     scene.add(motes);
 
     // Floating crimson heart cube above villagers
-    const heartMat = new THREE.MeshStandardMaterial({
-      color: 0xe64860,
-      emissive: 0x801a28,
+    const heartMat = makeMcMat(mcHeartTex(), {
+      emissive: 0xa61f38,
       emissiveIntensity: 0.35,
-      roughness: 0.4,
+      roughness: 0.38,
     });
     const heartMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), heartMat);
     heartMesh.position.set(-4.8, 2.75, 2.4);
@@ -1159,10 +1169,10 @@ export function HeroVillage3D({
       <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-start justify-between gap-4">
         <div className="bg-morning-surface/92 dark:bg-dusk-surface/92 border border-morning-border dark:border-dusk-border rounded-xl px-4 py-2.5 shadow-sm max-w-md">
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink leading-tight">
-            Six Standalone Fabric Mods
+            Eight Standalone Fabric Mods
           </h1>
           <p className="text-xs text-morning-sub dark:text-dusk-sub mt-0.5">
-            Villagers · Golems · Builders · Charter &amp; Life · World &amp; Weather · Watch &amp; Hearth
+            Villagers · Golems · Builders · Charter · World · Watch · Field Kit · Trail Kit
           </p>
         </div>
 

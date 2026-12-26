@@ -367,8 +367,11 @@ export function disposeObjectTree(obj: THREE.Object3D) {
       child.geometry.dispose();
       const mats = Array.isArray(child.material) ? child.material : [child.material];
       mats.forEach((m) => {
-        if (m instanceof THREE.MeshStandardMaterial && m.map?.userData?.disposeWithTree) {
-          m.map.dispose();
+        if (m instanceof THREE.MeshStandardMaterial) {
+          if (m.map?.userData?.disposeWithTree) m.map.dispose();
+          if (m.emissiveMap && m.emissiveMap !== m.map && m.emissiveMap.userData?.disposeWithTree) {
+            m.emissiveMap.dispose();
+          }
         }
         m.dispose();
       });

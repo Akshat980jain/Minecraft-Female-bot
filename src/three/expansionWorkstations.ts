@@ -1,5 +1,24 @@
 import * as THREE from 'three';
 import { renderExpansionTextureCanvas } from '../utils/expansionTextures';
+import {
+  makeMcMat,
+  mcBrassTex,
+  mcBurlapTex,
+  mcCobbleTex,
+  mcDarkOakTex,
+  mcEmberTex,
+  mcFabricTex,
+  mcHayTex,
+  mcIronTex,
+  mcLanternCageTex,
+  mcLanternEmissiveTex,
+  mcLeatherTex,
+  mcOakPlankTex,
+  mcShingleRoofTex,
+  mcSteelTex,
+  mcStoneBrickTex,
+  mcWaterTex,
+} from './mcPixelTextures';
 
 function makeExpansionTex(specId: string, fallbackHex: string): THREE.CanvasTexture {
   const canvas = renderExpansionTextureCanvas(specId);
@@ -61,14 +80,14 @@ export function createCharterLectern(): THREE.Group {
     map: makeExpansionTex('charter_lectern_side', '#4a2f18'),
     roughness: 0.84,
   });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x452c17, roughness: 0.88 });
-  const oakTrimMat = new THREE.MeshStandardMaterial({ color: 0xb68a4f, roughness: 0.84 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x767b82, roughness: 0.9 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xa62e31, roughness: 0.82 });
-  const royalMat = new THREE.MeshStandardMaterial({ color: 0x1f476c, roughness: 0.76 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf4ebd6, roughness: 0.92 });
-  const inkMat = new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.35, metalness: 0.25 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(401), { roughness: 0.88 });
+  const oakTrimMat = makeMcMat(mcOakPlankTex(403), { roughness: 0.84 });
+  const stoneMat = makeMcMat(mcStoneBrickTex(405), { roughness: 0.9 });
+  const brassMat = makeMcMat(mcBrassTex(407), { metalness: 0.65, roughness: 0.3 });
+  const crimsonMat = makeMcMat(mcFabricTex('#a62e31', '#781d20', '#cf484c', 409), { roughness: 0.84 });
+  const royalMat = makeMcMat(mcFabricTex('#1f476c', '#132e47', '#306699', 411), { roughness: 0.78 });
+  const creamMat = makeMcMat(mcFabricTex('#f4ebd6', '#d4c5a3', '#fffaf0', 413), { roughness: 0.92 });
+  const inkMat = makeMcMat(mcIronTex(415), { roughness: 0.35, metalness: 0.25 });
 
   // Tiered stone & dark-oak plinth grounded flush at y = 0
   const stonePlinth = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.14, 1.06), stoneMat);
@@ -195,12 +214,12 @@ export function createOakHallTable(isDark = false): {
     map: makeExpansionTex('oak_table', '#b48850'),
     roughness: 0.78,
   });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-  const oakSideMat = new THREE.MeshStandardMaterial({ color: 0x9b703d, roughness: 0.84 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.42 });
-  const runnerMat = new THREE.MeshStandardMaterial({ color: 0xede2c8, roughness: 0.9 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xb93e36, roughness: 0.82 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(421), { roughness: 0.88 });
+  const oakSideMat = makeMcMat(mcOakPlankTex(423), { roughness: 0.84 });
+  const brassMat = makeMcMat(mcBrassTex(425), { metalness: 0.65, roughness: 0.3 });
+  const ironMat = makeMcMat(mcIronTex(427), { metalness: 0.55, roughness: 0.42 });
+  const runnerMat = makeMcMat(mcFabricTex('#ede2c8', '#ccbda0', '#fffaf0', 429), { roughness: 0.9 });
+  const crimsonMat = makeMcMat(mcFabricTex('#b93e36', '#85241e', '#de5b52', 431), { roughness: 0.82 });
 
   // 4 legs with brass foot caps grounded flush at y = 0
   const legPositions: Array<[number, number]> = [
@@ -260,11 +279,12 @@ export function createOakHallTable(isDark = false): {
   }
 
   // Brass tabletop lantern (left)
-  const lanternMat = new THREE.MeshStandardMaterial({
-    color: 0xffd27a,
+  const oakLanternTex = mcLanternCageTex(433);
+  const lanternMat = makeMcMat(oakLanternTex, {
     emissive: 0xffaa33,
-    emissiveIntensity: isDark ? 1.55 : 0.72,
-    roughness: 0.22,
+    emissiveIntensity: isDark ? 1.45 : 0.72,
+    emissiveMap: mcLanternEmissiveTex(),
+    roughness: 0.24,
   });
   const lantern = new THREE.Group();
   const lBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.26), ironMat);
@@ -313,11 +333,11 @@ export function createFeedTrough(): THREE.Group {
     map: makeExpansionTex('feed_trough_top', '#d8b243'),
     roughness: 0.92,
   });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x464c54, metalness: 0.62, roughness: 0.38 });
-  const hayLightMat = new THREE.MeshStandardMaterial({ color: 0xecd06b, roughness: 0.94 });
-  const hayMidMat = new THREE.MeshStandardMaterial({ color: 0xd0a636, roughness: 0.94 });
-  const waterMat = new THREE.MeshStandardMaterial({ color: 0x3b8ec4, roughness: 0.18, metalness: 0.1 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(441), { roughness: 0.88 });
+  const ironMat = makeMcMat(mcIronTex(443), { metalness: 0.62, roughness: 0.38 });
+  const hayLightMat = makeMcMat(mcHayTex(445), { roughness: 0.94 });
+  const hayMidMat = makeMcMat(mcHayTex(447), { roughness: 0.94 });
+  const waterMat = makeMcMat(mcWaterTex(449), { roughness: 0.22, metalness: 0.08 });
 
   // Sturdy timber trestle X-legs lifting trough off the ground
   for (const sx of [-0.54, 0.54]) {
@@ -434,13 +454,13 @@ export function createSurveyorsPost(isDark = false): {
     map: makeExpansionTex('surveyors_post_side', '#9e743d'),
     roughness: 0.84,
   });
-  const cobbleMat = new THREE.MeshStandardMaterial({ color: 0x7c8188, roughness: 0.92 });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.7, roughness: 0.28 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.42 });
-  const tealMat = new THREE.MeshStandardMaterial({ color: 0x1f6f65, roughness: 0.76 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xc93a3a, roughness: 0.75 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xede2c6, roughness: 0.9 });
+  const cobbleMat = makeMcMat(mcCobbleTex(451), { roughness: 0.92 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(453), { roughness: 0.88 });
+  const brassMat = makeMcMat(mcBrassTex(455), { metalness: 0.7, roughness: 0.28 });
+  const ironMat = makeMcMat(mcIronTex(457), { metalness: 0.55, roughness: 0.42 });
+  const tealMat = makeMcMat(mcFabricTex('#1f6f65', '#134a43', '#309689', 459), { roughness: 0.76 });
+  const crimsonMat = makeMcMat(mcFabricTex('#c93a3a', '#8c2222', '#e85d5d', 461), { roughness: 0.75 });
+  const creamMat = makeMcMat(mcFabricTex('#ede2c6', '#c9bc9d', '#fff9e8', 463), { roughness: 0.9 });
 
   // Cobblestone foundation footing grounded flush at y = 0
   const base = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.24, 1.04), cobbleMat);
@@ -511,10 +531,11 @@ export function createSurveyorsPost(isDark = false): {
   group.add(scroll, tie);
 
   // Mini corner brass lantern glowing at dusk
-  const lanternMat = new THREE.MeshStandardMaterial({
-    color: 0xffd27a,
+  const survLanternTex = mcLanternCageTex(465);
+  const lanternMat = makeMcMat(survLanternTex, {
     emissive: 0xffaa33,
-    emissiveIntensity: isDark ? 1.5 : 0.65,
+    emissiveIntensity: isDark ? 1.4 : 0.65,
+    emissiveMap: mcLanternEmissiveTex(),
     roughness: 0.25,
   });
   const lampPost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.08), ironMat);
@@ -539,12 +560,12 @@ export function createFestivalPole(): { group: THREE.Group; ribbons: THREE.Group
     map: makeExpansionTex('festival_pole', '#c9a15c'),
     roughness: 0.78,
   });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x452c17, roughness: 0.88 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x7a7f86, roughness: 0.9 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xd93d3d, roughness: 0.8 });
-  const goldClothMat = new THREE.MeshStandardMaterial({ color: 0xf2be32, roughness: 0.82 });
-  const pineClothMat = new THREE.MeshStandardMaterial({ color: 0x287551, roughness: 0.82 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(471), { roughness: 0.88 });
+  const stoneMat = makeMcMat(mcStoneBrickTex(473), { roughness: 0.9 });
+  const brassMat = makeMcMat(mcBrassTex(475), { metalness: 0.65, roughness: 0.3 });
+  const crimsonMat = makeMcMat(mcFabricTex('#d93d3d', '#992222', '#f26666', 477), { roughness: 0.82 });
+  const goldClothMat = makeMcMat(mcFabricTex('#f2be32', '#b88a18', '#ffdf6b', 479), { roughness: 0.82 });
+  const pineClothMat = makeMcMat(mcFabricTex('#287551', '#184d34', '#3d996e', 481), { roughness: 0.82 });
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.62), stoneMat);
   base.position.y = 0.07;
@@ -595,11 +616,11 @@ export function createHouseSignpost(): THREE.Group {
     map: makeExpansionTex('house_signpost', '#efe5cc'),
     roughness: 0.8,
   });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0xa47944, roughness: 0.86 });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x452c17, roughness: 0.88 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x767b82, roughness: 0.9 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.45 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
+  const oakMat = makeMcMat(mcOakPlankTex(483), { roughness: 0.86 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(485), { roughness: 0.88 });
+  const stoneMat = makeMcMat(mcCobbleTex(487), { roughness: 0.92 });
+  const ironMat = makeMcMat(mcIronTex(489), { metalness: 0.55, roughness: 0.45 });
+  const brassMat = makeMcMat(mcBrassTex(491), { metalness: 0.65, roughness: 0.3 });
 
   const footing = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.56), stoneMat);
   footing.position.y = 0.07;
@@ -641,15 +662,14 @@ export function createHouseSignpost(): THREE.Group {
  */
 export function createRoadLantern(isDark = false): { group: THREE.Group; lanternMat: THREE.MeshStandardMaterial } {
   const group = new THREE.Group();
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x452c17, roughness: 0.88 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x767b82, roughness: 0.9 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.45 });
-  const lampTex = makeExpansionTex('road_lantern', '#ffd27a');
-  const lanternMat = new THREE.MeshStandardMaterial({
-    map: lampTex,
-    color: 0xfff0be,
+  const darkOakMat = makeMcMat(mcDarkOakTex(493), { roughness: 0.88 });
+  const stoneMat = makeMcMat(mcCobbleTex(495), { roughness: 0.92 });
+  const ironMat = makeMcMat(mcIronTex(497), { metalness: 0.55, roughness: 0.45 });
+  const lampTex = mcLanternCageTex(499);
+  const lanternMat = makeMcMat(lampTex, {
     emissive: 0xffaa33,
-    emissiveIntensity: isDark ? 1.55 : 0.78,
+    emissiveIntensity: isDark ? 1.45 : 0.78,
+    emissiveMap: mcLanternEmissiveTex(),
     roughness: 0.25,
   });
 
@@ -693,11 +713,11 @@ export function createDirectionalSignpost(): THREE.Group {
     map: makeExpansionTex('directional_signpost', '#efe5cc'),
     roughness: 0.82,
   });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0xa47944, roughness: 0.86 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xefe5cc, roughness: 0.9 });
-  const tealMat = new THREE.MeshStandardMaterial({ color: 0x1f6f65, roughness: 0.78 });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x767b82, roughness: 0.9 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.45 });
+  const oakMat = makeMcMat(mcOakPlankTex(501), { roughness: 0.86 });
+  const creamMat = makeMcMat(mcFabricTex('#efe5cc', '#c9bc9d', '#fff9e8', 503), { roughness: 0.9 });
+  const tealMat = makeMcMat(mcFabricTex('#1f6f65', '#134a43', '#309689', 505), { roughness: 0.78 });
+  const stoneMat = makeMcMat(mcCobbleTex(507), { roughness: 0.92 });
+  const ironMat = makeMcMat(mcIronTex(509), { metalness: 0.55, roughness: 0.45 });
 
   const footing = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.48), stoneMat);
   footing.position.y = 0.08;
@@ -748,11 +768,11 @@ export function createDirectionalSignpost(): THREE.Group {
  */
 export function createStormUmbrella(): THREE.Group {
   const group = new THREE.Group();
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x452c17, roughness: 0.88 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xc93a3a, roughness: 0.74 });
-  const creamMat = new THREE.MeshStandardMaterial({ color: 0xf4eee0, roughness: 0.8 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, metalness: 0.55, roughness: 0.45 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(511), { roughness: 0.88 });
+  const brassMat = makeMcMat(mcBrassTex(513), { metalness: 0.65, roughness: 0.3 });
+  const crimsonMat = makeMcMat(mcFabricTex('#c93a3a', '#8c2222', '#e85d5d', 515), { roughness: 0.78 });
+  const creamMat = makeMcMat(mcFabricTex('#f4eee0', '#d1c6b0', '#ffffff', 517), { roughness: 0.84 });
+  const ironMat = makeMcMat(mcIronTex(519), { metalness: 0.55, roughness: 0.45 });
 
   // Ground stand base / handle hook
   const stand = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.28), ironMat);
@@ -806,16 +826,17 @@ export function createGuardPost(isDark = false): {
     map: makeExpansionTex('guard_post_side', '#4a2f18'),
     roughness: 0.8,
   });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x70767e, roughness: 0.9 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x4b525c, metalness: 0.58, roughness: 0.42 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0xbac3ce, metalness: 0.68, roughness: 0.28 });
-  const burgundyMat = new THREE.MeshStandardMaterial({ color: 0x7f2f3c, roughness: 0.76 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.65, roughness: 0.3 });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0x6b4822, roughness: 0.86 });
-  const lanternMat = new THREE.MeshStandardMaterial({
-    color: 0xffe48c,
-    emissive: 0xff9b28,
-    emissiveIntensity: isDark ? 1.55 : 0.78,
+  const stoneMat = makeMcMat(mcStoneBrickTex(521), { roughness: 0.9 });
+  const ironMat = makeMcMat(mcIronTex(523), { metalness: 0.58, roughness: 0.42 });
+  const steelMat = makeMcMat(mcSteelTex(525), { metalness: 0.68, roughness: 0.28 });
+  const burgundyMat = makeMcMat(mcFabricTex('#7f2f3c', '#541c25', '#a64454', 527), { roughness: 0.78 });
+  const brassMat = makeMcMat(mcBrassTex(529), { metalness: 0.65, roughness: 0.3 });
+  const oakMat = makeMcMat(mcOakPlankTex(531), { roughness: 0.86 });
+  const brazierTex = mcEmberTex(533);
+  const lanternMat = makeMcMat(brazierTex, {
+    emissive: 0xff8a24,
+    emissiveIntensity: isDark ? 1.45 : 0.78,
+    emissiveMap: brazierTex,
     roughness: 0.3,
   });
 
@@ -896,11 +917,11 @@ export function createTrainingDummy(): THREE.Group {
     map: makeExpansionTex('training_dummy', '#c9ae7e'),
     roughness: 0.9,
   });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0x6b4822, roughness: 0.88 });
-  const strawMat = new THREE.MeshStandardMaterial({ color: 0xdfb94e, roughness: 0.94 });
-  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x5c381c, roughness: 0.84 });
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x9aa3ae, metalness: 0.58, roughness: 0.38 });
-  const crimsonMat = new THREE.MeshStandardMaterial({ color: 0xb9383b, roughness: 0.78 });
+  const oakMat = makeMcMat(mcOakPlankTex(541), { roughness: 0.88 });
+  const strawMat = makeMcMat(mcHayTex(543), { roughness: 0.94 });
+  const leatherMat = makeMcMat(mcLeatherTex(545), { roughness: 0.84 });
+  const steelMat = makeMcMat(mcSteelTex(547), { metalness: 0.58, roughness: 0.38 });
+  const crimsonMat = makeMcMat(mcFabricTex('#b9383b', '#802022', '#e0585b', 549), { roughness: 0.78 });
 
   // Crossed timber feet grounded flush at y = 0
   const baseA = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.1, 0.18), oakMat);
@@ -932,7 +953,7 @@ export function createTrainingDummy(): THREE.Group {
   }
 
   // Head + tilted iron practice helm with crimson plume
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.36), new THREE.MeshStandardMaterial({ color: 0xc9ae7e, roughness: 0.9 }));
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.36), makeMcMat(mcBurlapTex(551), { roughness: 0.9 }));
   head.position.y = 1.44;
   head.castShadow = true;
   const belt = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.09, 0.42), leatherMat);
@@ -969,13 +990,14 @@ export function createHearthKettle(isDark = false): {
     roughness: 0.65,
     metalness: 0.35,
   });
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6f7378, roughness: 0.92 });
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x353940, metalness: 0.55, roughness: 0.42 });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0x8b5a32, roughness: 0.84 });
-  const emberMat = new THREE.MeshStandardMaterial({
-    color: 0xffa030,
-    emissive: 0xff5a18,
-    emissiveIntensity: isDark ? 1.6 : 0.95,
+  const stoneMat = makeMcMat(mcCobbleTex(561), { roughness: 0.92 });
+  const ironMat = makeMcMat(mcIronTex(563), { metalness: 0.55, roughness: 0.42 });
+  const oakMat = makeMcMat(mcOakPlankTex(565), { roughness: 0.84 });
+  const coalTex = mcEmberTex(567);
+  const emberMat = makeMcMat(coalTex, {
+    emissive: 0xff6b1a,
+    emissiveIntensity: isDark ? 1.5 : 0.9,
+    emissiveMap: coalTex,
     roughness: 0.4,
   });
   const steamMat = new THREE.MeshBasicMaterial({
@@ -1052,10 +1074,10 @@ export function createNoticeBoard(): THREE.Group {
     map: makeExpansionTex('notice_board', '#9c7a4d'),
     roughness: 0.84,
   });
-  const oakMat = new THREE.MeshStandardMaterial({ color: 0x6b4822, roughness: 0.86 });
-  const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x462d17, roughness: 0.9 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a2f3a, roughness: 0.82 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.62, roughness: 0.3 });
+  const oakMat = makeMcMat(mcOakPlankTex(571), { roughness: 0.86 });
+  const darkOakMat = makeMcMat(mcDarkOakTex(573), { roughness: 0.9 });
+  const roofMat = makeMcMat(mcShingleRoofTex('#7a2f3a', '#4f1b23', '#9e4552', 575, 2, 1), { roughness: 0.82 });
+  const brassMat = makeMcMat(mcBrassTex(577), { metalness: 0.62, roughness: 0.3 });
 
   // Twin oak support posts grounded flush at y = 0
   for (const sx of [-0.52, 0.52]) {

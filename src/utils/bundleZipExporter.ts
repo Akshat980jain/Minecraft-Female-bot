@@ -24,10 +24,20 @@ import { buildModZipManifest, type ModZipManifest, type ZipManifestEntry } from 
 import type { BabyTextureOverrides } from './babyTextures';
 import { buildGolemZipManifest } from './golemZipExporter';
 import {
+  DEFAULT_BUILDER_KIT_CONFIG,
+  DEFAULT_TRAIL_KIT_CONFIG,
+  type BuilderKitConfig,
+  type TrailKitConfig,
+} from '../types/toolkitMods';
+import {
   buildCharterZipManifest,
   buildWatchZipManifest,
   buildWorldZipManifest,
 } from './expansionZipExporter';
+import {
+  buildBuilderKitZipManifest,
+  buildTrailKitZipManifest,
+} from './toolkitZipExporter';
 import { buildBuilderZipManifest } from '../builder/modgen/projectBuilder';
 import { DEFAULT_MOD_OPTIONS as DEFAULT_BUILDER_MOD_OPTIONS, type ModBundleOptions } from '../builder/modgen/types';
 
@@ -41,6 +51,8 @@ export interface BundleMeta {
   charterFolder: string;
   worldFolder: string;
   watchFolder: string;
+  builderKitFolder: string;
+  trailKitFolder: string;
   readme: string;
   workflowYaml: string;
   gitignore: string;
@@ -61,6 +73,8 @@ export function buildBundleMeta(
   charterConfig: CharterModConfig = DEFAULT_CHARTER_MOD_CONFIG,
   worldConfig: WorldModConfig = DEFAULT_WORLD_MOD_CONFIG,
   watchConfig: WatchModConfig = DEFAULT_WATCH_MOD_CONFIG,
+  builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
+  trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
 ): BundleMeta {
   const villagerModId = sanitizeModId(villagerConfig.modId);
   const golemModId = sanitizeGolemModId(golemConfig.modId);
@@ -68,6 +82,8 @@ export function buildBundleMeta(
   const charterModId = sanitizeExpansionModId(charterConfig.modId, 'villagecharter');
   const worldModId = sanitizeExpansionModId(worldConfig.modId, 'villageworld');
   const watchModId = sanitizeExpansionModId(watchConfig.modId, 'villagewatch');
+  const builderKitModId = sanitizeExpansionModId(builderKitConfig.modId, 'builderkit');
+  const trailKitModId = sanitizeExpansionModId(trailKitConfig.modId, 'trailkit');
 
   const usedFolders = new Set<string>();
   const villagerFolder = uniqueFolder(`${villagerModId}-${villagerConfig.minecraftVersion}`, 'villager', usedFolders);
@@ -76,6 +92,8 @@ export function buildBundleMeta(
   const charterFolder = uniqueFolder(`${charterModId}-${charterConfig.minecraftVersion}`, 'charter', usedFolders);
   const worldFolder = uniqueFolder(`${worldModId}-${worldConfig.minecraftVersion}`, 'world', usedFolders);
   const watchFolder = uniqueFolder(`${watchModId}-${watchConfig.minecraftVersion}`, 'watch', usedFolders);
+  const builderKitFolder = uniqueFolder(`${builderKitModId}-${builderKitConfig.minecraftVersion}`, 'builderkit', usedFolders);
+  const trailKitFolder = uniqueFolder(`${trailKitModId}-${trailKitConfig.minecraftVersion}`, 'trailkit', usedFolders);
 
   const uniqueMcVersions = Array.from(
     new Set([
@@ -85,10 +103,12 @@ export function buildBundleMeta(
       charterConfig.minecraftVersion,
       worldConfig.minecraftVersion,
       watchConfig.minecraftVersion,
+      builderKitConfig.minecraftVersion,
+      trailKitConfig.minecraftVersion,
     ]),
   );
   const mcTag = uniqueMcVersions.join('-');
-  const filename = `all-six-mods-bundle-${mcTag}.zip`;
+  const filename = `all-eight-mods-bundle-${mcTag}.zip`;
 
   const extraMods: ExtraMonoRepoMod[] = [
     {
@@ -126,6 +146,30 @@ export function buildBundleMeta(
       javaTarget: watchConfig.javaTarget,
       folder: watchFolder,
       diagnosticTip: `- **Village Watch & Hearth (\`${watchModId}\`):** Place a **Guard Post** for a **Watch Captain**, a **Hearth Kettle** for a **Tavern Innkeeper**, and run \`/${watchModId} status\` or \`/${watchModId} board\`.`,
+    },
+    {
+      jobKey: 'builderkit',
+      modId: builderKitModId,
+      modName: builderKitConfig.modName,
+      modVersion: builderKitConfig.modVersion,
+      mcVersion: builderKitConfig.minecraftVersion,
+      targetMcVersion: builderKitConfig.targetMcVersion,
+      fabricLoaderVersion: builderKitConfig.fabricLoaderVersion,
+      javaTarget: builderKitConfig.javaTarget,
+      folder: builderKitFolder,
+      diagnosticTip: `- **Builder's Field Kit (\`${builderKitModId}\`):** Use the **Symmetry Wand**, **Tape Measure**, **Chalk Stick**, **Moss Brush**, **Torch Launcher**, and **Lantern Pole**, or run \`/${builderKitModId} status\`.`,
+    },
+    {
+      jobKey: 'trailkit',
+      modId: trailKitModId,
+      modName: trailKitConfig.modName,
+      modVersion: trailKitConfig.modVersion,
+      mcVersion: trailKitConfig.minecraftVersion,
+      targetMcVersion: trailKitConfig.targetMcVersion,
+      fabricLoaderVersion: trailKitConfig.fabricLoaderVersion,
+      javaTarget: trailKitConfig.javaTarget,
+      folder: trailKitFolder,
+      diagnosticTip: `- **Trail & Camp Kit (\`${trailKitModId}\`):** Carry a **Toolbelt**, **Timber Saw**, **Leaf Rake**, and **Pocket Satchel**, place a **Deposit Lectern** or **Picnic Blanket**, and run \`/${trailKitModId} status\`.`,
     },
   ];
 
@@ -179,6 +223,8 @@ export function buildBundleMeta(
     charterFolder,
     worldFolder,
     watchFolder,
+    builderKitFolder,
+    trailKitFolder,
     readme,
     workflowYaml,
     gitignore: buildRootGitIgnore(),
@@ -200,6 +246,8 @@ export async function buildBundleZipManifest(
   watchConfig: WatchModConfig = DEFAULT_WATCH_MOD_CONFIG,
   customCaptainSkinUrl?: string | null,
   customInnkeeperSkinUrl?: string | null,
+  builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
+  trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
 ): Promise<ModZipManifest> {
   const [
     villagerManifest,
@@ -208,6 +256,8 @@ export async function buildBundleZipManifest(
     charterManifest,
     worldManifest,
     watchManifest,
+    builderKitManifest,
+    trailKitManifest,
   ] = await Promise.all([
     buildModZipManifest(villagerConfig, customTextureUrl, babyTextureOverrides),
     buildGolemZipManifest(golemConfig),
@@ -215,6 +265,8 @@ export async function buildBundleZipManifest(
     buildCharterZipManifest(charterConfig, customHeraldSkinUrl),
     buildWorldZipManifest(worldConfig, customBarnkeeperSkinUrl),
     buildWatchZipManifest(watchConfig, customCaptainSkinUrl, customInnkeeperSkinUrl),
+    buildBuilderKitZipManifest(builderKitConfig),
+    buildTrailKitZipManifest(trailKitConfig),
   ]);
   const meta = buildBundleMeta(
     villagerConfig,
@@ -224,6 +276,8 @@ export async function buildBundleZipManifest(
     charterConfig,
     worldConfig,
     watchConfig,
+    builderKitConfig,
+    trailKitConfig,
   );
 
   const entries: ZipManifestEntry[] = [
@@ -233,7 +287,7 @@ export async function buildBundleZipManifest(
       group: 'docs',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.readme).byteLength,
-      description: 'Mono-repo guide explaining all six separate mod folders, Actions builds, Releases, and quick diagnostics.',
+      description: 'Mono-repo guide explaining all eight separate mod folders, Actions builds, Releases, and quick diagnostics.',
       textContent: meta.readme,
     },
     {
@@ -260,7 +314,7 @@ export async function buildBundleZipManifest(
       group: 'config',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.workflowYaml).byteLength,
-      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 6 standalone JARs, and publishing Artifacts & GitHub Releases.',
+      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 8 standalone JARs, and publishing Artifacts & GitHub Releases.',
       textContent: meta.workflowYaml,
     },
   ];
@@ -282,6 +336,12 @@ export async function buildBundleZipManifest(
   }
   for (const entry of watchManifest.entries) {
     entries.push({ ...entry, path: `${meta.watchFolder}/${entry.path}` });
+  }
+  for (const entry of builderKitManifest.entries) {
+    entries.push({ ...entry, path: `${meta.builderKitFolder}/${entry.path}` });
+  }
+  for (const entry of trailKitManifest.entries) {
+    entries.push({ ...entry, path: `${meta.trailKitFolder}/${entry.path}` });
   }
 
   const totalBytes = entries.reduce((sum, e) => sum + e.sizeBytes, 0);
@@ -313,6 +373,8 @@ export async function exportBundleModZip(
   watchConfig: WatchModConfig = DEFAULT_WATCH_MOD_CONFIG,
   customCaptainSkinUrl?: string | null,
   customInnkeeperSkinUrl?: string | null,
+  builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
+  trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
 ): Promise<{ filename: string; fileCount: number }> {
   const manifest = await buildBundleZipManifest(
     villagerConfig,
@@ -328,6 +390,8 @@ export async function exportBundleModZip(
     watchConfig,
     customCaptainSkinUrl,
     customInnkeeperSkinUrl,
+    builderKitConfig,
+    trailKitConfig,
   );
   const zip = new JSZip();
 

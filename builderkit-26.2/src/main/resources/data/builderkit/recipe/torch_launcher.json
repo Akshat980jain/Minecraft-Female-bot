@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IFT",
+    " SS",
+    "   "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "F": "minecraft:flint",
+    "T": "minecraft:torch",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "builderkit:torch_launcher",
+    "count": 1
+  }
+}

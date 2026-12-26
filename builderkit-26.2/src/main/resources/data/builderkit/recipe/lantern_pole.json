@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " L ",
+    " I ",
+    " I "
+  ],
+  "key": {
+    "L": "minecraft:lantern",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "builderkit:lantern_pole",
+    "count": 2
+  }
+}

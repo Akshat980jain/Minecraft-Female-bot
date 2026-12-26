@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PBP",
+    " S ",
+    " S "
+  ],
+  "key": {
+    "P": "minecraft:oak_planks",
+    "B": "minecraft:bone_meal",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "builderkit:marker_post",
+    "count": 2
+  }
+}

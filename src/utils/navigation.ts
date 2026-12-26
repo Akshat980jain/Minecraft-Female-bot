@@ -21,6 +21,8 @@ export const TOP_NAV_ITEMS: { id: TopLevelTab; label: string; shortLabel: string
   { id: 'charter', label: 'Village Charter & Life', shortLabel: 'Charter', specialty: 'Town Hall & Festivals' },
   { id: 'world', label: 'Village World & Weather', shortLabel: 'World', specialty: 'Roads, Pets & Weather' },
   { id: 'watch', label: 'Village Watch & Hearth', shortLabel: 'Watch', specialty: 'Guards & Tavern' },
+  { id: 'builderkit', label: "Builder's Field Kit", shortLabel: 'FieldKit', specialty: 'Measure & Lights' },
+  { id: 'trailkit', label: 'Trail & Camp Kit', shortLabel: 'TrailKit', specialty: 'Tools & Camp' },
 ];
 
 export const STUDIO_SUB_TABS: { id: StudioSubTab; label: string }[] = [
@@ -72,6 +74,10 @@ export function resolveStudioTarget(target: StudioTab): ResolvedNavigation {
       return { topTab: 'world' };
     case 'watch':
       return { topTab: 'watch' };
+    case 'builderkit':
+      return { topTab: 'builderkit' };
+    case 'trailkit':
+      return { topTab: 'trailkit' };
   }
 }
 
@@ -100,5 +106,9 @@ export function getTabActionLabel(target: StudioTab, targetFile?: string): strin
       return 'Open World Mod';
     case 'watch':
       return 'Open Watch Mod';
+    case 'builderkit':
+      return 'Open Field Kit';
+    case 'trailkit':
+      return 'Open Trail Kit';
   }
 }

@@ -1,0 +1,104 @@
+{
+  "textures": {
+    "lectern": "trailkit:block/deposit_lectern",
+    "particle": "trailkit:block/deposit_lectern"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lectern"
+        },
+        "south": {
+          "texture": "#lectern"
+        },
+        "east": {
+          "texture": "#lectern"
+        },
+        "west": {
+          "texture": "#lectern"
+        },
+        "up": {
+          "texture": "#lectern"
+        },
+        "down": {
+          "texture": "#lectern"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        2,
+        5
+      ],
+      "to": [
+        11,
+        11,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lectern"
+        },
+        "south": {
+          "texture": "#lectern"
+        },
+        "east": {
+          "texture": "#lectern"
+        },
+        "west": {
+          "texture": "#lectern"
+        },
+        "up": {
+          "texture": "#lectern"
+        },
+        "down": {
+          "texture": "#lectern"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        11,
+        2
+      ],
+      "to": [
+        15,
+        14,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lectern"
+        },
+        "south": {
+          "texture": "#lectern"
+        },
+        "east": {
+          "texture": "#lectern"
+        },
+        "west": {
+          "texture": "#lectern"
+        },
+        "up": {
+          "texture": "#lectern"
+        },
+        "down": {
+          "texture": "#lectern"
+        }
+      }
+    }
+  ]
+}
