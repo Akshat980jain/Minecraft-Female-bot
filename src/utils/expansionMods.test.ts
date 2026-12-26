@@ -68,6 +68,16 @@ function assertValidGeneratedProject(
         !file.content.includes('.setFilter('),
         `${label} Java file ${file.path} must not use removed MC 26.2 EditBox.setFilter(...)`,
       );
+      assert.ok(
+        !file.content.includes('PointOfInterestHelper'),
+        `${label} Java file ${file.path} must use Fabric 26.2 PoiHelper instead of PointOfInterestHelper`,
+      );
+      if (file.content.includes('new VillagerProfession(')) {
+        assert.ok(
+          file.content.includes('Int2ObjectMaps.emptyMap()'),
+          `${label} Java file ${file.path} must pass Int2ObjectMaps.emptyMap() to MC 26.2 7-arg VillagerProfession`,
+        );
+      }
     }
   }
 

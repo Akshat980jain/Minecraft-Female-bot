@@ -1,7 +1,8 @@
 package com.example.villagewatch;
 
 import com.google.common.collect.ImmutableSet;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -26,7 +27,7 @@ public final class ModProfessions {
 
     public static void register() {
         if (VillageWatchMod.ENABLE_GUARD_PROFESSION) {
-            PointOfInterestHelper.register(
+            PoiHelper.register(
                 VillageWatchMod.id("watch_captain_poi"),
                 1,
                 1,
@@ -41,13 +42,14 @@ public final class ModProfessions {
                     holder -> holder.is(WATCH_CAPTAIN_POI_KEY),
                     ImmutableSet.of(),
                     ImmutableSet.of(),
-                    SoundEvents.ARMOR_EQUIP_IRON.value()
+                    SoundEvents.ARMOR_EQUIP_IRON.value(),
+                    Int2ObjectMaps.emptyMap()
                 )
             );
         }
 
         if (VillageWatchMod.ENABLE_INNKEEPER_PROFESSION) {
-            PointOfInterestHelper.register(
+            PoiHelper.register(
                 VillageWatchMod.id("innkeeper_poi"),
                 1,
                 1,
@@ -62,7 +64,8 @@ public final class ModProfessions {
                     holder -> holder.is(INNKEEPER_POI_KEY),
                     ImmutableSet.of(),
                     ImmutableSet.of(),
-                    SoundEvents.CAMPFIRE_CRACKLE
+                    SoundEvents.CAMPFIRE_CRACKLE,
+                    Int2ObjectMaps.emptyMap()
                 )
             );
         }
