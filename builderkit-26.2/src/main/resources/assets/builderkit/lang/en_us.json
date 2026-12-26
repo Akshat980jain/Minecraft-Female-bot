@@ -1,6 +1,8 @@
 {
   "block.builderkit.marker_post": "Chalk Marker Post",
-  "block.builderkit.lantern_pole": "Stackable Lantern Pole",
+  "item.builderkit.marker_post": "Chalk Marker Post",
+  "block.builderkit.lantern_pole": "Lantern Pole",
+  "item.builderkit.lantern_pole": "Lantern Pole",
   "item.builderkit.symmetry_wand": "Symmetry Wand",
   "item.builderkit.tape_measure": "Surveyor Tape Measure",
   "item.builderkit.chalk_stick": "Chalk Stick",

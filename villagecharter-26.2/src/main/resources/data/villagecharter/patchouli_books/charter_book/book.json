@@ -1,0 +1,10 @@
+{
+  "name": "Village Charter Guide",
+  "landing_text": "Complete field guide for Town Halls, territory borders, family door claims, festivals, and Charter crafting recipes.",
+  "version": 1,
+  "use_resource_pack": true,
+  "model": "villagecharter:charter_book",
+  "book_texture": "patchouli:textures/gui/book_blue.png",
+  "creative_tab": "minecraft:tools_and_utilities",
+  "show_progress": true
+}

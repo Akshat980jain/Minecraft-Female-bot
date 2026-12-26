@@ -1,0 +1,23 @@
+{
+  "name": "Welcome & Town Hall",
+  "category": "villagecharter:overview",
+  "icon": "villagecharter:charter_lectern",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Village Charter & Life",
+      "text": "Place a Charter Lectern in the center of your village to register it as a Town Hall. Right-click the lectern anytime to receive a live report showing tier, population, babies, jobs, beds, happiness, and border radius."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:charter_lectern",
+      "text": "The Charter Lectern grants you a Village Charter Book automatically the first time you place or use it."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:charter_book",
+      "text": "Craft a replacement Village Charter Book anytime if lost."
+    }
+  ]
+}

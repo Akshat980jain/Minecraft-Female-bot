@@ -1,0 +1,18 @@
+{
+  "name": "Tier Progression & Borders",
+  "category": "villagecharter:overview",
+  "icon": "villagecharter:border_banner",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Settlement Tiers",
+      "text": "$(li)Hamlet (base): 32m border radius$(li)Village (6+ pop & 6+ beds): +16m border$(li)Town (14+ pop & 14+ beds): +36m border$(li)City (26+ pop & 26+ beds): +64m border (capped at 96m)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Happiness Formula",
+      "text": "Happiness starts at 45%, adds +25% when beds match or exceed population, +4% per employed villager, and +3% per baby villager (capped at 100%)."
+    }
+  ]
+}

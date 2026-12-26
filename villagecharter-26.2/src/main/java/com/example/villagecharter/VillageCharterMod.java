@@ -44,6 +44,7 @@ public final class VillageCharterMod implements ModInitializer {
             BlockPos pos = hitResult.getBlockPos();
             if (level.getBlockState(pos).is(ModBlocks.CHARTER_LECTERN)) {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    ModBlocks.grantCharterBookOnce(sp);
                     VillageCharterService.registerTownHall(serverLevel, pos);
                     VillageCharterService.sendCharterReport(serverLevel, sp, pos);
                 }

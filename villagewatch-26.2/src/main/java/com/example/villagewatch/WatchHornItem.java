@@ -19,12 +19,14 @@ public final class WatchHornItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        if (!SoundEvents.GOAT_HORN_SOUND_VARIANTS.isEmpty()) {
+            level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
             serverLevel.sendParticles(ParticleTypes.NOTE, sp.getX(), sp.getY() + 2.0, sp.getZ(), 8, 0.8, 0.3, 0.8, 0.05);
             WatchPatrolService.rallyGuardsNear(serverLevel, sp.blockPosition(), sp, true);
             sp.getCooldowns().addCooldown(player.getItemInHand(hand), 80);
-            sp.sendSystemMessage(Component.literal("§c[Watch Horn] §fSounded the village watch call!"));
+            sp.sendOverlayMessage(Component.literal("§cWatch Horn: §fSounded the village watch call!"));
         }
         return InteractionResult.SUCCESS;
     }

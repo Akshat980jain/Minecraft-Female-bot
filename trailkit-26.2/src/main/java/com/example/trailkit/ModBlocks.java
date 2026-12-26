@@ -103,6 +103,10 @@ public final class ModBlocks {
 
     private static Item registerBlockItem(String name, Block block) {
         ResourceKey<Item> key = itemKey(name);
-        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key)));
+        return Registry.register(
+            BuiltInRegistries.ITEM,
+            key,
+            new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key))
+        );
     }
 }

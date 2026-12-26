@@ -1,0 +1,23 @@
+{
+  "name": "Signposts, Tables & Banners",
+  "category": "villagecharter:crafting",
+  "icon": "villagecharter:oak_table",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:house_signpost",
+      "text": "Mark claimed villager homes along streets."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:oak_table",
+      "text": "Furnish town halls, inns, and meeting rooms."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:border_banner",
+      "text": "Place around your town edge to mark territory."
+    }
+  ]
+}

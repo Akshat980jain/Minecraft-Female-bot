@@ -1,5 +1,7 @@
 package com.example.builderkit;
 
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -8,6 +10,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -43,9 +46,11 @@ public final class BuilderKitMod implements ModInitializer {
     public static final int TORCH_LAUNCH_RANGE = 20;
     public static final int MAX_POLE_HEIGHT = 8;
 
+    private static final int MAX_CHALK_MARKERS_PER_DIM = 128;
     private static final String[] STENCILS = { "ORE", "WOOD", "FOOD", "TOOLS", "REDSTONE", "MISC" };
     private static final Map<BlockPos, Integer> MARKER_LABELS = new ConcurrentHashMap<>();
     private static final Map<UUID, SymmetryWandItem.Anchor> ACTIVE_GUIDES = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Map<BlockPos, Boolean>> CHALK_MARKERS = new ConcurrentHashMap<>();
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -61,6 +66,71 @@ public final class BuilderKitMod implements ModInitializer {
 
     public static SymmetryWandItem.Anchor getActiveGuide(UUID playerId) {
         return ACTIVE_GUIDES.get(playerId);
+    }
+
+    public static int addChalkMarker(Identifier dimension, BlockPos pos) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.computeIfAbsent(dimension, d -> new LinkedHashMap<>());
+        synchronized (markers) {
+            BlockPos key = pos.immutable();
+            markers.remove(key);
+            markers.put(key, Boolean.TRUE);
+            while (markers.size() > MAX_CHALK_MARKERS_PER_DIM) {
+                Iterator<BlockPos> it = markers.keySet().iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            return markers.size();
+        }
+    }
+
+    public static BlockPos removeChalkMarkerNear(Identifier dimension, BlockPos center, double maxDist) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.get(dimension);
+        if (markers == null) return null;
+        double maxSq = maxDist * maxDist;
+        synchronized (markers) {
+            BlockPos closest = null;
+            double bestSq = maxSq + 0.01;
+            for (BlockPos p : markers.keySet()) {
+                double sq = p.distSqr(center);
+                if (sq <= maxSq && sq < bestSq) {
+                    bestSq = sq;
+                    closest = p;
+                }
+            }
+            if (closest != null) {
+                markers.remove(closest);
+            }
+            return closest;
+        }
+    }
+
+    private static void emitChalkMarkers(ServerLevel level) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.get(level.dimension().identifier());
+        if (markers == null || markers.isEmpty()) return;
+        synchronized (markers) {
+            for (BlockPos pos : markers.keySet()) {
+                if (!level.isLoaded(pos)) continue;
+                boolean nearPlayer = false;
+                for (ServerPlayer player : level.players()) {
+                    if (player.blockPosition().distSqr(pos) <= 48 * 48) {
+                        nearPlayer = true;
+                        break;
+                    }
+                }
+                if (!nearPlayer) continue;
+                double x = pos.getX() + 0.5;
+                double y = pos.getY() + 0.25;
+                double z = pos.getZ() + 0.5;
+                if (ENABLE_BREADCRUMB_DOTS) {
+                    level.sendParticles(ParticleTypes.GLOW, x, y, z, 2, 0.12, 0.08, 0.12, 0.0);
+                }
+                if (ENABLE_CHALK_ARROWS) {
+                    level.sendParticles(ParticleTypes.WAX_OFF, x, y + 0.12, z, 1, 0.08, 0.05, 0.08, 0.0);
+                }
+            }
+        }
     }
 
     @Override
@@ -89,9 +159,9 @@ public final class BuilderKitMod implements ModInitializer {
                         if (!sp.getAbilities().instabuild) {
                             held.shrink(1);
                         }
-                        sp.sendSystemMessage(Component.literal("§b[Lantern Pole] §fExtended streetlamp to height §e" + (height + 1) + "§f/" + MAX_POLE_HEIGHT + "."));
+                        sp.sendOverlayMessage(Component.literal("§bLantern Pole §fstacked to height §e" + (height + 1) + "/" + MAX_POLE_HEIGHT));
                     } else {
-                        sp.sendSystemMessage(Component.literal("§e[Lantern Pole] §fPole reached max stack height or is blocked."));
+                        sp.sendOverlayMessage(Component.literal("§eLantern Pole §freached max height (" + MAX_POLE_HEIGHT + ") or is blocked"));
                     }
                 }
                 return InteractionResult.SUCCESS;
@@ -104,7 +174,7 @@ public final class BuilderKitMod implements ModInitializer {
                     int next = (MARKER_LABELS.getOrDefault(pos, -1) + 1) % STENCILS.length;
                     MARKER_LABELS.put(pos.immutable(), next);
                     level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.3f);
-                    sp.sendSystemMessage(Component.literal("§b[Marker Post] §fStencil set to §e" + STENCILS[next] + "§f."));
+                    sp.sendOverlayMessage(Component.literal("§bMarker Post §fstencil: §e" + STENCILS[next]));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -113,13 +183,18 @@ public final class BuilderKitMod implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (!ENABLE_SYMMETRY_WAND || server.getTickCount() % 15 != 0) return;
+            if (server.getTickCount() % 10 != 0) return;
             for (ServerLevel level : server.getAllLevels()) {
-                for (ServerPlayer player : level.players()) {
-                    SymmetryWandItem.Anchor anchor = ACTIVE_GUIDES.get(player.getUUID());
-                    if (anchor != null && anchor.dimension().equals(level.dimension().identifier())) {
-                        SymmetryWandItem.emitParticles(level, anchor);
+                if (ENABLE_SYMMETRY_WAND) {
+                    for (ServerPlayer player : level.players()) {
+                        SymmetryWandItem.Anchor anchor = ACTIVE_GUIDES.get(player.getUUID());
+                        if (anchor != null && anchor.dimension().equals(level.dimension().identifier())) {
+                            SymmetryWandItem.emitParticles(level, anchor);
+                        }
                     }
+                }
+                if (ENABLE_BREADCRUMB_DOTS || ENABLE_CHALK_ARROWS) {
+                    emitChalkMarkers(level);
                 }
             }
         });

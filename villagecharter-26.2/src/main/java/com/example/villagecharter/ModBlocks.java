@@ -1,17 +1,24 @@
 package com.example.villagecharter;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jspecify.annotations.Nullable;
 
 public final class ModBlocks {
     public static final ResourceKey<Block> CHARTER_LECTERN_KEY = blockKey("charter_lectern");
@@ -21,7 +28,15 @@ public final class ModBlocks {
 
     public static final Block CHARTER_LECTERN = registerBlock(
         CHARTER_LECTERN_KEY,
-        new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN).setId(CHARTER_LECTERN_KEY).strength(2.6f).noOcclusion().sound(SoundType.WOOD))
+        new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN).setId(CHARTER_LECTERN_KEY).strength(2.6f).noOcclusion().sound(SoundType.WOOD)) {
+            @Override
+            public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+                super.setPlacedBy(level, pos, state, placer, stack);
+                if (!level.isClientSide() && placer instanceof Player player) {
+                    grantCharterBookOnce(player);
+                }
+            }
+        }
     );
     public static final Block HOUSE_SIGNPOST = registerBlock(
         HOUSE_SIGNPOST_KEY,
@@ -80,6 +95,16 @@ public final class ModBlocks {
             key,
             new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key))
         );
+    }
+
+    public static void grantCharterBookOnce(Player player) {
+        if (!player.addTag("charter_book_granted")) {
+            return;
+        }
+        ItemStack book = new ItemStack(CHARTER_BOOK);
+        if (!player.getInventory().add(book)) {
+            player.drop(book, false);
+        }
     }
 
     public static void register() {

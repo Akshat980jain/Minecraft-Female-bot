@@ -28,6 +28,13 @@ public final class SymmetryWandItem extends Item {
         super(properties);
     }
 
+    public static boolean isValidMode(String mode) {
+        for (String m : MODES) {
+            if (m.equals(mode)) return true;
+        }
+        return false;
+    }
+
     public static String getMode(UUID playerId) {
         return PLAYER_MODES.getOrDefault(playerId, "mirror_x");
     }
@@ -36,6 +43,11 @@ public final class SymmetryWandItem extends Item {
         PLAYER_MODES.put(player.getUUID(), mode);
         if ("off".equals(mode)) {
             BuilderKitMod.setActiveGuide(player.getUUID(), null);
+        } else {
+            Anchor existing = BuilderKitMod.getActiveGuide(player.getUUID());
+            if (existing != null) {
+                BuilderKitMod.setActiveGuide(player.getUUID(), new Anchor(existing.center(), mode, existing.dimension()));
+            }
         }
     }
 
@@ -52,7 +64,7 @@ public final class SymmetryWandItem extends Item {
             BuilderKitMod.setActiveGuide(sp.getUUID(), anchor);
             emitParticles(serverLevel, anchor);
             level.playSound(null, anchorPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.25f);
-            sp.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fAnchor at §e" + anchorPos.getX() + ", " + anchorPos.getY() + ", " + anchorPos.getZ() + " §7(mode: §e" + mode + "§7)"));
+            sp.sendOverlayMessage(Component.literal("§bSymmetry Anchor §f" + anchorPos.getX() + ", " + anchorPos.getY() + ", " + anchorPos.getZ() + " §7(§e" + mode + "§7)"));
         }
         return InteractionResult.SUCCESS;
     }
@@ -60,7 +72,7 @@ public final class SymmetryWandItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!BuilderKitMod.ENABLE_SYMMETRY_WAND) return InteractionResult.PASS;
-        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
             String cur = getMode(sp.getUUID());
             int idx = 0;
             for (int i = 0; i < MODES.length; i++) {
@@ -71,7 +83,11 @@ public final class SymmetryWandItem extends Item {
             }
             String next = MODES[idx];
             setMode(sp, next);
-            sp.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fGuide mode: §e" + next + "§f."));
+            Anchor active = BuilderKitMod.getActiveGuide(sp.getUUID());
+            if (active != null && active.dimension().equals(serverLevel.dimension().identifier())) {
+                emitParticles(serverLevel, active);
+            }
+            sp.sendOverlayMessage(Component.literal("§bSymmetry Mode: §e" + next));
         }
         return InteractionResult.SUCCESS;
     }
@@ -82,24 +98,24 @@ public final class SymmetryWandItem extends Item {
         double cz = anchor.center().getZ() + 0.5;
         switch (anchor.mode()) {
             case "mirror_x" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx, cy + 0.4, cz + i, 1, 0, 0.02, 0, 0);
                 }
             }
             case "mirror_z" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx + i, cy + 0.4, cz, 1, 0, 0.02, 0, 0);
                 }
             }
             case "mirror_xz" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx, cy + 0.4, cz + i, 1, 0, 0.02, 0, 0);
                     level.sendParticles(ParticleTypes.END_ROD, cx + i, cy + 0.4, cz, 1, 0, 0.02, 0, 0);
                 }
             }
             case "circle" -> {
-                for (int i = 0; i < 16; i++) {
-                    double angle = (i / 16.0) * Math.PI * 2.0;
+                for (int i = 0; i < 24; i++) {
+                    double angle = (i / 24.0) * Math.PI * 2.0;
                     level.sendParticles(ParticleTypes.END_ROD, cx + Math.cos(angle) * 5.0, cy + 0.25, cz + Math.sin(angle) * 5.0, 1, 0, 0, 0, 0);
                 }
             }

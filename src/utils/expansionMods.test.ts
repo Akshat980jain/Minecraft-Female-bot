@@ -223,6 +223,18 @@ test('villagecharter generator produces a standalone MC 26.2 Fabric project', ()
     'builder_villager',
     'villageworld',
   ]);
+  const charterBlocks = files.find((f) => f.path.endsWith('/ModBlocks.java'))?.content ?? '';
+  assert.ok(charterBlocks.includes('.useBlockDescriptionPrefix()'));
+  assert.ok(charterBlocks.includes('grantCharterBookOnce'));
+  const charterScreen = files.find((f) => f.path.endsWith('/CharterScreen.java'))?.content ?? '';
+  assert.ok(charterScreen.includes('PAGE_TITLES') && charterScreen.includes('drawCraftingGrid'));
+  assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/book.json')));
+  assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/en_us/entries/overview/welcome.json')));
+  assert.ok(files.some((f) => f.path.endsWith('patchouli_books/charter_book/en_us/entries/governance/festivals_and_commands.json')));
+  const charterLang = JSON.parse(
+    files.find((f) => f.path === 'src/main/resources/assets/villagecharter/lang/en_us.json')!.content,
+  ) as Record<string, string>;
+  assert.equal(charterLang['item.villagecharter.charter_lectern'], 'Charter Lectern');
 });
 
 test('villageworld generator produces a standalone MC 26.2 Fabric project with Barnkeeper POI tag', () => {
@@ -266,6 +278,19 @@ test('villagewatch generator produces a standalone MC 26.2 Fabric project with G
   const poiTag = JSON.parse(poiTagFile.content) as { values: string[] };
   assert.ok(poiTag.values.includes('villagewatch:watch_captain_poi'));
   assert.ok(poiTag.values.includes('villagewatch:innkeeper_poi'));
+  const watchBlocks = files.find((f) => f.path.endsWith('/ModBlocks.java'))?.content ?? '';
+  assert.ok(watchBlocks.includes('.useBlockDescriptionPrefix()'));
+  const overlayMixin = files.find((f) => f.path.endsWith('/WatchVillagerOverlayMixin.java'))?.content ?? '';
+  assert.ok(
+    overlayMixin.includes('Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V'),
+    'WatchVillagerOverlayMixin must inject erased LivingEntityRenderState descriptor to prevent startup crash',
+  );
+  assert.ok(overlayMixin.includes('VillagerDataHolderRenderState'), 'WatchVillagerOverlayMixin must guard via VillagerDataHolderRenderState');
+  assert.ok(!overlayMixin.includes('VillagerRenderState state'), 'WatchVillagerOverlayMixin must not inject erased VillagerRenderState directly');
+  const watchLang = JSON.parse(
+    files.find((f) => f.path === 'src/main/resources/assets/villagewatch/lang/en_us.json')!.content,
+  ) as Record<string, string>;
+  assert.equal(watchLang['item.villagewatch.guard_post'], 'Guard Post');
 });
 
 test('on-disk villagecharter-26.2, villageworld-26.2, and villagewatch-26.2 Gradle projects are complete and valid', () => {

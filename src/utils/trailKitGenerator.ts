@@ -455,7 +455,11 @@ public final class ModBlocks {
 
     private static Item registerBlockItem(String name, Block block) {
         ResourceKey<Item> key = itemKey(name);
-        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key)));
+        return Registry.register(
+            BuiltInRegistries.ITEM,
+            key,
+            new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key))
+        );
     }
 }
 `,
@@ -1014,7 +1018,9 @@ public final class TrailKitCommand {
     JSON.stringify(
       {
         [`block.${modId}.deposit_lectern`]: 'Deposit Lectern',
+        [`item.${modId}.deposit_lectern`]: 'Deposit Lectern',
         [`block.${modId}.picnic_blanket`]: 'Plaid Picnic Blanket',
+        [`item.${modId}.picnic_blanket`]: 'Plaid Picnic Blanket',
         [`item.${modId}.toolbelt`]: 'Toolbelt Pouch',
         [`item.${modId}.timber_saw`]: 'Timber Saw',
         [`item.${modId}.leaf_rake`]: 'Bamboo Leaf Rake',

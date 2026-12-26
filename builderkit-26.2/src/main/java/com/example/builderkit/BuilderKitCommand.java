@@ -25,16 +25,24 @@ public final class BuilderKitCommand {
                 .then(Commands.argument("mode", StringArgumentType.word()).executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     String mode = StringArgumentType.getString(ctx, "mode");
+                    if (!SymmetryWandItem.isValidMode(mode)) {
+                        ctx.getSource().sendFailure(Component.literal("§cInvalid mode. Use: off, mirror_x, mirror_z, mirror_xz, circle"));
+                        return 0;
+                    }
                     SymmetryWandItem.setMode(player, mode);
-                    player.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fSet mode to §e" + mode + "§f."));
+                    player.sendOverlayMessage(Component.literal("§bSymmetry Mode: §e" + mode));
                     return 1;
                 })))
             .then(Commands.literal("brush")
                 .then(Commands.argument("mode", StringArgumentType.word()).executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     String mode = StringArgumentType.getString(ctx, "mode");
+                    if (!MossBrushItem.isValidMode(mode)) {
+                        ctx.getSource().sendFailure(Component.literal("§cInvalid mode. Use: mossify, weather, scrub"));
+                        return 0;
+                    }
                     MossBrushItem.setMode(player, mode);
-                    player.sendSystemMessage(Component.literal("§a[Moss Brush] §fSet mode to §e" + mode + "§f."));
+                    player.sendOverlayMessage(Component.literal("§aMoss Brush Mode: §e" + mode));
                     return 1;
                 })))
         );

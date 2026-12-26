@@ -451,7 +451,11 @@ public final class ModBlocks {
 
     private static Item registerBlockItem(String name, Block block) {
         ResourceKey<Item> key = itemKey(name);
-        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key)));
+        return Registry.register(
+            BuiltInRegistries.ITEM,
+            key,
+            new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key))
+        );
     }
 }
 `,
@@ -564,12 +568,14 @@ public final class WatchHornItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        if (!SoundEvents.GOAT_HORN_SOUND_VARIANTS.isEmpty()) {
+            level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
             serverLevel.sendParticles(ParticleTypes.NOTE, sp.getX(), sp.getY() + 2.0, sp.getZ(), 8, 0.8, 0.3, 0.8, 0.05);
             WatchPatrolService.rallyGuardsNear(serverLevel, sp.blockPosition(), sp, true);
             sp.getCooldowns().addCooldown(player.getItemInHand(hand), 80);
-            sp.sendSystemMessage(Component.literal("§c[Watch Horn] §fSounded the village watch call!"));
+            sp.sendOverlayMessage(Component.literal("§cWatch Horn: §fSounded the village watch call!"));
         }
         return InteractionResult.SUCCESS;
     }
@@ -839,28 +845,40 @@ import ${pkg}.ModProfessions;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer;
-import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.VillagerDataHolderRenderState;
+import net.minecraft.world.entity.npc.villager.VillagerData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/**
+ * VillagerProfessionLayer's generic parameter S erases to LivingEntityRenderState in MC 26.2 bytecode,
+ * so we inject on the exact erased descriptor and guard with instanceof VillagerDataHolderRenderState.
+ */
 @Mixin(VillagerProfessionLayer.class)
 public abstract class WatchVillagerOverlayMixin {
-    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
+    @Inject(
+        method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;FF)V",
+        at = @At("HEAD"),
+        cancellable = true
+    )
     private void villagewatch$skipVanillaOverlay(
         PoseStack poseStack,
-        SubmitNodeCollector collector,
-        int packedLight,
-        VillagerRenderState state,
-        float netHeadYaw,
-        float headPitch,
+        SubmitNodeCollector submitNodeCollector,
+        int lightCoords,
+        LivingEntityRenderState state,
+        float yRot,
+        float xRot,
         CallbackInfo ci
     ) {
-        if (state.villagerData == null) return;
-        if (state.villagerData.profession().is(ModProfessions.WATCH_CAPTAIN_KEY)
-            || state.villagerData.profession().is(ModProfessions.INNKEEPER_KEY)) {
-            ci.cancel();
+        if (state instanceof VillagerDataHolderRenderState holder) {
+            VillagerData data = holder.getVillagerData();
+            if (data != null && (data.profession().is(ModProfessions.WATCH_CAPTAIN_KEY)
+                || data.profession().is(ModProfessions.INNKEEPER_KEY))) {
+                ci.cancel();
+            }
         }
     }
 }
@@ -876,9 +894,13 @@ public abstract class WatchVillagerOverlayMixin {
     JSON.stringify(
       {
         [`block.${modId}.guard_post`]: 'Guard Post',
+        [`item.${modId}.guard_post`]: 'Guard Post',
         [`block.${modId}.training_dummy`]: 'Training Dummy',
+        [`item.${modId}.training_dummy`]: 'Training Dummy',
         [`block.${modId}.hearth_kettle`]: 'Hearth Kettle',
+        [`item.${modId}.hearth_kettle`]: 'Hearth Kettle',
         [`block.${modId}.notice_board`]: 'Notice Board',
+        [`item.${modId}.notice_board`]: 'Notice Board',
         [`item.${modId}.watch_horn`]: 'Brass Watch Horn',
         [`item.${modId}.hearth_stew`]: 'Hearth Stew',
         [`entity.minecraft.villager.${modId}.watch_captain`]: 'Watch Captain',

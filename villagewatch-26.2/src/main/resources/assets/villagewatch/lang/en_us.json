@@ -1,8 +1,12 @@
 {
   "block.villagewatch.guard_post": "Guard Post",
+  "item.villagewatch.guard_post": "Guard Post",
   "block.villagewatch.training_dummy": "Training Dummy",
+  "item.villagewatch.training_dummy": "Training Dummy",
   "block.villagewatch.hearth_kettle": "Hearth Kettle",
+  "item.villagewatch.hearth_kettle": "Hearth Kettle",
   "block.villagewatch.notice_board": "Notice Board",
+  "item.villagewatch.notice_board": "Notice Board",
   "item.villagewatch.watch_horn": "Brass Watch Horn",
   "item.villagewatch.hearth_stew": "Hearth Stew",
   "entity.minecraft.villager.villagewatch.watch_captain": "Watch Captain",

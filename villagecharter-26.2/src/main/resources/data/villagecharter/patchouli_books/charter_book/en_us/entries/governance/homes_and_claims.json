@@ -1,0 +1,18 @@
+{
+  "name": "Claiming Family Homes",
+  "category": "villagecharter:governance",
+  "icon": "villagecharter:claim_key",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:claim_key",
+      "text": "Craft a House Claim Key to assign or release villager doors."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How Door Claims Work",
+      "text": "Hold the House Claim Key and right-click any wooden door to claim it for a household (Oakridge, Meadowbrook, Sunhearth, Cobblecrest, Pinegate, or Honeywell). Right-click the same door again to release it."
+    }
+  ]
+}

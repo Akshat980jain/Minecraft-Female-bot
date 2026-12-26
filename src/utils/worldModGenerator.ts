@@ -873,9 +873,13 @@ public abstract class BarnkeeperOverlayMixin {
     JSON.stringify(
       {
         [`block.${modId}.surveyors_post`]: "Surveyor's Post",
+        [`item.${modId}.surveyors_post`]: "Surveyor's Post",
         [`block.${modId}.road_lantern`]: 'Road Lantern',
+        [`item.${modId}.road_lantern`]: 'Road Lantern',
         [`block.${modId}.directional_signpost`]: 'Directional Signpost',
+        [`item.${modId}.directional_signpost`]: 'Directional Signpost',
         [`block.${modId}.feed_trough`]: 'Feed Trough',
+        [`item.${modId}.feed_trough`]: 'Feed Trough',
         [`item.${modId}.umbrella`]: 'Storm Umbrella',
         [`entity.minecraft.villager.${modId}.barnkeeper`]: 'Barnkeeper',
       },

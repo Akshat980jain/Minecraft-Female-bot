@@ -1,0 +1,23 @@
+{
+  "name": "Festivals & Commands",
+  "category": "villagecharter:governance",
+  "icon": "villagecharter:festival_pole",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:crafting",
+      "recipe": "villagecharter:festival_pole",
+      "text": "Right-click a Festival Pole to ring the bell and celebrate with fireworks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Festival Schedule",
+      "text": "Automatic Festival Days celebrate every 7 in-game days during morning hours, with evening fireworks when enabled."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Commands",
+      "text": "$(li)/villagecharter status — Live stats report$(li)/villagecharter homes — Count claimed doors$(li)/villagecharter borders — Pulse territory preview$(li)/villagecharter festival start — Trigger a festival"
+    }
+  ]
+}

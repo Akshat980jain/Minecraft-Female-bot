@@ -234,9 +234,11 @@ Run \`./gradlew build\` (Java ${config.javaTarget} / Gradle 9.5.0) or push to Gi
     `${javaBase}/BuilderKitMod.java`,
     'java',
     'common',
-    'Main entrypoint registering blocks, items, pole stacking, marker stencils, ticks, and commands.',
+    'Main entrypoint registering blocks, items, pole stacking, marker stencils, persistent chalk markers, ticks, and commands.',
     `package ${pkg};
 
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -245,6 +247,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -280,9 +283,11 @@ public final class BuilderKitMod implements ModInitializer {
     public static final int TORCH_LAUNCH_RANGE = ${config.torchLaunchRange};
     public static final int MAX_POLE_HEIGHT = ${config.maxPoleHeight};
 
+    private static final int MAX_CHALK_MARKERS_PER_DIM = 128;
     private static final String[] STENCILS = { "ORE", "WOOD", "FOOD", "TOOLS", "REDSTONE", "MISC" };
     private static final Map<BlockPos, Integer> MARKER_LABELS = new ConcurrentHashMap<>();
     private static final Map<UUID, SymmetryWandItem.Anchor> ACTIVE_GUIDES = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Map<BlockPos, Boolean>> CHALK_MARKERS = new ConcurrentHashMap<>();
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
@@ -298,6 +303,71 @@ public final class BuilderKitMod implements ModInitializer {
 
     public static SymmetryWandItem.Anchor getActiveGuide(UUID playerId) {
         return ACTIVE_GUIDES.get(playerId);
+    }
+
+    public static int addChalkMarker(Identifier dimension, BlockPos pos) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.computeIfAbsent(dimension, d -> new LinkedHashMap<>());
+        synchronized (markers) {
+            BlockPos key = pos.immutable();
+            markers.remove(key);
+            markers.put(key, Boolean.TRUE);
+            while (markers.size() > MAX_CHALK_MARKERS_PER_DIM) {
+                Iterator<BlockPos> it = markers.keySet().iterator();
+                if (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                }
+            }
+            return markers.size();
+        }
+    }
+
+    public static BlockPos removeChalkMarkerNear(Identifier dimension, BlockPos center, double maxDist) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.get(dimension);
+        if (markers == null) return null;
+        double maxSq = maxDist * maxDist;
+        synchronized (markers) {
+            BlockPos closest = null;
+            double bestSq = maxSq + 0.01;
+            for (BlockPos p : markers.keySet()) {
+                double sq = p.distSqr(center);
+                if (sq <= maxSq && sq < bestSq) {
+                    bestSq = sq;
+                    closest = p;
+                }
+            }
+            if (closest != null) {
+                markers.remove(closest);
+            }
+            return closest;
+        }
+    }
+
+    private static void emitChalkMarkers(ServerLevel level) {
+        Map<BlockPos, Boolean> markers = CHALK_MARKERS.get(level.dimension().identifier());
+        if (markers == null || markers.isEmpty()) return;
+        synchronized (markers) {
+            for (BlockPos pos : markers.keySet()) {
+                if (!level.isLoaded(pos)) continue;
+                boolean nearPlayer = false;
+                for (ServerPlayer player : level.players()) {
+                    if (player.blockPosition().distSqr(pos) <= 48 * 48) {
+                        nearPlayer = true;
+                        break;
+                    }
+                }
+                if (!nearPlayer) continue;
+                double x = pos.getX() + 0.5;
+                double y = pos.getY() + 0.25;
+                double z = pos.getZ() + 0.5;
+                if (ENABLE_BREADCRUMB_DOTS) {
+                    level.sendParticles(ParticleTypes.GLOW, x, y, z, 2, 0.12, 0.08, 0.12, 0.0);
+                }
+                if (ENABLE_CHALK_ARROWS) {
+                    level.sendParticles(ParticleTypes.WAX_OFF, x, y + 0.12, z, 1, 0.08, 0.05, 0.08, 0.0);
+                }
+            }
+        }
     }
 
     @Override
@@ -326,9 +396,9 @@ public final class BuilderKitMod implements ModInitializer {
                         if (!sp.getAbilities().instabuild) {
                             held.shrink(1);
                         }
-                        sp.sendSystemMessage(Component.literal("§b[Lantern Pole] §fExtended streetlamp to height §e" + (height + 1) + "§f/" + MAX_POLE_HEIGHT + "."));
+                        sp.sendOverlayMessage(Component.literal("§bLantern Pole §fstacked to height §e" + (height + 1) + "/" + MAX_POLE_HEIGHT));
                     } else {
-                        sp.sendSystemMessage(Component.literal("§e[Lantern Pole] §fPole reached max stack height or is blocked."));
+                        sp.sendOverlayMessage(Component.literal("§eLantern Pole §freached max height (" + MAX_POLE_HEIGHT + ") or is blocked"));
                     }
                 }
                 return InteractionResult.SUCCESS;
@@ -341,7 +411,7 @@ public final class BuilderKitMod implements ModInitializer {
                     int next = (MARKER_LABELS.getOrDefault(pos, -1) + 1) % STENCILS.length;
                     MARKER_LABELS.put(pos.immutable(), next);
                     level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.6f, 1.3f);
-                    sp.sendSystemMessage(Component.literal("§b[Marker Post] §fStencil set to §e" + STENCILS[next] + "§f."));
+                    sp.sendOverlayMessage(Component.literal("§bMarker Post §fstencil: §e" + STENCILS[next]));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -350,13 +420,18 @@ public final class BuilderKitMod implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (!ENABLE_SYMMETRY_WAND || server.getTickCount() % 15 != 0) return;
+            if (server.getTickCount() % 10 != 0) return;
             for (ServerLevel level : server.getAllLevels()) {
-                for (ServerPlayer player : level.players()) {
-                    SymmetryWandItem.Anchor anchor = ACTIVE_GUIDES.get(player.getUUID());
-                    if (anchor != null && anchor.dimension().equals(level.dimension().identifier())) {
-                        SymmetryWandItem.emitParticles(level, anchor);
+                if (ENABLE_SYMMETRY_WAND) {
+                    for (ServerPlayer player : level.players()) {
+                        SymmetryWandItem.Anchor anchor = ACTIVE_GUIDES.get(player.getUUID());
+                        if (anchor != null && anchor.dimension().equals(level.dimension().identifier())) {
+                            SymmetryWandItem.emitParticles(level, anchor);
+                        }
                     }
+                }
+                if (ENABLE_BREADCRUMB_DOTS || ENABLE_CHALK_ARROWS) {
+                    emitChalkMarkers(level);
                 }
             }
         });
@@ -470,7 +545,11 @@ public final class ModBlocks {
 
     private static Item registerBlockItem(String name, Block block) {
         ResourceKey<Item> key = itemKey(name);
-        return Registry.register(BuiltInRegistries.ITEM, key, new BlockItem(block, new Item.Properties().setId(key)));
+        return Registry.register(
+            BuiltInRegistries.ITEM,
+            key,
+            new BlockItem(block, new Item.Properties().useBlockDescriptionPrefix().setId(key))
+        );
     }
 }
 `,
@@ -511,6 +590,13 @@ public final class SymmetryWandItem extends Item {
         super(properties);
     }
 
+    public static boolean isValidMode(String mode) {
+        for (String m : MODES) {
+            if (m.equals(mode)) return true;
+        }
+        return false;
+    }
+
     public static String getMode(UUID playerId) {
         return PLAYER_MODES.getOrDefault(playerId, "mirror_x");
     }
@@ -519,6 +605,11 @@ public final class SymmetryWandItem extends Item {
         PLAYER_MODES.put(player.getUUID(), mode);
         if ("off".equals(mode)) {
             BuilderKitMod.setActiveGuide(player.getUUID(), null);
+        } else {
+            Anchor existing = BuilderKitMod.getActiveGuide(player.getUUID());
+            if (existing != null) {
+                BuilderKitMod.setActiveGuide(player.getUUID(), new Anchor(existing.center(), mode, existing.dimension()));
+            }
         }
     }
 
@@ -535,7 +626,7 @@ public final class SymmetryWandItem extends Item {
             BuilderKitMod.setActiveGuide(sp.getUUID(), anchor);
             emitParticles(serverLevel, anchor);
             level.playSound(null, anchorPos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.25f);
-            sp.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fAnchor at §e" + anchorPos.getX() + ", " + anchorPos.getY() + ", " + anchorPos.getZ() + " §7(mode: §e" + mode + "§7)"));
+            sp.sendOverlayMessage(Component.literal("§bSymmetry Anchor §f" + anchorPos.getX() + ", " + anchorPos.getY() + ", " + anchorPos.getZ() + " §7(§e" + mode + "§7)"));
         }
         return InteractionResult.SUCCESS;
     }
@@ -543,7 +634,7 @@ public final class SymmetryWandItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!BuilderKitMod.ENABLE_SYMMETRY_WAND) return InteractionResult.PASS;
-        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
             String cur = getMode(sp.getUUID());
             int idx = 0;
             for (int i = 0; i < MODES.length; i++) {
@@ -554,7 +645,11 @@ public final class SymmetryWandItem extends Item {
             }
             String next = MODES[idx];
             setMode(sp, next);
-            sp.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fGuide mode: §e" + next + "§f."));
+            Anchor active = BuilderKitMod.getActiveGuide(sp.getUUID());
+            if (active != null && active.dimension().equals(serverLevel.dimension().identifier())) {
+                emitParticles(serverLevel, active);
+            }
+            sp.sendOverlayMessage(Component.literal("§bSymmetry Mode: §e" + next));
         }
         return InteractionResult.SUCCESS;
     }
@@ -565,24 +660,24 @@ public final class SymmetryWandItem extends Item {
         double cz = anchor.center().getZ() + 0.5;
         switch (anchor.mode()) {
             case "mirror_x" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx, cy + 0.4, cz + i, 1, 0, 0.02, 0, 0);
                 }
             }
             case "mirror_z" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx + i, cy + 0.4, cz, 1, 0, 0.02, 0, 0);
                 }
             }
             case "mirror_xz" -> {
-                for (int i = -6; i <= 6; i += 2) {
+                for (int i = -8; i <= 8; i += 2) {
                     level.sendParticles(ParticleTypes.END_ROD, cx, cy + 0.4, cz + i, 1, 0, 0.02, 0, 0);
                     level.sendParticles(ParticleTypes.END_ROD, cx + i, cy + 0.4, cz, 1, 0, 0.02, 0, 0);
                 }
             }
             case "circle" -> {
-                for (int i = 0; i < 16; i++) {
-                    double angle = (i / 16.0) * Math.PI * 2.0;
+                for (int i = 0; i < 24; i++) {
+                    double angle = (i / 24.0) * Math.PI * 2.0;
                     level.sendParticles(ParticleTypes.END_ROD, cx + Math.cos(angle) * 5.0, cy + 0.25, cz + Math.sin(angle) * 5.0, 1, 0, 0, 0, 0);
                 }
             }
@@ -597,7 +692,7 @@ public final class SymmetryWandItem extends Item {
     `${javaBase}/TapeMeasureItem.java`,
     'java',
     'common',
-    'Measures block spans between two clicked points and builds one-click scaffold ladder columns when sneaking.',
+    'Measures block spans between two clicked points with a visible particle line and builds one-click scaffold ladder columns when sneaking.',
     `package ${pkg};
 
 import java.util.Locale;
@@ -612,7 +707,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -628,6 +725,25 @@ public final class TapeMeasureItem extends Item {
     }
 
     @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (!BuilderKitMod.ENABLE_TAPE_MEASURE) return InteractionResult.PASS;
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            if (sp.isShiftKeyDown()) {
+                BlockPos removed = FIRST_POINTS.remove(sp.getUUID());
+                sp.sendOverlayMessage(Component.literal(removed != null ? "§eTape Measure §fpoint A cleared" : "§eTape Measure: §fRight-click two blocks (Sneak on a wall for ladders)"));
+            } else {
+                BlockPos current = FIRST_POINTS.get(sp.getUUID());
+                if (current != null) {
+                    sp.sendOverlayMessage(Component.literal("§ePoint A: §b" + current.getX() + ", " + current.getY() + ", " + current.getZ() + " §f— click Point B"));
+                } else {
+                    sp.sendOverlayMessage(Component.literal("§eTape Measure: §fClick Point A to start measuring"));
+                }
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!BuilderKitMod.ENABLE_TAPE_MEASURE) return InteractionResult.PASS;
         Level level = context.getLevel();
@@ -635,38 +751,53 @@ public final class TapeMeasureItem extends Item {
         Direction face = context.getClickedFace();
 
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && context.getPlayer() instanceof ServerPlayer sp) {
-            if (sp.isShiftKeyDown() && BuilderKitMod.ENABLE_SCAFFOLD_LADDERS && face.getAxis().isHorizontal()) {
+            if (sp.isShiftKeyDown() && BuilderKitMod.ENABLE_SCAFFOLD_LADDERS) {
+                if (!face.getAxis().isHorizontal()) {
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fSneak + right-click a vertical wall side"));
+                    return InteractionResult.SUCCESS;
+                }
                 int placed = 0;
                 BlockPos cursor = clicked.relative(face);
                 BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, face);
-                while (placed < 8 && serverLevel.getBlockState(cursor).isAir() && ladder.canSurvive(serverLevel, cursor)) {
+                while (placed < 8 && serverLevel.getBlockState(cursor).canBeReplaced() && ladder.canSurvive(serverLevel, cursor)) {
                     serverLevel.setBlockAndUpdate(cursor, ladder);
                     cursor = cursor.above();
                     placed++;
                 }
-                level.playSound(null, clicked, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
-                sp.sendSystemMessage(Component.literal("§e[Scaffold Ladder] §fPlaced §b" + placed + "§f ladder rungs."));
+                if (placed > 0) {
+                    level.playSound(null, clicked, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fPlaced §b" + placed + "§f rung(s)"));
+                } else {
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fSpace blocked or wall unsupported"));
+                }
                 return InteractionResult.SUCCESS;
             }
 
             BlockPos first = FIRST_POINTS.remove(sp.getUUID());
             if (first == null) {
                 FIRST_POINTS.put(sp.getUUID(), clicked.immutable());
-                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, clicked.getX() + 0.5, clicked.getY() + 1.1, clicked.getZ() + 0.5, 4, 0.15, 0.15, 0.15, 0);
-                sp.sendSystemMessage(Component.literal("§e[Tape Measure] §fPoint A set at §b" + clicked.getX() + ", " + clicked.getY() + ", " + clicked.getZ() + "§f. Click Point B to measure."));
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, clicked.getX() + 0.5, clicked.getY() + 1.1, clicked.getZ() + 0.5, 5, 0.15, 0.15, 0.15, 0);
+                sp.sendOverlayMessage(Component.literal("§ePoint A set §b(" + clicked.getX() + ", " + clicked.getY() + ", " + clicked.getZ() + ") §f— click Point B"));
             } else {
                 int dx = Math.abs(clicked.getX() - first.getX());
                 int dy = Math.abs(clicked.getY() - first.getY());
                 int dz = Math.abs(clicked.getZ() - first.getZ());
                 double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (dist > BuilderKitMod.MAX_MEASURE_BLOCKS) {
-                    sp.sendSystemMessage(Component.literal("§c[Tape Measure] §fSpan exceeds limit of §e" + BuilderKitMod.MAX_MEASURE_BLOCKS + "§f blocks (" + String.format(Locale.ROOT, "%.1f", dist) + "m)."));
+                    sp.sendOverlayMessage(Component.literal("§cSpan too long: §f" + String.format(Locale.ROOT, "%.1f", dist) + "m (max " + BuilderKitMod.MAX_MEASURE_BLOCKS + "m)"));
                 } else {
-                    serverLevel.sendParticles(ParticleTypes.END_ROD, (first.getX() + clicked.getX()) / 2.0 + 0.5, (first.getY() + clicked.getY()) / 2.0 + 0.5, (first.getZ() + clicked.getZ()) / 2.0 + 0.5, 6, 0.3, 0.3, 0.3, 0.01);
-                    sp.sendSystemMessage(Component.literal(
-                        "§e[Tape Measure] §fΔX=§b" + dx + " §fΔY=§b" + dy + " §fΔZ=§b" + dz
-                            + " §7| §fLinear: §a" + String.format(Locale.ROOT, "%.2f", dist) + "§f blocks"
-                    ));
+                    int samples = Math.max(4, Math.min(32, (int) Math.ceil(dist * 2.0)));
+                    for (int i = 0; i <= samples; i++) {
+                        double t = i / (double) samples;
+                        double px = first.getX() + 0.5 + (clicked.getX() - first.getX()) * t;
+                        double py = first.getY() + 0.5 + (clicked.getY() - first.getY()) * t;
+                        double pz = first.getZ() + 0.5 + (clicked.getZ() - first.getZ()) * t;
+                        serverLevel.sendParticles(ParticleTypes.END_ROD, px, py, pz, 1, 0, 0, 0, 0);
+                    }
+                    String summary = "§eTape: §fΔX=§b" + dx + " §fΔY=§b" + dy + " §fΔZ=§b" + dz
+                        + " §7| §a" + String.format(Locale.ROOT, "%.2f", dist) + "m";
+                    sp.sendOverlayMessage(Component.literal(summary));
+                    sp.sendSystemMessage(Component.literal(summary));
                 }
             }
         }
@@ -680,7 +811,7 @@ public final class TapeMeasureItem extends Item {
     `${javaBase}/ChalkStickItem.java`,
     'java',
     'common',
-    'Draws glowing cave breadcrumb dots and chalk trail puffs along blocks.',
+    'Places persistent glowing cave breadcrumb dots and chalk markers (Sneak + Right-Click erases the nearest marker).',
     `package ${pkg};
 
 import net.minecraft.core.BlockPos;
@@ -708,17 +839,29 @@ public final class ChalkStickItem extends Item {
         Level level = context.getLevel();
         BlockPos target = context.getClickedPos().relative(context.getClickedFace());
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && context.getPlayer() instanceof ServerPlayer sp) {
+            if (sp.isShiftKeyDown()) {
+                BlockPos erased = BuilderKitMod.removeChalkMarkerNear(serverLevel.dimension().identifier(), target, 3.0);
+                if (erased != null) {
+                    level.playSound(null, erased, SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.7f, 0.8f);
+                    sp.sendOverlayMessage(Component.literal("§fChalk: §eErased marker at " + erased.getX() + ", " + erased.getY() + ", " + erased.getZ()));
+                } else {
+                    sp.sendOverlayMessage(Component.literal("§fChalk: §7No marker within 3 blocks to erase"));
+                }
+                return InteractionResult.SUCCESS;
+            }
+
+            int total = BuilderKitMod.addChalkMarker(serverLevel.dimension().identifier(), target);
             double x = target.getX() + 0.5;
-            double y = target.getY() + 0.35;
+            double y = target.getY() + 0.25;
             double z = target.getZ() + 0.5;
             if (BuilderKitMod.ENABLE_BREADCRUMB_DOTS) {
-                serverLevel.sendParticles(ParticleTypes.GLOW, x, y, z, 8, 0.25, 0.15, 0.25, 0.01);
+                serverLevel.sendParticles(ParticleTypes.GLOW, x, y, z, 8, 0.2, 0.1, 0.2, 0.01);
             }
             if (BuilderKitMod.ENABLE_CHALK_ARROWS) {
                 serverLevel.sendParticles(ParticleTypes.WAX_OFF, x, y + 0.15, z, 6, 0.18, 0.1, 0.18, 0.02);
             }
             level.playSound(null, target, SoundEvents.BRUSH_GENERIC, SoundSource.PLAYERS, 0.7f, 1.3f);
-            sp.sendSystemMessage(Component.literal("§f[Chalk] §bMarked breadcrumb at §e" + target.getX() + ", " + target.getY() + ", " + target.getZ() + "§b."));
+            sp.sendOverlayMessage(Component.literal("§fChalk marker saved §7(§e" + total + " active§7 — Sneak+Click to erase)"));
         }
         return InteractionResult.SUCCESS;
     }
@@ -763,6 +906,13 @@ public final class MossBrushItem extends Item {
         super(properties);
     }
 
+    public static boolean isValidMode(String mode) {
+        for (String m : MODES) {
+            if (m.equals(mode)) return true;
+        }
+        return false;
+    }
+
     public static String getMode(UUID playerId) {
         return PLAYER_MODES.getOrDefault(playerId, "mossify");
     }
@@ -784,7 +934,7 @@ public final class MossBrushItem extends Item {
             }
             String next = MODES[idx];
             setMode(sp, next);
-            sp.sendSystemMessage(Component.literal("§a[Moss Brush] §fBrush mode: §e" + next + "§f."));
+            sp.sendOverlayMessage(Component.literal("§aMoss Brush Mode: §e" + next));
         }
         return InteractionResult.SUCCESS;
     }
@@ -807,8 +957,12 @@ public final class MossBrushItem extends Item {
                 }
             }
             level.playSound(null, origin, SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS, 0.9f, 1.0f);
-            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5, 6, r * 0.4, 0.3, r * 0.4, 0.02);
-            sp.sendSystemMessage(Component.literal("§a[Moss Brush] §fPainted §e" + changed + "§f block(s) with §b" + mode + "§f."));
+            if (changed > 0) {
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5, 6, r * 0.4, 0.3, r * 0.4, 0.02);
+                sp.sendOverlayMessage(Component.literal("§aMoss Brush (§b" + mode + "§a): §fUpdated §e" + changed + "§f block(s)"));
+            } else {
+                sp.sendOverlayMessage(Component.literal("§eMoss Brush (§b" + mode + "§e): §fNo cobblestone, stone bricks, or copper in range"));
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -826,9 +980,11 @@ public final class MossBrushItem extends Item {
         } else if ("weather".equals(mode) && BuilderKitMod.ENABLE_COPPER_WEATHERING) {
             if (current == Blocks.STONE_BRICKS) return Blocks.CRACKED_STONE_BRICKS;
             Block copper = vanillaBlock("copper_block");
+            Block exposedCopper = vanillaBlock("exposed_copper");
             Block weatheredCopper = vanillaBlock("weathered_copper");
             Block oxidizedCopper = vanillaBlock("oxidized_copper");
-            if (copper != Blocks.AIR && weatheredCopper != Blocks.AIR && current == copper) return weatheredCopper;
+            if (copper != Blocks.AIR && exposedCopper != Blocks.AIR && current == copper) return exposedCopper;
+            if (exposedCopper != Blocks.AIR && weatheredCopper != Blocks.AIR && current == exposedCopper) return weatheredCopper;
             if (weatheredCopper != Blocks.AIR && oxidizedCopper != Blocks.AIR && current == weatheredCopper) return oxidizedCopper;
         } else if ("scrub".equals(mode) && BuilderKitMod.ENABLE_SCRUB_CLEAN) {
             if (current == Blocks.MOSSY_COBBLESTONE) return Blocks.COBBLESTONE;
@@ -850,7 +1006,7 @@ public final class MossBrushItem extends Item {
     `${javaBase}/TorchLauncherItem.java`,
     'java',
     'common',
-    'Fires a torch along the player look vector and places a Torch or Wall Torch on solid surfaces.',
+    'Fires a torch along the player look vector and places a Torch or Wall Torch without wasting torches on misses.',
     `package ${pkg};
 
 import net.minecraft.core.BlockPos;
@@ -882,8 +1038,8 @@ public final class TorchLauncherItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!BuilderKitMod.ENABLE_TORCH_LAUNCHER) return InteractionResult.PASS;
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-            if (!sp.getAbilities().instabuild && !consumeTorch(sp)) {
-                sp.sendSystemMessage(Component.literal("§c[Torch Launcher] §fNo torches left in inventory."));
+            if (!sp.getAbilities().instabuild && !hasTorch(sp)) {
+                sp.sendOverlayMessage(Component.literal("§cTorch Launcher: §fNo torches in inventory"));
                 return InteractionResult.PASS;
             }
             Vec3 eye = sp.getEyePosition();
@@ -891,42 +1047,72 @@ public final class TorchLauncherItem extends Item {
             BlockPos prev = BlockPos.containing(eye);
             boolean placed = false;
 
-            for (int step = 2; step <= BuilderKitMod.TORCH_LAUNCH_RANGE; step++) {
-                Vec3 pt = eye.add(dir.scale(step * 0.9));
+            double maxDist = Math.max(4, BuilderKitMod.TORCH_LAUNCH_RANGE);
+            for (double d = 0.6; d <= maxDist; d += 0.45) {
+                Vec3 pt = eye.add(dir.scale(d));
                 BlockPos cur = BlockPos.containing(pt);
-                if (!serverLevel.getBlockState(cur).isAir()) {
-                    if (serverLevel.getBlockState(prev).isAir()) {
-                        int ox = prev.getX() - cur.getX();
-                        int oy = prev.getY() - cur.getY();
-                        int oz = prev.getZ() - cur.getZ();
-                        Direction face;
-                        if (Math.abs(ox) >= Math.abs(oy) && Math.abs(ox) >= Math.abs(oz)) {
-                            face = ox >= 0 ? Direction.EAST : Direction.WEST;
-                        } else if (Math.abs(oz) >= Math.abs(oy)) {
-                            face = oz >= 0 ? Direction.SOUTH : Direction.NORTH;
-                        } else {
-                            face = Direction.UP;
-                        }
-                        BlockState state = face.getAxis().isHorizontal()
-                            ? Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, face)
-                            : Blocks.TORCH.defaultBlockState();
-                        if (state.canSurvive(serverLevel, prev)) {
-                            serverLevel.setBlockAndUpdate(prev, state);
-                            serverLevel.sendParticles(ParticleTypes.FLAME, prev.getX() + 0.5, prev.getY() + 0.5, prev.getZ() + 0.5, 6, 0.15, 0.15, 0.15, 0.02);
-                            level.playSound(null, prev, SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
-                            placed = true;
+                if (cur.equals(prev)) continue;
+                if (!serverLevel.getBlockState(cur).canBeReplaced()) {
+                    if (serverLevel.getBlockState(prev).canBeReplaced()) {
+                        BlockState placement = resolveTorchState(serverLevel, cur, prev);
+                        if (placement != null) {
+                            if (sp.getAbilities().instabuild || consumeTorch(sp)) {
+                                serverLevel.setBlockAndUpdate(prev, placement);
+                                serverLevel.sendParticles(ParticleTypes.FLAME, prev.getX() + 0.5, prev.getY() + 0.5, prev.getZ() + 0.5, 6, 0.15, 0.15, 0.15, 0.02);
+                                level.playSound(null, prev, SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.8f, 1.2f);
+                                sp.sendOverlayMessage(Component.literal("§6Torch placed §fat " + prev.getX() + ", " + prev.getY() + ", " + prev.getZ()));
+                                placed = true;
+                            }
                         }
                     }
                     break;
                 }
                 prev = cur;
             }
-            sp.getCooldowns().addCooldown(player.getItemInHand(hand), 8);
+            sp.getCooldowns().addCooldown(player.getItemInHand(hand), 6);
             if (!placed) {
-                sp.sendSystemMessage(Component.literal("§e[Torch Launcher] §fNo valid wall or floor within §b" + BuilderKitMod.TORCH_LAUNCH_RANGE + "m§f."));
+                sp.sendOverlayMessage(Component.literal("§eTorch Launcher: §fAim at a wall or floor within §b" + BuilderKitMod.TORCH_LAUNCH_RANGE + "m §f(torch saved)"));
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private static BlockState resolveTorchState(ServerLevel level, BlockPos hitBlock, BlockPos placePos) {
+        int ox = placePos.getX() - hitBlock.getX();
+        int oy = placePos.getY() - hitBlock.getY();
+        int oz = placePos.getZ() - hitBlock.getZ();
+
+        if (oy > 0) {
+            BlockState floor = Blocks.TORCH.defaultBlockState();
+            if (floor.canSurvive(level, placePos)) return floor;
+        }
+        if (Math.abs(ox) >= Math.abs(oz) && ox != 0) {
+            Direction facing = ox > 0 ? Direction.EAST : Direction.WEST;
+            BlockState wall = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing);
+            if (wall.canSurvive(level, placePos)) return wall;
+        }
+        if (oz != 0) {
+            Direction facing = oz > 0 ? Direction.SOUTH : Direction.NORTH;
+            BlockState wall = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, facing);
+            if (wall.canSurvive(level, placePos)) return wall;
+        }
+        // Fallback for ceilings/corners: check adjacent solid walls around placePos
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockState wall = Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, dir);
+            if (wall.canSurvive(level, placePos)) return wall;
+        }
+        BlockState floor = Blocks.TORCH.defaultBlockState();
+        return floor.canSurvive(level, placePos) ? floor : null;
+    }
+
+    private static boolean hasTorch(ServerPlayer player) {
+        int size = player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            if (player.getInventory().getItem(i).is(Items.TORCH)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean consumeTorch(ServerPlayer player) {
@@ -976,16 +1162,24 @@ public final class BuilderKitCommand {
                 .then(Commands.argument("mode", StringArgumentType.word()).executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     String mode = StringArgumentType.getString(ctx, "mode");
+                    if (!SymmetryWandItem.isValidMode(mode)) {
+                        ctx.getSource().sendFailure(Component.literal("§cInvalid mode. Use: off, mirror_x, mirror_z, mirror_xz, circle"));
+                        return 0;
+                    }
                     SymmetryWandItem.setMode(player, mode);
-                    player.sendSystemMessage(Component.literal("§b[Symmetry Wand] §fSet mode to §e" + mode + "§f."));
+                    player.sendOverlayMessage(Component.literal("§bSymmetry Mode: §e" + mode));
                     return 1;
                 })))
             .then(Commands.literal("brush")
                 .then(Commands.argument("mode", StringArgumentType.word()).executes(ctx -> {
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     String mode = StringArgumentType.getString(ctx, "mode");
+                    if (!MossBrushItem.isValidMode(mode)) {
+                        ctx.getSource().sendFailure(Component.literal("§cInvalid mode. Use: mossify, weather, scrub"));
+                        return 0;
+                    }
                     MossBrushItem.setMode(player, mode);
-                    player.sendSystemMessage(Component.literal("§a[Moss Brush] §fSet mode to §e" + mode + "§f."));
+                    player.sendOverlayMessage(Component.literal("§aMoss Brush Mode: §e" + mode));
                     return 1;
                 })))
         );
@@ -1003,7 +1197,9 @@ public final class BuilderKitCommand {
     JSON.stringify(
       {
         [`block.${modId}.marker_post`]: 'Chalk Marker Post',
-        [`block.${modId}.lantern_pole`]: 'Stackable Lantern Pole',
+        [`item.${modId}.marker_post`]: 'Chalk Marker Post',
+        [`block.${modId}.lantern_pole`]: 'Lantern Pole',
+        [`item.${modId}.lantern_pole`]: 'Lantern Pole',
         [`item.${modId}.symmetry_wand`]: 'Symmetry Wand',
         [`item.${modId}.tape_measure`]: 'Surveyor Tape Measure',
         [`item.${modId}.chalk_stick`]: 'Chalk Stick',

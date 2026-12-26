@@ -30,6 +30,13 @@ public final class MossBrushItem extends Item {
         super(properties);
     }
 
+    public static boolean isValidMode(String mode) {
+        for (String m : MODES) {
+            if (m.equals(mode)) return true;
+        }
+        return false;
+    }
+
     public static String getMode(UUID playerId) {
         return PLAYER_MODES.getOrDefault(playerId, "mossify");
     }
@@ -51,7 +58,7 @@ public final class MossBrushItem extends Item {
             }
             String next = MODES[idx];
             setMode(sp, next);
-            sp.sendSystemMessage(Component.literal("§a[Moss Brush] §fBrush mode: §e" + next + "§f."));
+            sp.sendOverlayMessage(Component.literal("§aMoss Brush Mode: §e" + next));
         }
         return InteractionResult.SUCCESS;
     }
@@ -74,8 +81,12 @@ public final class MossBrushItem extends Item {
                 }
             }
             level.playSound(null, origin, SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS, 0.9f, 1.0f);
-            serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5, 6, r * 0.4, 0.3, r * 0.4, 0.02);
-            sp.sendSystemMessage(Component.literal("§a[Moss Brush] §fPainted §e" + changed + "§f block(s) with §b" + mode + "§f."));
+            if (changed > 0) {
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, origin.getX() + 0.5, origin.getY() + 1.0, origin.getZ() + 0.5, 6, r * 0.4, 0.3, r * 0.4, 0.02);
+                sp.sendOverlayMessage(Component.literal("§aMoss Brush (§b" + mode + "§a): §fUpdated §e" + changed + "§f block(s)"));
+            } else {
+                sp.sendOverlayMessage(Component.literal("§eMoss Brush (§b" + mode + "§e): §fNo cobblestone, stone bricks, or copper in range"));
+            }
         }
         return InteractionResult.SUCCESS;
     }
@@ -93,9 +104,11 @@ public final class MossBrushItem extends Item {
         } else if ("weather".equals(mode) && BuilderKitMod.ENABLE_COPPER_WEATHERING) {
             if (current == Blocks.STONE_BRICKS) return Blocks.CRACKED_STONE_BRICKS;
             Block copper = vanillaBlock("copper_block");
+            Block exposedCopper = vanillaBlock("exposed_copper");
             Block weatheredCopper = vanillaBlock("weathered_copper");
             Block oxidizedCopper = vanillaBlock("oxidized_copper");
-            if (copper != Blocks.AIR && weatheredCopper != Blocks.AIR && current == copper) return weatheredCopper;
+            if (copper != Blocks.AIR && exposedCopper != Blocks.AIR && current == copper) return exposedCopper;
+            if (exposedCopper != Blocks.AIR && weatheredCopper != Blocks.AIR && current == exposedCopper) return weatheredCopper;
             if (weatheredCopper != Blocks.AIR && oxidizedCopper != Blocks.AIR && current == weatheredCopper) return oxidizedCopper;
         } else if ("scrub".equals(mode) && BuilderKitMod.ENABLE_SCRUB_CLEAN) {
             if (current == Blocks.MOSSY_COBBLESTONE) return Blocks.COBBLESTONE;

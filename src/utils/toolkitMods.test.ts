@@ -64,6 +64,34 @@ for (const [label, dir, files, specs, modId] of [
       }
     }
 
+    const modBlocks = files.find((f) => f.path.endsWith('/ModBlocks.java'))?.content ?? '';
+    assert.ok(modBlocks.includes('.useBlockDescriptionPrefix()'), `${label} registerBlockItem must call useBlockDescriptionPrefix()`);
+
+    const langFile = files.find((f) => f.path === `src/main/resources/assets/${modId}/lang/en_us.json`);
+    assert.ok(langFile, `${label} en_us.json missing`);
+    const lang = JSON.parse(langFile.content) as Record<string, string>;
+    for (const [k, v] of Object.entries(lang)) {
+      if (k.startsWith(`block.${modId}.`)) {
+        const itemKey = k.replace(`block.${modId}.`, `item.${modId}.`);
+        assert.equal(lang[itemKey], v, `${label} must define matching ${itemKey} translation alias`);
+      }
+    }
+
+    if (modId === 'builderkit') {
+      assert.equal(lang['item.builderkit.lantern_pole'], 'Lantern Pole');
+      const bkMod = files.find((f) => f.path.endsWith('/BuilderKitMod.java'))?.content ?? '';
+      assert.ok(bkMod.includes('addChalkMarker') && bkMod.includes('removeChalkMarkerNear'));
+      const torch = files.find((f) => f.path.endsWith('/TorchLauncherItem.java'))?.content ?? '';
+      assert.ok(torch.includes('hasTorch(sp)') && torch.includes('resolveTorchState('));
+      assert.ok(torch.indexOf('hasTorch(sp)') < torch.indexOf('consumeTorch(sp)'), 'TorchLauncher must not consume torches on miss');
+      const wand = files.find((f) => f.path.endsWith('/SymmetryWandItem.java'))?.content ?? '';
+      assert.ok(wand.includes('BuilderKitMod.getActiveGuide(player.getUUID())'), 'SymmetryWand setMode must update active anchor');
+      const tape = files.find((f) => f.path.endsWith('/TapeMeasureItem.java'))?.content ?? '';
+      assert.ok(tape.includes('canBeReplaced()'), 'TapeMeasure scaffold ladders must allow replaceable blocks');
+      const brush = files.find((f) => f.path.endsWith('/MossBrushItem.java'))?.content ?? '';
+      assert.ok(brush.includes('vanillaBlock("exposed_copper")'));
+    }
+
     assert.ok(fs.existsSync(path.join(dir, 'gradlew')), `${dir}/gradlew missing`);
     assert.ok(fs.existsSync(path.join(dir, 'gradlew.bat')), `${dir}/gradlew.bat missing`);
     assert.ok(fs.existsSync(path.join(dir, 'gradle/wrapper/gradle-wrapper.jar')), `${dir}/gradle-wrapper.jar missing`);

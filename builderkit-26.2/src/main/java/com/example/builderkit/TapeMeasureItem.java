@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -28,6 +30,25 @@ public final class TapeMeasureItem extends Item {
     }
 
     @Override
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (!BuilderKitMod.ENABLE_TAPE_MEASURE) return InteractionResult.PASS;
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+            if (sp.isShiftKeyDown()) {
+                BlockPos removed = FIRST_POINTS.remove(sp.getUUID());
+                sp.sendOverlayMessage(Component.literal(removed != null ? "§eTape Measure §fpoint A cleared" : "§eTape Measure: §fRight-click two blocks (Sneak on a wall for ladders)"));
+            } else {
+                BlockPos current = FIRST_POINTS.get(sp.getUUID());
+                if (current != null) {
+                    sp.sendOverlayMessage(Component.literal("§ePoint A: §b" + current.getX() + ", " + current.getY() + ", " + current.getZ() + " §f— click Point B"));
+                } else {
+                    sp.sendOverlayMessage(Component.literal("§eTape Measure: §fClick Point A to start measuring"));
+                }
+            }
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext context) {
         if (!BuilderKitMod.ENABLE_TAPE_MEASURE) return InteractionResult.PASS;
         Level level = context.getLevel();
@@ -35,38 +56,53 @@ public final class TapeMeasureItem extends Item {
         Direction face = context.getClickedFace();
 
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel && context.getPlayer() instanceof ServerPlayer sp) {
-            if (sp.isShiftKeyDown() && BuilderKitMod.ENABLE_SCAFFOLD_LADDERS && face.getAxis().isHorizontal()) {
+            if (sp.isShiftKeyDown() && BuilderKitMod.ENABLE_SCAFFOLD_LADDERS) {
+                if (!face.getAxis().isHorizontal()) {
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fSneak + right-click a vertical wall side"));
+                    return InteractionResult.SUCCESS;
+                }
                 int placed = 0;
                 BlockPos cursor = clicked.relative(face);
                 BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, face);
-                while (placed < 8 && serverLevel.getBlockState(cursor).isAir() && ladder.canSurvive(serverLevel, cursor)) {
+                while (placed < 8 && serverLevel.getBlockState(cursor).canBeReplaced() && ladder.canSurvive(serverLevel, cursor)) {
                     serverLevel.setBlockAndUpdate(cursor, ladder);
                     cursor = cursor.above();
                     placed++;
                 }
-                level.playSound(null, clicked, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
-                sp.sendSystemMessage(Component.literal("§e[Scaffold Ladder] §fPlaced §b" + placed + "§f ladder rungs."));
+                if (placed > 0) {
+                    level.playSound(null, clicked, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fPlaced §b" + placed + "§f rung(s)"));
+                } else {
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fSpace blocked or wall unsupported"));
+                }
                 return InteractionResult.SUCCESS;
             }
 
             BlockPos first = FIRST_POINTS.remove(sp.getUUID());
             if (first == null) {
                 FIRST_POINTS.put(sp.getUUID(), clicked.immutable());
-                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, clicked.getX() + 0.5, clicked.getY() + 1.1, clicked.getZ() + 0.5, 4, 0.15, 0.15, 0.15, 0);
-                sp.sendSystemMessage(Component.literal("§e[Tape Measure] §fPoint A set at §b" + clicked.getX() + ", " + clicked.getY() + ", " + clicked.getZ() + "§f. Click Point B to measure."));
+                serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, clicked.getX() + 0.5, clicked.getY() + 1.1, clicked.getZ() + 0.5, 5, 0.15, 0.15, 0.15, 0);
+                sp.sendOverlayMessage(Component.literal("§ePoint A set §b(" + clicked.getX() + ", " + clicked.getY() + ", " + clicked.getZ() + ") §f— click Point B"));
             } else {
                 int dx = Math.abs(clicked.getX() - first.getX());
                 int dy = Math.abs(clicked.getY() - first.getY());
                 int dz = Math.abs(clicked.getZ() - first.getZ());
                 double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
                 if (dist > BuilderKitMod.MAX_MEASURE_BLOCKS) {
-                    sp.sendSystemMessage(Component.literal("§c[Tape Measure] §fSpan exceeds limit of §e" + BuilderKitMod.MAX_MEASURE_BLOCKS + "§f blocks (" + String.format(Locale.ROOT, "%.1f", dist) + "m)."));
+                    sp.sendOverlayMessage(Component.literal("§cSpan too long: §f" + String.format(Locale.ROOT, "%.1f", dist) + "m (max " + BuilderKitMod.MAX_MEASURE_BLOCKS + "m)"));
                 } else {
-                    serverLevel.sendParticles(ParticleTypes.END_ROD, (first.getX() + clicked.getX()) / 2.0 + 0.5, (first.getY() + clicked.getY()) / 2.0 + 0.5, (first.getZ() + clicked.getZ()) / 2.0 + 0.5, 6, 0.3, 0.3, 0.3, 0.01);
-                    sp.sendSystemMessage(Component.literal(
-                        "§e[Tape Measure] §fΔX=§b" + dx + " §fΔY=§b" + dy + " §fΔZ=§b" + dz
-                            + " §7| §fLinear: §a" + String.format(Locale.ROOT, "%.2f", dist) + "§f blocks"
-                    ));
+                    int samples = Math.max(4, Math.min(32, (int) Math.ceil(dist * 2.0)));
+                    for (int i = 0; i <= samples; i++) {
+                        double t = i / (double) samples;
+                        double px = first.getX() + 0.5 + (clicked.getX() - first.getX()) * t;
+                        double py = first.getY() + 0.5 + (clicked.getY() - first.getY()) * t;
+                        double pz = first.getZ() + 0.5 + (clicked.getZ() - first.getZ()) * t;
+                        serverLevel.sendParticles(ParticleTypes.END_ROD, px, py, pz, 1, 0, 0, 0, 0);
+                    }
+                    String summary = "§eTape: §fΔX=§b" + dx + " §fΔY=§b" + dy + " §fΔZ=§b" + dz
+                        + " §7| §a" + String.format(Locale.ROOT, "%.2f", dist) + "m";
+                    sp.sendOverlayMessage(Component.literal(summary));
+                    sp.sendSystemMessage(Component.literal(summary));
                 }
             }
         }
