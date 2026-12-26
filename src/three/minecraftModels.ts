@@ -277,12 +277,101 @@ export function buildHumanoidFemaleModel(
   return { group, head, overlayGroup, hatBrim, nametagAnchorY: 36.5 };
 }
 
+/**
+ * Builds the Minecraft 26.2 ("Tiny Takeover") Baby Villager 3D model
+ * (scale: 1 unit = 1 pixel, feet at y = 0, total height = 16 px).
+ * Matches both villager_baby_29cd846e.png and downscaled Girl_Baby_villager_83def20a.png
+ * using the compact 64x64 baby UV map packed in x: 0..43, y: 0..27.
+ */
+export function buildBabyVillagerModel(
+  baseTexture: THREE.Texture,
+  options?: { isGirl?: boolean },
+): ArticulatedModel {
+  const group = new THREE.Group();
+  const mat = makeMat(baseTexture, true, false);
+
+  // Tiny Legs (2x3x2 each) — right at (0,23), left at (8,23); feet sit flush on y = 0
+  const rLeg = new THREE.Mesh(createMinecraftBox(2, 3, 2, 0, 23), mat);
+  rLeg.position.set(-1.1, 1.5, 0);
+  rLeg.castShadow = true;
+  rLeg.receiveShadow = true;
+  group.add(rLeg);
+
+  const lLeg = new THREE.Mesh(createMinecraftBox(2, 3, 2, 8, 23), mat);
+  lLeg.position.set(1.1, 1.5, 0);
+  lLeg.castShadow = true;
+  lLeg.receiveShadow = true;
+  group.add(lLeg);
+
+  // Compact Tunic / Body (4x5x3 at 0,15) -> y = 3..8
+  const body = new THREE.Mesh(createMinecraftBox(4, 5, 3, 0, 15), mat);
+  body.position.set(0, 5.5, 0);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  group.add(body);
+
+  // Folded baby arms tilted slightly forward (rArm 2x4x2 at 16,15; lArm 2x4x2 at 36,15; mid 4x2x2 at 24,17)
+  const armsGroup = new THREE.Group();
+  armsGroup.position.set(0, 7.1, 0.9);
+  armsGroup.rotation.x = -0.75;
+
+  const rArm = new THREE.Mesh(createMinecraftBox(2, 4, 2, 16, 15), mat);
+  rArm.position.set(-3.0, -0.5, 0);
+  rArm.castShadow = true;
+  armsGroup.add(rArm);
+
+  const lArm = new THREE.Mesh(createMinecraftBox(2, 4, 2, 36, 15), mat);
+  lArm.position.set(3.0, -0.5, 0);
+  lArm.castShadow = true;
+  armsGroup.add(lArm);
+
+  const midArm = new THREE.Mesh(createMinecraftBox(4, 2, 2, 24, 17), mat);
+  midArm.position.set(0, -1.5, 0);
+  midArm.castShadow = true;
+  armsGroup.add(midArm);
+
+  group.add(armsGroup);
+
+  // Big cute baby head (8x8x7 at 0,0) -> pivot at neck y = 8, top at y = 16
+  const head = new THREE.Group();
+  head.position.set(0, 8, 0);
+
+  const headMesh = new THREE.Mesh(createMinecraftBox(8, 8, 7, 0, 0), mat);
+  headMesh.position.set(0, 4, 0);
+  headMesh.castShadow = true;
+  headMesh.receiveShadow = true;
+  head.add(headMesh);
+
+  // Compact baby nose (2x2x1 at 23,0)
+  const noseMesh = new THREE.Mesh(createMinecraftBox(2, 2, 1, 23, 0), mat);
+  noseMesh.position.set(0, 1.4, 4.0);
+  noseMesh.castShadow = true;
+  head.add(noseMesh);
+
+  // Slight natural visual polish: keep both babies aligned identically on the pedestal
+  if (options?.isGirl) {
+    head.userData.isGirlBaby = true;
+  }
+
+  group.add(head);
+
+  // Slight overall scale bump so babies feel naturally proportional next to 34px adults (~55% height)
+  group.scale.setScalar(1.08);
+
+  return { group, head, nametagAnchorY: 20.5 };
+}
+
 export function disposeObjectTree(obj: THREE.Object3D) {
   obj.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       child.geometry.dispose();
       const mats = Array.isArray(child.material) ? child.material : [child.material];
-      mats.forEach((m) => m.dispose());
+      mats.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial && m.map?.userData?.disposeWithTree) {
+          m.map.dispose();
+        }
+        m.dispose();
+      });
     }
   });
 }

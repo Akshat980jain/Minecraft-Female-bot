@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "villageworld:block/directional_signpost"
+  }
+}

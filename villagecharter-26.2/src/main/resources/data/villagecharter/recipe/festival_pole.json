@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " R ",
+    " F ",
+    " F "
+  ],
+  "key": {
+    "R": "minecraft:red_wool",
+    "F": "minecraft:oak_fence"
+  },
+  "result": {
+    "id": "villagecharter:festival_pole",
+    "count": 2
+  }
+}

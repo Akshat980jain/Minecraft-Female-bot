@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "villagewatch:item/watch_horn"
+  }
+}

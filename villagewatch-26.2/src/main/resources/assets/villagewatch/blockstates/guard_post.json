@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "villagewatch:block/guard_post"
+    }
+  }
+}

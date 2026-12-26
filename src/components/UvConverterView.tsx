@@ -15,12 +15,17 @@ import {
 } from '../utils/proceduralTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
 import { PaletteCustomizer } from './PaletteCustomizer';
+import { BabyVillagerSkinsSection } from './BabyVillagerSkinsSection';
 
 interface UvConverterViewProps {
   config: ModConfig;
   onUpdateConfig: (patch: Partial<ModConfig>) => void;
   customTextureUrl: string | null;
   onCustomTextureChange: (url: string | null) => void;
+  customBabyMaleUrl: string | null;
+  customBabyFemaleUrl: string | null;
+  onCustomBabyMaleChange: (url: string | null) => void;
+  onCustomBabyFemaleChange: (url: string | null) => void;
 }
 
 export function UvConverterView({
@@ -28,6 +33,10 @@ export function UvConverterView({
   onUpdateConfig,
   customTextureUrl,
   onCustomTextureChange,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
+  onCustomBabyMaleChange,
+  onCustomBabyFemaleChange,
 }: UvConverterViewProps) {
   const [overlayMode, setOverlayMode] = useState<'player' | 'villager' | 'none'>('player');
   const [analysis, setAnalysis] = useState<UvAnalysisResult | null>(null);
@@ -352,6 +361,15 @@ export function UvConverterView({
           </div>
         </div>
       </div>
+
+      {/* Boy & Girl Baby Villager 64×64 Skin Upload / Swap Controls */}
+      <BabyVillagerSkinsSection
+        modId={config.modId || 'villagergender'}
+        customBabyMaleUrl={customBabyMaleUrl}
+        customBabyFemaleUrl={customBabyFemaleUrl}
+        onChangeBabyMaleUrl={onCustomBabyMaleChange}
+        onChangeBabyFemaleUrl={onCustomBabyFemaleChange}
+      />
 
       {/* Pixel Coverage Telemetry Table */}
       {analysis && (

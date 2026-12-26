@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GBG",
+    " L ",
+    "PPP"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "B": "minecraft:book",
+    "L": "minecraft:lectern",
+    "P": "minecraft:dark_oak_planks"
+  },
+  "result": {
+    "id": "villagecharter:charter_lectern",
+    "count": 1
+  }
+}

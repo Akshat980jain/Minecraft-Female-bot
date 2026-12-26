@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "MBM",
+    " W "
+  ],
+  "key": {
+    "C": "minecraft:carrot",
+    "M": "minecraft:brown_mushroom",
+    "B": "minecraft:baked_potato",
+    "W": "minecraft:bowl"
+  },
+  "result": {
+    "id": "villagewatch:hearth_stew",
+    "count": 2
+  }
+}

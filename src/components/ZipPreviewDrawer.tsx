@@ -20,11 +20,14 @@ import {
   type ZipManifestEntry,
 } from '../utils/zipExporter';
 
+import type { BabyTextureOverrides } from '../utils/babyTextures';
+
 interface ZipPreviewDrawerProps {
   open: boolean;
   onClose: () => void;
   config: ModConfig;
   customTextureUrl?: string | null;
+  babyTextureOverrides?: BabyTextureOverrides | null;
   onExportZip: () => void;
   isExporting: boolean;
   title?: string;
@@ -53,6 +56,7 @@ export function ZipPreviewDrawer({
   onClose,
   config,
   customTextureUrl,
+  babyTextureOverrides,
   onExportZip,
   isExporting,
   title = 'Live ZIP Archive Preview',
@@ -76,7 +80,7 @@ export function ZipPreviewDrawer({
 
     const load = manifestLoader
       ? manifestLoader()
-      : buildModZipManifest(config, customTextureUrl);
+      : buildModZipManifest(config, customTextureUrl, babyTextureOverrides);
 
     load
       .then((next) => {
@@ -103,7 +107,7 @@ export function ZipPreviewDrawer({
     return () => {
       cancelled = true;
     };
-  }, [open, config, customTextureUrl, manifestLoader, defaultPngName]);
+  }, [open, config, customTextureUrl, babyTextureOverrides, manifestLoader, defaultPngName]);
 
   useEffect(() => {
     if (!open) return;

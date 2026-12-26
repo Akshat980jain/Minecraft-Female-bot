@@ -31,8 +31,14 @@ public abstract class VillagerProfessionLayerMixin {
             float xRot,
             CallbackInfo ci
     ) {
-        if (state instanceof VillagerGenderStateAccess access && access.villagergender$isFemale()) {
-            ci.cancel();
+        if (state instanceof VillagerGenderStateAccess access) {
+            if (state.isBaby) {
+                ci.cancel();
+                return;
+            }
+            if (access.villagergender$isFemale()) {
+                ci.cancel();
+            }
         }
     }
 }

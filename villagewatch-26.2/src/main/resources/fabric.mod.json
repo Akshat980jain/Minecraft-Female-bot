@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "villagewatch",
+  "version": "${version}",
+  "name": "Village Watch & Hearth",
+  "description": "Standalone Village Watch patrols, Tavern Innkeeper hearth stews, and Notice Board bounties for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/villagewatch/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.villagewatch.VillageWatchMod"
+    ]
+  },
+  "mixins": [
+    "villagewatch.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -11,12 +11,16 @@ import {
 } from './proceduralTextures';
 import { BIOME_VARIANT_SPECS, buildBiomePalette } from './biomeVariants';
 import {
-  createBabyFemaleAsset,
   createFemaleProfessionOutfitAssets,
   createFemaleVariantAssets,
   createMaleVariantAssets,
   createModIconAsset,
 } from './extraTextures';
+import {
+  loadNormalizedBabyAsset,
+  resolveBabySourceUrl,
+  type BabyTextureOverrides,
+} from './babyTextures';
 import { FEMALE_BASE_TEXTURE_URL } from './planData';
 
 export type ZipEntryGroup = 'java' | 'texture' | 'config' | 'docs';
@@ -68,6 +72,7 @@ export function formatBytes(bytes: number): string {
 export async function buildModZipManifest(
   config: ModConfig,
   customTextureUrl?: string | null,
+  babyTextureOverrides?: BabyTextureOverrides | null,
 ): Promise<ModZipManifest> {
   const modId = sanitizeModId(config.modId);
   const rootName = `${modId}-${config.minecraftVersion}`;
@@ -266,26 +271,40 @@ export async function buildModZipManifest(
       }
     }
 
-    // Female baby / child texture
+    // Crisp 64x64 Boy & Girl baby villager textures (Minecraft 26.2 Tiny Takeover UV)
     if (config.enableBabySkins) {
-      const baby = createBabyFemaleAsset(
-        rgba,
-        width,
-        height,
-        config.skinPalette,
-        config.renderStrategy,
-      );
-      const blob = await canvasToBlob(baby.canvas);
+      const maleBabyUrl = resolveBabySourceUrl('male', babyTextureOverrides);
+      const femaleBabyUrl = resolveBabySourceUrl('female', babyTextureOverrides);
+      const [maleBaby, femaleBaby] = await Promise.all([
+        loadNormalizedBabyAsset(maleBabyUrl, 64),
+        loadNormalizedBabyAsset(femaleBabyUrl, 64),
+      ]);
+      const [maleBabyBlob, femaleBabyBlob] = await Promise.all([
+        canvasToBlob(maleBaby.canvas),
+        canvasToBlob(femaleBaby.canvas),
+      ]);
+
+      entries.push({
+        path: `src/client/resources/assets/${modId}/textures/entity/villager/male/baby.png`,
+        name: 'baby.png',
+        group: 'texture',
+        kind: 'png',
+        sizeBytes: maleBabyBlob.size,
+        description: `Boy baby villager (64×64 crisp Tiny Takeover UV${babyTextureOverrides?.male ? ' · custom upload' : ''}).`,
+        blob: maleBabyBlob,
+        previewDataUrl: maleBaby.dataUrl,
+        dimensions: '64×64 px',
+      });
       entries.push({
         path: `${baseDir}/baby.png`,
         name: 'baby.png',
         group: 'texture',
         kind: 'png',
-        sizeBytes: blob.size,
-        description: baby.summary,
-        blob,
-        previewDataUrl: baby.dataUrl,
-        dimensions: `${baby.canvas.width}×${baby.canvas.height} px`,
+        sizeBytes: femaleBabyBlob.size,
+        description: `Girl baby villager (64×64 crisp Tiny Takeover UV${babyTextureOverrides?.female ? ' · custom upload' : ` · downscaled from ${femaleBaby.sourceWidth}×${femaleBaby.sourceHeight}`}).`,
+        blob: femaleBabyBlob,
+        previewDataUrl: femaleBaby.dataUrl,
+        dimensions: '64×64 px',
       });
     }
 
@@ -336,8 +355,9 @@ export async function buildModZipManifest(
 export async function exportModZip(
   config: ModConfig,
   customTextureUrl?: string | null,
+  babyTextureOverrides?: BabyTextureOverrides | null,
 ): Promise<{ filename: string; fileCount: number }> {
-  const manifest = await buildModZipManifest(config, customTextureUrl);
+  const manifest = await buildModZipManifest(config, customTextureUrl, babyTextureOverrides);
   const zip = new JSZip();
   const rootFolder = zip.folder(manifest.rootName)!;
 

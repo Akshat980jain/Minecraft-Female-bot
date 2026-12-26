@@ -10,6 +10,12 @@ interface OverviewViewProps {
     options?: { blueprintId?: string; openZip?: 'preview' | 'build' },
   ) => void;
   customTextureUrl: string | null;
+  customBabyMaleUrl: string | null;
+  customBabyFemaleUrl: string | null;
+  customHeraldSkinUrl: string | null;
+  customBarnkeeperSkinUrl: string | null;
+  customCaptainSkinUrl: string | null;
+  customInnkeeperSkinUrl: string | null;
   darkMode: boolean;
 }
 
@@ -18,24 +24,39 @@ export function OverviewView({
   onNavigate,
   onOpenBuilder,
   customTextureUrl,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
+  customHeraldSkinUrl,
+  customBarnkeeperSkinUrl,
+  customCaptainSkinUrl,
+  customInnkeeperSkinUrl,
   darkMode,
 }: OverviewViewProps) {
   return (
     <div className="space-y-10">
-      {/* Full-width interactive golden-hour Minecraft voxel village combining all 3 genuine mods */}
+      {/* Full-width interactive golden-hour Minecraft voxel village combining all 6 standalone mods */}
       <HeroVillage3D
         darkMode={darkMode}
         renderStrategy={config.renderStrategy}
         skinPalette={config.skinPalette}
         customTextureUrl={customTextureUrl}
+        customBabyMaleUrl={customBabyMaleUrl}
+        customBabyFemaleUrl={customBabyFemaleUrl}
+        customHeraldSkinUrl={customHeraldSkinUrl}
+        customBarnkeeperSkinUrl={customBarnkeeperSkinUrl}
+        customCaptainSkinUrl={customCaptainSkinUrl}
+        customInnkeeperSkinUrl={customInnkeeperSkinUrl}
         onSelectMod={(mod) => {
           if (mod === 'studio') onNavigate('inspector');
           else if (mod === 'golem') onNavigate('golem');
+          else if (mod === 'charter') onNavigate('charter');
+          else if (mod === 'world') onNavigate('world');
+          else if (mod === 'watch') onNavigate('watch');
           else onOpenBuilder('overview');
         }}
       />
 
-      {/* Only the 3 genuine standalone Fabric mods — live Three.js diorama cards with name below */}
+      {/* All 5 genuine standalone Fabric mods — live Three.js diorama cards with name below */}
       <section aria-label="Standalone Minecraft Mods" className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
           <div>
@@ -55,17 +76,19 @@ export function OverviewView({
           <ModDioramaCard3D
             kind="villager"
             title="Villager Gender"
-            subtitle="villagergender · Male & Female Variants"
-            summary="Gives every village male and female villagers with persistent gender NBT, custom biome robes, names, voice pitch, and family-aware breeding."
+            subtitle="villagergender · Male, Female & Babies"
+            summary="Gives every village male, female, boy baby, and girl baby villagers with persistent gender NBT, custom biome robes, names, voice pitch, and family-aware breeding."
             bullets={[
               '50/50 gender split saved across world reloads',
-              '64×64 female texture auto-converted to vanilla UV',
+              '64×64 female & Tiny Takeover boy/girl baby textures',
               'Gendered names, surnames, voice pitch & breeding',
             ]}
             darkMode={darkMode}
             renderStrategy={config.renderStrategy}
             skinPalette={config.skinPalette}
             customTextureUrl={customTextureUrl}
+            customBabyMaleUrl={customBabyMaleUrl}
+            customBabyFemaleUrl={customBabyFemaleUrl}
             onOpen={() => onNavigate('inspector')}
           />
 
@@ -95,6 +118,54 @@ export function OverviewView({
             ]}
             darkMode={darkMode}
             onOpen={() => onOpenBuilder('overview')}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 pt-2">
+          <ModDioramaCard3D
+            kind="charter"
+            title="Village Charter & Life"
+            subtitle="villagecharter · Town Hall, Homes & Festivals"
+            summary="Combines the Village Charter registry (Hamlet → City tiers & territory borders), claimed family doors with nameplates, custom Town Herald skin, and Festival & Market Days."
+            bullets={[
+              'Charter Lectern, Charter Book & Border Banner',
+              'Claim Key, House Signpost & custom 64×64 Herald skin',
+              'Festival Pole, bell chimes & dusk fireworks',
+            ]}
+            darkMode={darkMode}
+            customSkinUrl={customHeraldSkinUrl}
+            onOpen={() => onNavigate('charter')}
+          />
+
+          <ModDioramaCard3D
+            kind="world"
+            title="Village World & Weather"
+            subtitle="villageworld · Roads, Barnkeepers & Weather"
+            summary="Combines the Road & Bridge Planner, Barnkeeper livestock & pet caretakers with a custom 64×64 skin, and Storm Umbrellas with dusk lantern life."
+            bullets={[
+              "Surveyor's Post upgrades dirt paths & river bridges",
+              'Feed Trough workstation → custom Barnkeeper villager',
+              'Storm Umbrella, dusk lanterns & campfire shelter',
+            ]}
+            darkMode={darkMode}
+            customSkinUrl={customBarnkeeperSkinUrl}
+            onOpen={() => onNavigate('world')}
+          />
+
+          <ModDioramaCard3D
+            kind="watch"
+            title="Village Watch & Hearth"
+            subtitle="villagewatch · Guards, Tavern & Market"
+            summary="Adds Watch Captain patrols with a Guard Post & Training Dummy, a cozy Tavern Innkeeper with Hearth Stew & bubbling kettle, and a covered Notice Board."
+            bullets={[
+              'Guard Post & Hearth Kettle POI workstations',
+              'Custom 64×64 Watch Captain & Innkeeper skins',
+              'Brass Watch Horn, Hearth Stew & bounty board',
+            ]}
+            darkMode={darkMode}
+            customSkinUrl={customCaptainSkinUrl}
+            customSecondarySkinUrl={customInnkeeperSkinUrl}
+            onOpen={() => onNavigate('watch')}
           />
         </div>
       </section>

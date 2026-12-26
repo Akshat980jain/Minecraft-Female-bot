@@ -252,3 +252,33 @@ test('villager breeding fixes prevent /summon MALE-lock, check siblings, spawn r
   const legacyBreed = legacyFiles.find((f) => f.name === 'VillagerBreedingMixin.java')!.content;
   assert.ok(legacyBreed.includes('displayClientMessage'));
 });
+
+test('generateModFiles wires crisp boy and girl baby textures for all baby villagers and guards humanoid model swap', () => {
+  const classicFiles = generateModFiles({ ...DEFAULT_MOD_CONFIG, renderStrategy: 'vanilla_converted', enableBabySkins: true });
+  const classicClient = classicFiles.find((f) => f.name === 'VillagerGenderClient.java')!.content;
+  assert.ok(classicClient.includes('FEMALE_BABY_TEXTURE'));
+  assert.ok(classicClient.includes('MALE_BABY_TEXTURE'));
+  assert.ok(classicClient.includes('textures/entity/villager/female/baby.png'));
+  assert.ok(classicClient.includes('textures/entity/villager/male/baby.png'));
+  assert.ok(classicClient.includes('hasTextureResource('));
+
+  const classicRenderer = classicFiles.find((f) => f.name === 'VillagerRendererMixin.java')!.content;
+  const babyCheckIdx = classicRenderer.indexOf('if (state.isBaby)');
+  const femaleCheckIdx = classicRenderer.indexOf('if (stateAccess.villagergender$isFemale())');
+  assert.ok(babyCheckIdx > 0 && femaleCheckIdx > babyCheckIdx, 'state.isBaby must run before adult female biome/base swap so both boy and girl babies swap textures');
+  assert.ok(classicRenderer.includes('VillagerGenderClient.FEMALE_BABY_TEXTURE'));
+  assert.ok(classicRenderer.includes('VillagerGenderClient.MALE_BABY_TEXTURE'));
+
+  const layerMixin = classicFiles.find((f) => f.name === 'VillagerProfessionLayerMixin.java')!.content;
+  assert.ok(layerMixin.includes('if (state.isBaby)'), 'VillagerProfessionLayerMixin must skip adult profession overlays on baby villagers');
+
+  const humanoidFiles = generateModFiles({ ...DEFAULT_MOD_CONFIG, renderStrategy: 'humanoid', enableBabySkins: true });
+  const humanoidRenderer = humanoidFiles.find((f) => f.name === 'VillagerRendererMixin.java')!.content;
+  assert.ok(humanoidRenderer.includes('isFemale && !entity.isBaby()'), 'humanoid strategy must keep vanilla baby mesh for Tiny Takeover UVs');
+  assert.ok(humanoidRenderer.includes('VillagerGenderClient.MALE_BABY_TEXTURE'));
+  assert.ok(humanoidRenderer.includes('VillagerGenderClient.FEMALE_BABY_TEXTURE'));
+
+  const disabledFiles = generateModFiles({ ...DEFAULT_MOD_CONFIG, enableBabySkins: false });
+  assert.ok(!disabledFiles.find((f) => f.name === 'VillagerGenderClient.java')!.content.includes('MALE_BABY_TEXTURE'));
+  assert.ok(!disabledFiles.find((f) => f.name === 'VillagerRendererMixin.java')!.content.includes('if (state.isBaby)'));
+});

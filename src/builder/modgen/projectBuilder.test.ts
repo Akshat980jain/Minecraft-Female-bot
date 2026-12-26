@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { getAllModFiles, getBundledBinaryAssets } from './projectBuilder';
 import { DEFAULT_MOD_OPTIONS } from './types';
@@ -322,3 +324,90 @@ test('builder panel provides X/Y/Z coordinate EditBoxes + Direction and builders
   assert.ok(builderData.includes('resetOrder()'));
 });
 
+test('builder_villager-26.2 uses standard Gradle src/main layout with every entrypoint, mixin, model, and texture intact', () => {
+  const files = getAllModFiles(DEFAULT_MOD_OPTIONS);
+  for (const f of files) {
+    assert.ok(!f.path.startsWith('src/java/'), `generated file must not use src/java/: ${f.path}`);
+    assert.ok(!f.path.startsWith('src/resources/'), `generated file must not use src/resources/: ${f.path}`);
+    if (f.language === 'java') {
+      assert.ok(f.path.startsWith('src/main/java/'), `Java file must live under src/main/java/: ${f.path}`);
+    }
+  }
+
+  const rootDir = 'builder_villager-26.2';
+  assert.equal(fs.existsSync(path.join(rootDir, 'src/java')), false, 'stale src/java must not exist');
+  assert.equal(fs.existsSync(path.join(rootDir, 'src/resources')), false, 'stale src/resources must not exist');
+  assert.equal(fs.existsSync(path.join(rootDir, 'src/main/java')), true, 'src/main/java must exist');
+  assert.equal(fs.existsSync(path.join(rootDir, 'src/main/resources')), true, 'src/main/resources must exist');
+
+  // Verify Fabric Maven repository is declared in both generated and on-disk build.gradle
+  const genBuildGradle = files.find((f) => f.path === 'build.gradle')!.content;
+  const diskBuildGradle = fs.readFileSync(path.join(rootDir, 'build.gradle'), 'utf8');
+  assert.ok(genBuildGradle.includes('https://maven.fabricmc.net/'), 'generated build.gradle must include Fabric Maven');
+  assert.ok(diskBuildGradle.includes('https://maven.fabricmc.net/'), 'on-disk build.gradle must include Fabric Maven');
+
+  // Verify every generated text file exists on disk under src/main/
+  for (const f of files) {
+    assert.ok(fs.existsSync(path.join(rootDir, f.path)), `missing on-disk file ${rootDir}/${f.path}`);
+  }
+
+  // Verify all fabric.mod.json entrypoints map to real .java files
+  const fabricMod = JSON.parse(
+    fs.readFileSync(path.join(rootDir, 'src/main/resources/fabric.mod.json'), 'utf8')
+  ) as { entrypoints: Record<string, string[]>; mixins: string[] };
+  for (const list of Object.values(fabricMod.entrypoints)) {
+    for (const cls of list) {
+      const javaPath = path.join(rootDir, 'src/main/java', cls.replace(/\./g, '/') + '.java');
+      assert.ok(fs.existsSync(javaPath), `entrypoint missing Java file: ${javaPath}`);
+    }
+  }
+
+  // Verify all mixin classes declared in builder_villager.mixins.json map to real .java files
+  for (const mixinFile of fabricMod.mixins) {
+    const mixinJson = JSON.parse(
+      fs.readFileSync(path.join(rootDir, 'src/main/resources', mixinFile), 'utf8')
+    ) as { package: string; mixins?: string[]; client?: string[] };
+    for (const cls of [...(mixinJson.mixins ?? []), ...(mixinJson.client ?? [])]) {
+      const javaPath = path.join(rootDir, 'src/main/java', mixinJson.package.replace(/\./g, '/'), `${cls}.java`);
+      assert.ok(fs.existsSync(javaPath), `mixin missing Java file: ${javaPath}`);
+    }
+  }
+
+  // Verify every texture referenced by block & item models exists as a non-empty PNG
+  const resBase = path.join(rootDir, 'src/main/resources/assets/builder_villager');
+  for (const folder of ['models/block', 'models/item']) {
+    const dir = path.join(resBase, folder);
+    for (const file of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+      const model = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')) as {
+        textures?: Record<string, string>;
+      };
+      for (const texRef of Object.values(model.textures ?? {})) {
+        if (!texRef.startsWith('builder_villager:')) continue;
+        const rel = texRef.slice('builder_villager:'.length);
+        const pngPath = path.join(resBase, 'textures', `${rel}.png`);
+        assert.ok(fs.existsSync(pngPath), `model ${folder}/${file} references missing texture ${pngPath}`);
+        assert.ok(fs.statSync(pngPath).size > 0, `texture ${pngPath} is empty`);
+      }
+    }
+  }
+
+  // Verify acquirable_job_site.json registers both POIs
+  const poiTag = JSON.parse(
+    fs.readFileSync(
+      path.join(rootDir, 'src/main/resources/data/minecraft/tags/point_of_interest_type/acquirable_job_site.json'),
+      'utf8'
+    )
+  ) as { values: string[] };
+  assert.ok(poiTag.values.includes('builder_villager:builder_poi'));
+  assert.ok(poiTag.values.includes('builder_villager:leader_poi'));
+
+  // Verify entity skins and guide book icon exist
+  for (const rel of [
+    'textures/entity/bob_builder.png',
+    'textures/entity/leader_builder.png',
+    'textures/item/builder_guide.png',
+  ]) {
+    const p = path.join(resBase, rel);
+    assert.ok(fs.existsSync(p) && fs.statSync(p).size > 0, `missing or empty texture ${p}`);
+  }
+});

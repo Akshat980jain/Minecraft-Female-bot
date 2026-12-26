@@ -61,6 +61,47 @@ export function SpecialtyEmblem({
     );
   }
 
+  if (variant === 'charter') {
+    // Village Charter & Life: Royal Town Hall roof & banner scroll
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path d="M4 10l8-5 8 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M6 10v9h12v-9" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+        <path d="M9.5 19v-5h5v5" stroke="#c2781a" strokeWidth="1.8" strokeLinejoin="round" />
+        <circle cx="12" cy="7" r="1.4" fill="#c2781a" />
+      </svg>
+    );
+  }
+
+  if (variant === 'world') {
+    // Village World & Weather: Umbrella canopy & glowing lantern dot
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path d="M4 12a8 8 0 0 1 16 0H4z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M12 12v6a2 2 0 0 1-4 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        <circle cx="18" cy="17.5" r="2" fill="#e6a23c" />
+      </svg>
+    );
+  }
+
+  if (variant === 'watch') {
+    // Village Watch & Hearth: Guard shield with glowing hearth flame
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path
+          d="M12 3l7 3v5.5c0 4.6-2.9 8-7 9.5-4.1-1.5-7-4.9-7-9.5V6l7-3z"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M12 8.2c1.8 2 2.8 3.6 2.8 5.2a2.8 2.8 0 0 1-5.6 0c0-1.6 1-3.2 2.8-5.2z"
+          fill="#e6a23c"
+        />
+      </svg>
+    );
+  }
+
   // Builder Villager: Drafting hammer + blueprint square
   return (
     <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
@@ -92,6 +133,12 @@ const VARIANT_ACCENT: Record<Exclude<TopLevelTab, 'overview'>, string> = {
     'bg-[#f8ecea] dark:bg-[#2b1f22] border-[#e7c2bc] dark:border-[#5b3438] text-[#9b302b] dark:text-[#f08b84]',
   builder:
     'bg-[#f9f0e1] dark:bg-[#2d2417] border-[#e5c998] dark:border-[#5c4724] text-[#b46914] dark:text-[#f0b44e]',
+  charter:
+    'bg-[#ebf1f7] dark:bg-[#192432] border-[#b7cce0] dark:border-[#324a66] text-[#24527a] dark:text-[#86bce8]',
+  world:
+    'bg-[#eaf4f2] dark:bg-[#182927] border-[#b2d8d2] dark:border-[#2e524e] text-[#1f6f65] dark:text-[#6fd3c6]',
+  watch:
+    'bg-[#f7ebed] dark:bg-[#2b1a1f] border-[#e2bec5] dark:border-[#5e2f3a] text-[#7f2f3c] dark:text-[#e68e9c]',
 };
 
 export function ModSpaceHeader({

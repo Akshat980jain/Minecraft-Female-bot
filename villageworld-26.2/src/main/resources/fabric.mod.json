@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "villageworld",
+  "version": "${version}",
+  "name": "Village World & Weather",
+  "description": "Standalone Road & Bridge Planner, Pet & Barnkeeper Villagers, and Dynamic Weather & Seasons Life for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/villageworld/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.villageworld.VillageWorldMod"
+    ]
+  },
+  "mixins": [
+    "villageworld.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

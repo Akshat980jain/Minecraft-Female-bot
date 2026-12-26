@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "PBP",
+    " G "
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "P": "minecraft:paper",
+    "B": "minecraft:book"
+  },
+  "result": {
+    "id": "villagecharter:charter_book",
+    "count": 1
+  }
+}

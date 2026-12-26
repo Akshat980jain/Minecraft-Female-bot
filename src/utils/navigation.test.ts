@@ -9,10 +9,18 @@ import {
   TOP_NAV_ITEMS,
 } from './navigation';
 
-test('top navigation exposes exactly 4 square specialty destinations', () => {
+test('top navigation exposes exactly 7 square specialty destinations', () => {
   assert.deepEqual(
     TOP_NAV_ITEMS.map((item) => item.label),
-    ['Home', 'Villager Gender', 'Golem Family', 'Builder Villager'],
+    [
+      'Home',
+      'Villager Gender',
+      'Golem Family',
+      'Builder Villager',
+      'Village Charter & Life',
+      'Village World & Weather',
+      'Village Watch & Hearth',
+    ],
   );
   assert.deepEqual(
     STUDIO_SUB_TABS.map((item) => item.id),
@@ -58,6 +66,9 @@ test('resolveStudioTarget maps every deep-link target to the right hub and sub-t
     topTab: 'builder',
     builderSubTab: 'overview',
   });
+  assert.deepEqual(resolveStudioTarget('charter'), { topTab: 'charter' });
+  assert.deepEqual(resolveStudioTarget('world'), { topTab: 'world' });
+  assert.deepEqual(resolveStudioTarget('watch'), { topTab: 'watch' });
 });
 
 test('getTabActionLabel produces friendly labels with file override', () => {
@@ -66,4 +77,7 @@ test('getTabActionLabel produces friendly labels with file override', () => {
   assert.equal(getTabActionLabel('inspector'), 'Open 3D Inspector');
   assert.equal(getTabActionLabel('simulator'), 'Open Simulator');
   assert.equal(getTabActionLabel('builder'), 'Open Builder Mod');
+  assert.equal(getTabActionLabel('charter'), 'Open Charter Mod');
+  assert.equal(getTabActionLabel('world'), 'Open World Mod');
+  assert.equal(getTabActionLabel('watch'), 'Open Watch Mod');
 });

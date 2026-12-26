@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import type { FemaleSkinPalette, RenderStrategy } from '../types/mod';
 import { buildIronGolemModel } from '../three/golemModels';
 import {
+  buildBabyVillagerModel,
   buildHumanoidFemaleModel,
   buildVillagerModel,
   disposeObjectTree,
@@ -31,11 +32,27 @@ import {
   createForemansDesk,
   createPixelTileTexture,
 } from '../builder/three/workstations';
+import {
+  createCharterLectern,
+  createDirectionalSignpost,
+  createFeedTrough,
+  createFestivalPole,
+  createGuardPost,
+  createHearthKettle,
+  createHouseSignpost,
+  createNoticeBoard,
+  createOakHallTable,
+  createRoadLantern,
+  createStormUmbrella,
+  createSurveyorsPost,
+  createTrainingDummy,
+} from '../three/expansionWorkstations';
 import { GOLEM_TEXTURE_URLS } from '../utils/golemConfigDefaults';
 import {
   buildConvertedBabyGolemCanvas,
   buildConvertedFemaleGolemCanvas,
 } from '../utils/golemUvConverter';
+import { loadNormalizedBabyAsset, resolveBabySourceUrl } from '../utils/babyTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
 import {
   createConvertedVillagerDataUrl,
@@ -46,7 +63,7 @@ import {
 } from '../utils/proceduralTextures';
 import { SpecialtyEmblem } from './ModSpaceHeader';
 
-export type DioramaKind = 'villager' | 'golem' | 'builder';
+export type DioramaKind = 'villager' | 'golem' | 'builder' | 'charter' | 'world' | 'watch';
 
 interface ModDioramaCard3DProps {
   kind: DioramaKind;
@@ -58,6 +75,10 @@ interface ModDioramaCard3DProps {
   renderStrategy?: RenderStrategy;
   skinPalette?: FemaleSkinPalette;
   customTextureUrl?: string | null;
+  customBabyMaleUrl?: string | null;
+  customBabyFemaleUrl?: string | null;
+  customSkinUrl?: string | null;
+  customSecondarySkinUrl?: string | null;
   onOpen: () => void;
 }
 
@@ -82,6 +103,10 @@ export function ModDioramaCard3D({
   renderStrategy = 'vanilla_converted',
   skinPalette,
   customTextureUrl,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
+  customSkinUrl,
+  customSecondarySkinUrl,
   onOpen,
 }: ModDioramaCard3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -186,6 +211,13 @@ export function ModDioramaCard3D({
     let leaderRef: ArticulatedCharacter | null = null;
     let builderRef: ArticulatedCharacter | null = null;
     const risingBlocks: THREE.Mesh[] = [];
+    const festivalRibbons: THREE.Group[] = [];
+    const flickerLanterns: THREE.MeshStandardMaterial[] = [];
+    const steamPuffs: THREE.Mesh[] = [];
+    let sheepRef: THREE.Group | null = null;
+    let npcHeadRef: THREE.Object3D | null = null;
+    let npcHead2Ref: THREE.Object3D | null = null;
+    let rainRef: THREE.Points | null = null;
 
     if (kind === 'villager') {
       const poppy = createVoxelPoppy(0.75);
@@ -207,8 +239,12 @@ export function ModDioramaCard3D({
       stage.add(hMesh);
 
       const femaleSrc = customTextureUrl || FEMALE_BASE_TEXTURE_URL;
-      loadImageFromUrl(femaleSrc)
-        .then((femaleImg) => {
+      Promise.all([
+        loadImageFromUrl(femaleSrc),
+        loadNormalizedBabyAsset(resolveBabySourceUrl('male', { male: customBabyMaleUrl })),
+        loadNormalizedBabyAsset(resolveBabySourceUrl('female', { female: customBabyFemaleUrl })),
+      ])
+        .then(([femaleImg, boyBabyAsset, girlBabyAsset]) => {
           if (disposed) return;
           const maleTex = makeNearestTex(createMaleVillagerTextureCanvas());
           let femaleTex: THREE.Texture;
@@ -225,23 +261,35 @@ export function ModDioramaCard3D({
           } else {
             femaleTex = makeNearestTex(femaleImg);
           }
-          disposables.push(maleTex, femaleTex);
+          const boyTex = makeNearestTex(boyBabyAsset.canvas);
+          const girlTex = makeNearestTex(girlBabyAsset.canvas);
+          disposables.push(maleTex, femaleTex, boyTex, girlTex);
 
-          const vScale = 0.064;
+          const vScale = 0.062;
           const male = buildVillagerModel(maleTex, null, false);
           male.group.scale.setScalar(vScale);
-          male.group.position.set(-0.98, 0, 0.15);
-          male.group.rotation.y = 0.34;
+          male.group.position.set(-1.12, 0, -0.35);
+          male.group.rotation.y = 0.28;
 
           const female =
             renderStrategy === 'humanoid'
               ? buildHumanoidFemaleModel(femaleTex, null, false)
               : buildVillagerModel(femaleTex, null, false);
           female.group.scale.setScalar(vScale);
-          female.group.position.set(0.98, 0, 0.15);
-          female.group.rotation.y = -0.34;
+          female.group.position.set(1.12, 0, -0.35);
+          female.group.rotation.y = -0.28;
 
-          stage.add(male.group, female.group);
+          const boyBaby = buildBabyVillagerModel(boyTex, { isGirl: false });
+          boyBaby.group.scale.multiplyScalar(vScale);
+          boyBaby.group.position.set(-0.52, 0, 0.92);
+          boyBaby.group.rotation.y = 0.16;
+
+          const girlBaby = buildBabyVillagerModel(girlTex, { isGirl: true });
+          girlBaby.group.scale.multiplyScalar(vScale);
+          girlBaby.group.position.set(0.52, 0, 0.92);
+          girlBaby.group.rotation.y = -0.16;
+
+          stage.add(male.group, female.group, boyBaby.group, girlBaby.group);
         })
         .catch(() => {});
     } else if (kind === 'golem') {
@@ -284,7 +332,7 @@ export function ModDioramaCard3D({
           stage.add(maleG.group, femaleG.group, babyG.group);
         })
         .catch(() => {});
-    } else {
+    } else if (kind === 'builder') {
       // Builder Villager: Foreman Aldric + Bob Builder + Desk + Workbench + rising cottage blocks
       const desk = createForemansDesk(null);
       desk.position.set(-1.35, 0, -1.05);
@@ -346,6 +394,254 @@ export function ModDioramaCard3D({
         risingBlocks.push(blk);
         stage.add(blk);
       }
+    } else if (kind === 'charter') {
+      // Town Hall Charter Lectern + Festival Banner Pole + Oak Table + House Signpost
+      const darkOak = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.35, roughness: 0.35 });
+
+      // Stone Town Hall dais
+      const dais = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.24, 2.0), new THREE.MeshStandardMaterial({ color: 0xa5a096, roughness: 0.92 }));
+      dais.position.set(0, 0.12, -0.2);
+      dais.receiveShadow = true;
+      stage.add(dais);
+
+      // Redesigned multi-part Charter Lectern (center)
+      const charterLectern = createCharterLectern();
+      charterLectern.position.set(0.06, 0.24, -0.06);
+      charterLectern.scale.setScalar(0.88);
+      charterLectern.rotation.y = 0.16;
+      stage.add(charterLectern);
+
+      // Upgraded multi-part Festival Pole (left) with swaying bunting ribbons
+      const { group: festPole, ribbons } = createFestivalPole();
+      festPole.position.set(-1.12, 0.24, -0.58);
+      festPole.scale.setScalar(0.92);
+      festPole.rotation.y = 0.2;
+      stage.add(festPole);
+      festivalRibbons.push(...ribbons);
+
+      // Redesigned multi-part Oak Hall Table + brass lantern + scroll + key (right)
+      const { group: oakHallTable, lanternMat: tableLanternMat } = createOakHallTable(darkRef.current);
+      oakHallTable.position.set(1.04, 0.24, 0.46);
+      oakHallTable.scale.setScalar(0.72);
+      oakHallTable.rotation.y = -0.24;
+      stage.add(oakHallTable);
+      flickerLanterns.push(tableLanternMat);
+
+      // Claimed door frame + nameplate plaque + hanging House Signpost (right-back)
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.34, 0.12), darkOak);
+      frame.position.set(0.84, 0.9, -1.08);
+      stage.add(frame);
+      const plaque = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.06), gold);
+      plaque.position.set(0.84, 1.68, -0.99);
+      stage.add(plaque);
+      const houseSign = createHouseSignpost();
+      houseSign.position.set(1.24, 0.24, -0.58);
+      houseSign.scale.setScalar(0.76);
+      houseSign.rotation.y = -0.22;
+      stage.add(houseSign);
+
+      // Custom-skinned Town Herald villager standing clearly to the left of the Charter Lectern
+      loadImageFromUrl(customSkinUrl || '/assets/skins/charter_herald.png')
+        .then((img) => {
+          if (disposed) return;
+          const tex = makeNearestTex(img);
+          disposables.push(tex);
+          const herald = buildVillagerModel(tex, tex, false);
+          herald.group.scale.setScalar(0.056);
+          herald.group.position.set(-0.84, 0.24, 0.52);
+          herald.group.rotation.y = 0.48;
+          npcHeadRef = herald.head;
+          stage.add(herald.group);
+        })
+        .catch(() => {});
+    } else if (kind === 'world') {
+      // Cobble road, timber bridge over sparkling stream, Road Lantern, Directional Signpost, Feed Trough, Surveyor's Post, Sheep & Storm Umbrella
+      const cobble = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.9 });
+      const plank = new THREE.MeshStandardMaterial({ color: 0xb1834d, roughness: 0.86 });
+      const darkOak = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
+      const water = new THREE.MeshStandardMaterial({ color: 0x3b8ec4, roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.88 });
+      const wool = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.95 });
+
+      // Sparkling brook strip
+      const brook = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.78), water);
+      brook.position.set(0, 0.05, 0.05);
+      stage.add(brook);
+
+      // Cobble road approaches + plank bridge over brook
+      const roadBack = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.12, 1.0), cobble);
+      roadBack.position.set(0, 0.06, -0.84);
+      stage.add(roadBack);
+      const roadFront = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.12, 0.9), cobble);
+      roadFront.position.set(0, 0.06, 0.88);
+      stage.add(roadFront);
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.12, 0.92), plank);
+      bridge.position.set(0, 0.19, 0.05);
+      bridge.castShadow = true;
+      stage.add(bridge);
+      for (const side of [-0.52, 0.52]) {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.94), darkOak);
+        rail.position.set(side, 0.36, 0.05);
+        stage.add(rail);
+      }
+
+      // Upgraded multi-part Road Lantern (far left-back)
+      const { group: roadLantern, lanternMat: roadLanternMat } = createRoadLantern(darkRef.current);
+      roadLantern.position.set(-1.32, 0, -0.62);
+      roadLantern.scale.setScalar(0.9);
+      stage.add(roadLantern);
+      flickerLanterns.push(roadLanternMat);
+
+      // Upgraded multi-part Directional Signpost (front-left shoulder, clear of umbrella canopy)
+      const dirSign = createDirectionalSignpost();
+      dirSign.position.set(-0.64, 0, 1.32);
+      dirSign.scale.setScalar(0.7);
+      dirSign.rotation.y = 0.28;
+      stage.add(dirSign);
+
+      // Redesigned multi-part Feed Trough (cleanly on right grass beside the road)
+      const feedTrough = createFeedTrough();
+      feedTrough.position.set(1.18, 0, 0.88);
+      feedTrough.scale.setScalar(0.68);
+      feedTrough.rotation.y = -0.22;
+      stage.add(feedTrough);
+
+      // Redesigned multi-part Surveyor's Post (clearly visible on left grass shoulder beside road)
+      const { group: surveyorsPost, lanternMat: surveyorLanternMat } = createSurveyorsPost(darkRef.current);
+      surveyorsPost.position.set(-0.68, 0, -0.92);
+      surveyorsPost.scale.setScalar(0.76);
+      surveyorsPost.rotation.y = 0.34;
+      stage.add(surveyorsPost);
+      flickerLanterns.push(surveyorLanternMat);
+
+      // Cozy voxel sheep beside trough
+      const sheepGroup = new THREE.Group();
+      const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.72), wool);
+      sBody.position.set(0, 0.48, 0);
+      sBody.castShadow = true;
+      sheepGroup.add(sBody);
+      const sHead = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.3, 0.34), new THREE.MeshStandardMaterial({ color: 0xe3cbb0, roughness: 0.9 }));
+      sHead.position.set(0, 0.62, 0.44);
+      sheepGroup.add(sHead);
+      for (const [lx, lz] of [[-0.16, -0.22], [0.16, -0.22], [-0.16, 0.22], [0.16, 0.22]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), new THREE.MeshStandardMaterial({ color: 0xccb49a, roughness: 0.9 }));
+        leg.position.set(lx, 0.14, lz);
+        sheepGroup.add(leg);
+      }
+      sheepGroup.position.set(1.18, 0, -0.82);
+      sheepGroup.rotation.y = -0.6;
+      sheepRef = sheepGroup;
+      stage.add(sheepGroup);
+
+      // Upgraded scalloped Storm Umbrella hovering over left bank
+      const umbrella = createStormUmbrella();
+      umbrella.position.set(-1.32, 0, 0.44);
+      umbrella.scale.setScalar(0.84);
+      umbrella.rotation.y = 0.2;
+      stage.add(umbrella);
+
+      // Gentle falling raindrops around Storm Umbrella
+      const dropCount = isSoftwareGl ? 18 : 34;
+      const dropPos = new Float32Array(dropCount * 3);
+      for (let i = 0; i < dropCount; i++) {
+        dropPos[i * 3 + 0] = -1.78 + Math.random() * 1.05;
+        dropPos[i * 3 + 1] = Math.random() * 2.4;
+        dropPos[i * 3 + 2] = -0.05 + Math.random() * 1.0;
+      }
+      const rainGeo = new THREE.BufferGeometry();
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+      const rainMat = new THREE.PointsMaterial({
+        color: 0x8fd0ff,
+        size: 0.08,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      });
+      const rain = new THREE.Points(rainGeo, rainMat);
+      rainRef = rain;
+      stage.add(rain);
+
+      // Custom-skinned Barnkeeper villager with woven straw hat beside the trough & sheep
+      loadImageFromUrl(customSkinUrl || '/assets/skins/barnkeeper.png')
+        .then((img) => {
+          if (disposed) return;
+          const tex = makeNearestTex(img);
+          disposables.push(tex);
+          const bk = buildVillagerModel(tex, tex, true);
+          bk.group.scale.setScalar(0.056);
+          bk.group.position.set(0.95, 0, -0.05);
+          bk.group.rotation.y = -0.45;
+          npcHeadRef = bk.head;
+          stage.add(bk.group);
+        })
+        .catch(() => {});
+    } else if (kind === 'watch') {
+      const cobblePlaza = new THREE.Mesh(
+        new THREE.BoxGeometry(3.8, 0.14, 3.0),
+        new THREE.MeshStandardMaterial({ color: 0x8e8980, roughness: 0.92 }),
+      );
+      cobblePlaza.position.set(0, 0.07, 0);
+      cobblePlaza.receiveShadow = true;
+      stage.add(cobblePlaza);
+
+      // Guard Post with flickering watch brazier, shield & halberd (left-back)
+      const { group: guardPost, lanternMat: gpGlow } = createGuardPost(darkRef.current);
+      guardPost.position.set(-1.12, 0.14, -0.68);
+      guardPost.scale.setScalar(0.76);
+      guardPost.rotation.y = 0.25;
+      stage.add(guardPost);
+      flickerLanterns.push(gpGlow);
+
+      // Training Dummy (front-left)
+      const dummy = createTrainingDummy();
+      dummy.position.set(-1.26, 0.14, 0.9);
+      dummy.scale.setScalar(0.68);
+      dummy.rotation.y = 0.38;
+      stage.add(dummy);
+
+      // Hearth Kettle with rising steam & glowing coals (right-front)
+      const { group: kettle, emberMat, steamPuffs: puffs } = createHearthKettle(darkRef.current);
+      kettle.position.set(1.06, 0.14, 0.72);
+      kettle.scale.setScalar(0.74);
+      stage.add(kettle);
+      flickerLanterns.push(emberMat);
+      steamPuffs.push(...puffs);
+
+      // Notice Board (right-back)
+      const board = createNoticeBoard();
+      board.position.set(1.05, 0.14, -0.82);
+      board.scale.setScalar(0.72);
+      board.rotation.y = -0.28;
+      stage.add(board);
+
+      // Custom-skinned Watch Captain & Tavern Innkeeper standing in the square
+      loadImageFromUrl(customSkinUrl || '/assets/skins/watch_captain.png')
+        .then((img) => {
+          if (disposed) return;
+          const tex = makeNearestTex(img);
+          disposables.push(tex);
+          const cap = buildVillagerModel(tex, tex, false);
+          cap.group.scale.setScalar(0.056);
+          cap.group.position.set(-0.42, 0.14, 0.08);
+          cap.group.rotation.y = 0.3;
+          npcHeadRef = cap.head;
+          stage.add(cap.group);
+        })
+        .catch(() => {});
+
+      loadImageFromUrl(customSecondarySkinUrl || '/assets/skins/innkeeper.png')
+        .then((img) => {
+          if (disposed) return;
+          const tex = makeNearestTex(img);
+          disposables.push(tex);
+          const inn = buildVillagerModel(tex, tex, false);
+          inn.group.scale.setScalar(0.055);
+          inn.group.position.set(0.42, 0.14, 0.02);
+          inn.group.rotation.y = -0.3;
+          npcHead2Ref = inn.head;
+          stage.add(inn.group);
+        })
+        .catch(() => {});
     }
 
     const ro = new ResizeObserver(() => {
@@ -396,6 +692,36 @@ export function ModDioramaCard3D({
         const vis = phase > 0 && phase < 2.6;
         b.scale.setScalar(vis ? 1 : 0.001);
       });
+      festivalRibbons.forEach((rib, idx) => {
+        rib.rotation.y = Math.sin(t * 2.2 + idx * 0.7) * 0.2;
+      });
+      flickerLanterns.forEach((mat, idx) => {
+        const base = darkRef.current ? 1.5 : 0.75;
+        mat.emissiveIntensity = base + Math.sin(t * 3.8 + idx * 1.4) * 0.14;
+      });
+      if (sheepRef) {
+        sheepRef.position.y = Math.abs(Math.sin(t * 1.8)) * 0.05;
+      }
+      if (npcHeadRef) {
+        npcHeadRef.rotation.y = Math.sin(t * 0.85) * 0.18;
+      }
+      if (npcHead2Ref) {
+        npcHead2Ref.rotation.y = Math.sin(t * 0.72 + 1.2) * 0.16;
+      }
+      steamPuffs.forEach((puff, idx) => {
+        const phase = (t * 0.55 + idx * 0.34) % 1;
+        puff.position.y = 1.06 + phase * 0.76;
+        puff.scale.setScalar(0.75 + phase * 0.52);
+      });
+      if (rainRef) {
+        const attr = rainRef.geometry.getAttribute('position') as THREE.BufferAttribute;
+        for (let i = 0; i < attr.count; i++) {
+          let y = attr.getY(i) - (isSoftwareGl ? 0.09 : 0.04);
+          if (y < 0.08) y = 2.35;
+          attr.setY(i, y);
+        }
+        attr.needsUpdate = true;
+      }
 
       renderer.render(scene, camera);
       if (isSoftwareGl) {
@@ -414,13 +740,17 @@ export function ModDioramaCard3D({
       ro.disconnect();
       leaderRef?.dispose();
       builderRef?.dispose();
+      if (rainRef) {
+        rainRef.geometry.dispose();
+        (rainRef.material as THREE.Material).dispose();
+      }
       disposeObjectTree(stage);
       disposables.forEach((tx) => tx.dispose());
       envRT.dispose();
       renderer.dispose();
       lightRefsRef.current = null;
     };
-  }, [kind, renderStrategy, skinPalette, customTextureUrl]);
+  }, [kind, renderStrategy, skinPalette, customTextureUrl, customBabyMaleUrl, customBabyFemaleUrl, customSkinUrl, customSecondarySkinUrl]);
 
   useEffect(() => {
     if (lightRefsRef.current) {

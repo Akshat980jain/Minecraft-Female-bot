@@ -22,6 +22,9 @@ public class VillagerGenderClient implements ClientModInitializer {
     public static final Identifier FEMALE_BABY_TEXTURE =
             VillagerGenderMod.id("textures/entity/villager/female/baby.png");
 
+    public static final Identifier MALE_BABY_TEXTURE =
+            VillagerGenderMod.id("textures/entity/villager/male/baby.png");
+
     public static final List<Identifier> FEMALE_VARIANT_TEXTURES = List.of(
             VillagerGenderMod.id("textures/entity/villager/female/variants/female_1.png"),
             VillagerGenderMod.id("textures/entity/villager/female/variants/female_2.png"),
@@ -43,6 +46,24 @@ public class VillagerGenderClient implements ClientModInitializer {
             "fletcher", VillagerGenderMod.id("textures/entity/villager/female/profession/fletcher.png")
     );
 
+    public static boolean hasTextureResource(Identifier candidate) {
+        if (candidate == null) return false;
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            return mc != null && mc.getResourceManager().getResource(candidate).isPresent();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    public static Identifier resolveTexture(Identifier candidate) {
+        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {
+            return FEMALE_BASE_TEXTURE;
+        }
+        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id ->
+                hasTextureResource(id) ? id : FEMALE_BASE_TEXTURE);
+    }
+
     /**
      * Biome-specific female villager robes bundled under:
      * assets/villagergender/textures/entity/villager/female/biome/<biome>.png
@@ -57,23 +78,6 @@ public class VillagerGenderClient implements ClientModInitializer {
             "taiga", VillagerGenderMod.id("textures/entity/villager/female/biome/taiga.png")
     );
 
-    public static Identifier resolveTexture(Identifier candidate) {
-        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {
-            return FEMALE_BASE_TEXTURE;
-        }
-        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id -> {
-            try {
-                Minecraft mc = Minecraft.getInstance();
-                if (mc != null && mc.getResourceManager().getResource(id).isPresent()) {
-                    return id;
-                }
-            } catch (RuntimeException ignored) {
-                // Fall back to base texture if resource manager is not ready
-            }
-            return FEMALE_BASE_TEXTURE;
-        });
-    }
-
     public static Identifier getFemaleTexture(String biomeKey) {
         if (biomeKey == null || biomeKey.isEmpty()) {
             return FEMALE_BASE_TEXTURE;
@@ -85,6 +89,6 @@ public class VillagerGenderClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         RESOLVED_TEXTURE_CACHE.clear();
-        VillagerGenderMod.LOGGER.info("Client initialized; biome switching=ON, female variants=4, baby skin=ON");
+        VillagerGenderMod.LOGGER.info("Client initialized; biome switching=ON, female variants=4, baby skins=boy+girl");
     }
 }

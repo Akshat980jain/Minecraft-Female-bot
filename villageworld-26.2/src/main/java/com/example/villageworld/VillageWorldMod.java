@@ -1,0 +1,76 @@
+package com.example.villageworld;
+
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public final class VillageWorldMod implements ModInitializer {
+    public static final String MOD_ID = "villageworld";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static final boolean ENABLE_ROAD_UPGRADES = true;
+    public static final boolean ENABLE_RIVER_BRIDGES = true;
+    public static final boolean ENABLE_STREET_LANTERNS = true;
+    public static final int LANTERN_SPACING = 6;
+    public static final boolean ENABLE_BARNKEEPER = true;
+    public static final boolean ENABLE_ANIMAL_HERDING = true;
+    public static final boolean ENABLE_NAMED_PETS = true;
+    public static final int HERD_RADIUS = 20;
+    public static final boolean ENABLE_WEATHER_OUTFITS = true;
+    public static final boolean ENABLE_STORM_UMBRELLAS = true;
+    public static final boolean ENABLE_DUSK_LANTERNS = true;
+    public static final boolean ENABLE_FIREPLACE_HUDDLING = true;
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    @Override
+    public void onInitialize() {
+        LOGGER.info("Initializing {} ({} / MC 26.2)", "Village World & Weather", MOD_ID);
+        ModBlocks.register();
+        if (ENABLE_BARNKEEPER) {
+            ModProfessions.register();
+        }
+
+        UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            BlockPos pos = hitResult.getBlockPos();
+            if (ENABLE_ROAD_UPGRADES && level.getBlockState(pos).is(ModBlocks.SURVEYORS_POST)) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    RoadPlannerService.planRoadsAround(serverLevel, pos, sp);
+                }
+                return InteractionResult.SUCCESS;
+            }
+            if (ENABLE_ANIMAL_HERDING && level.getBlockState(pos).is(ModBlocks.FEED_TROUGH)) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    BarnkeeperService.herdAnimalsToward(serverLevel, pos, sp);
+                }
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            long ticks = server.getTickCount();
+            if (ticks % 100 != 0) return;
+            for (ServerLevel level : server.getAllLevels()) {
+                BarnkeeperService.tickLevel(level, ticks);
+                WeatherLifeService.tickLevel(level, ticks);
+            }
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+            VillageWorldCommand.register(dispatcher)
+        );
+    }
+}

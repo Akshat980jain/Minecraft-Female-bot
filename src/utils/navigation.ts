@@ -18,6 +18,9 @@ export const TOP_NAV_ITEMS: { id: TopLevelTab; label: string; shortLabel: string
   { id: 'studio', label: 'Villager Gender', shortLabel: 'Villagers', specialty: '♂/♀ Models & UV' },
   { id: 'golem', label: 'Golem Family', shortLabel: 'Golems', specialty: '3-Golem Trio' },
   { id: 'builder', label: 'Builder Villager', shortLabel: 'Builders', specialty: 'Crew & Blueprints' },
+  { id: 'charter', label: 'Village Charter & Life', shortLabel: 'Charter', specialty: 'Town Hall & Festivals' },
+  { id: 'world', label: 'Village World & Weather', shortLabel: 'World', specialty: 'Roads, Pets & Weather' },
+  { id: 'watch', label: 'Village Watch & Hearth', shortLabel: 'Watch', specialty: 'Guards & Tavern' },
 ];
 
 export const STUDIO_SUB_TABS: { id: StudioSubTab; label: string }[] = [
@@ -63,6 +66,12 @@ export function resolveStudioTarget(target: StudioTab): ResolvedNavigation {
       return { topTab: 'golem' };
     case 'builder':
       return { topTab: 'builder', builderSubTab: 'overview' };
+    case 'charter':
+      return { topTab: 'charter' };
+    case 'world':
+      return { topTab: 'world' };
+    case 'watch':
+      return { topTab: 'watch' };
   }
 }
 
@@ -85,5 +94,11 @@ export function getTabActionLabel(target: StudioTab, targetFile?: string): strin
       return 'Open Golem Mod';
     case 'builder':
       return 'Open Builder Mod';
+    case 'charter':
+      return 'Open Charter Mod';
+    case 'world':
+      return 'Open World Mod';
+    case 'watch':
+      return 'Open Watch Mod';
   }
 }

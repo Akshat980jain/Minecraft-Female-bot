@@ -670,7 +670,7 @@ public class VillagerGenderClient implements ClientModInitializer {${
     public static final ${idClass} FEMALE_BASE_TEXTURE =
             VillagerGenderMod.id("textures/entity/villager/female/base.png");${
         rawConfig.enableBabySkins
-          ? `\n\n    public static final ${idClass} FEMALE_BABY_TEXTURE =\n            VillagerGenderMod.id("textures/entity/villager/female/baby.png");`
+          ? `\n\n    public static final ${idClass} FEMALE_BABY_TEXTURE =\n            VillagerGenderMod.id("textures/entity/villager/female/baby.png");\n\n    public static final ${idClass} MALE_BABY_TEXTURE =\n            VillagerGenderMod.id("textures/entity/villager/male/baby.png");`
           : ''
       }${
         rawConfig.enableFemaleVariants
@@ -686,7 +686,7 @@ public class VillagerGenderClient implements ClientModInitializer {${
           : ''
       }${
         biomeSwitchingActive || rawConfig.enableBabySkins
-          ? `\n\n    public static ${idClass} resolveTexture(${idClass} candidate) {\n        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {\n            return FEMALE_BASE_TEXTURE;\n        }\n        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id -> {\n            try {\n                Minecraft mc = Minecraft.getInstance();\n                if (mc != null && mc.getResourceManager().getResource(id).isPresent()) {\n                    return id;\n                }\n            } catch (RuntimeException ignored) {\n                // Fall back to base texture if resource manager is not ready\n            }\n            return FEMALE_BASE_TEXTURE;\n        });\n    }`
+          ? `\n\n    public static boolean hasTextureResource(${idClass} candidate) {\n        if (candidate == null) return false;\n        try {\n            Minecraft mc = Minecraft.getInstance();\n            return mc != null && mc.getResourceManager().getResource(candidate).isPresent();\n        } catch (RuntimeException ignored) {\n            return false;\n        }\n    }\n\n    public static ${idClass} resolveTexture(${idClass} candidate) {\n        if (candidate == null || FEMALE_BASE_TEXTURE.equals(candidate)) {\n            return FEMALE_BASE_TEXTURE;\n        }\n        return RESOLVED_TEXTURE_CACHE.computeIfAbsent(candidate, id ->\n                hasTextureResource(id) ? id : FEMALE_BASE_TEXTURE);\n    }`
           : ''
       }${
         biomeSwitchingActive
@@ -700,7 +700,7 @@ public class VillagerGenderClient implements ClientModInitializer {${
           ? `\n        RESOLVED_TEXTURE_CACHE.clear();`
           : ''
       }
-        VillagerGenderMod.LOGGER.info("Client initialized; biome switching=${biomeSwitchingActive ? 'ON' : 'OFF'}, female variants=${rawConfig.enableFemaleVariants ? '4' : 'OFF'}, baby skin=${rawConfig.enableBabySkins ? 'ON' : 'OFF'}");
+        VillagerGenderMod.LOGGER.info("Client initialized; biome switching=${biomeSwitchingActive ? 'ON' : 'OFF'}, female variants=${rawConfig.enableFemaleVariants ? '4' : 'OFF'}, baby skins=${rawConfig.enableBabySkins ? 'boy+girl' : 'OFF'}");
     }
 }
 `,
@@ -828,15 +828,21 @@ public abstract class VillagerRendererMixin
               : ''
           }
 
-        // Swap model cleanly inside standard Blaze3D renderer path (OpenGL & Vulkan safe)
-        this.model = isFemale ? this.${modId}$femaleModel : this.${modId}$vanillaModel;
+        // Swap model cleanly inside standard Blaze3D renderer path (OpenGL & Vulkan safe).
+        // Baby villagers always keep the vanilla Tiny Takeover baby mesh so 64x64 baby UVs stay crisp.
+        boolean useFemaleModel = isFemale && !entity.isBaby();
+        this.model = useFemaleModel ? this.${modId}$femaleModel : this.${modId}$vanillaModel;
     }
 
     // Draw phase: read ONLY from VillagerRenderState (never live entity!)
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/${idClass};", at = @At("HEAD"), cancellable = true)
     private void ${modId}$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<${idClass}> cir) {
-        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;${
+          rawConfig.enableBabySkins
+            ? `\n        if (state.isBaby) {\n            ${idClass} babyTex = stateAccess.${modId}$isFemale()\n                    ? VillagerGenderClient.FEMALE_BABY_TEXTURE\n                    : VillagerGenderClient.MALE_BABY_TEXTURE;\n            if (VillagerGenderClient.hasTextureResource(babyTex)) {\n                cir.setReturnValue(babyTex);\n                return;\n            }\n        }`
+            : ''
+        }
         if (stateAccess.${modId}$isFemale()) {
             cir.setReturnValue(${
               biomeSwitchingActive
@@ -878,16 +884,16 @@ public abstract class VillagerRendererMixin {
           }
     }
 
-    // Draw phase: return matching 64x64 female ${biomeSwitchingActive ? 'biome robe texture' : 'base texture'} when female
+    // Draw phase: swap crisp 64x64 baby textures (boy + girl) first, then adult female biome/base texture
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/${idClass};", at = @At("HEAD"), cancellable = true)
     private void ${modId}$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<${idClass}> cir) {
-        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
-        if (stateAccess.${modId}$isFemale()) {${
+        if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;${
           rawConfig.enableBabySkins
-            ? `\n            if (state.isBaby) {\n                cir.setReturnValue(VillagerGenderClient.resolveTexture(VillagerGenderClient.FEMALE_BABY_TEXTURE));\n                return;\n            }`
+            ? `\n        if (state.isBaby) {\n            ${idClass} babyTex = stateAccess.${modId}$isFemale()\n                    ? VillagerGenderClient.FEMALE_BABY_TEXTURE\n                    : VillagerGenderClient.MALE_BABY_TEXTURE;\n            if (VillagerGenderClient.hasTextureResource(babyTex)) {\n                cir.setReturnValue(babyTex);\n                return;\n            }\n        }`
             : ''
         }
+        if (stateAccess.${modId}$isFemale()) {
             cir.setReturnValue(${
               biomeSwitchingActive
                 ? `VillagerGenderClient.getFemaleTexture(stateAccess.${modId}$getBiomeType())`
@@ -1151,8 +1157,14 @@ public abstract class VillagerProfessionLayerMixin {
             float xRot,
             CallbackInfo ci
     ) {
-        if (state instanceof VillagerGenderStateAccess access && access.${modId}$isFemale()) {
-            ci.cancel();
+        if (state instanceof VillagerGenderStateAccess access) {${
+          rawConfig.enableBabySkins
+            ? `\n            if (state.isBaby) {\n                ci.cancel();\n                return;\n            }`
+            : ''
+        }
+            if (access.${modId}$isFemale()) {
+                ci.cancel();
+            }
         }
     }
 }

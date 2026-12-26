@@ -299,6 +299,19 @@ ${
 `;
 }
 
+export interface ExtraMonoRepoMod {
+  jobKey: string;
+  modId: string;
+  modName: string;
+  modVersion: string;
+  mcVersion: string;
+  targetMcVersion: string;
+  fabricLoaderVersion: string;
+  javaTarget: string;
+  folder: string;
+  diagnosticTip?: string;
+}
+
 export function buildMonoRepoWorkflowYaml(params: {
   villagerModId: string;
   villagerMcVersion: string;
@@ -315,6 +328,7 @@ export function buildMonoRepoWorkflowYaml(params: {
   builderTargetMcVersion?: string;
   builderJavaTarget?: string;
   builderFolder?: string;
+  extraMods?: ExtraMonoRepoMod[];
   options?: CiWorkflowOptions;
 }): string {
   const {
@@ -333,6 +347,7 @@ export function buildMonoRepoWorkflowYaml(params: {
     builderTargetMcVersion,
     builderJavaTarget,
     builderFolder,
+    extraMods = [],
     options,
   } = params;
 
@@ -358,99 +373,131 @@ export function buildMonoRepoWorkflowYaml(params: {
     ? `${builderModId}-fabric-${builderMcVersion}-jar`
     : '';
 
-  const allJobIds = hasBuilder
+  const baseJobIds = hasBuilder
     ? ['build-villager-mod', 'build-golem-mod', 'build-builder-mod']
     : ['build-villager-mod', 'build-golem-mod'];
+  const extraJobIds = extraMods.map((m) => `build-${m.jobKey}-mod`);
+  const allJobIds = [...baseJobIds, ...extraJobIds];
+  const totalCount = allJobIds.length;
+  const isTwoMod = totalCount === 2;
+  const countLabel = isTwoMod ? 'Both' : `All ${totalCount}`;
+  const countLower = isTwoMod ? 'both' : `all ${totalCount}`;
+
   const needsList = `[${allJobIds.join(', ')}]`;
   const wrapperCheckExpr = allJobIds
     .map((id) => `needs.${id}.outputs.wrapper_generated == 'true'`)
     .join(' || ');
-  const workflowTitle = hasBuilder
-    ? 'Build All 3 Fabric Mods (Separate JARs)'
-    : 'Build Both Fabric Mods (Separate JARs)';
-  const releaseTitle = hasBuilder
-    ? 'Latest Build (All 3 Fabric Mods)'
-    : 'Latest Build (Both Fabric Mods)';
-  const releaseJobLabel = hasBuilder
-    ? 'Publish GitHub Release (All 3 JARs)'
-    : 'Publish GitHub Release (Both JARs)';
-  const dispatchDesc = hasBuilder
-    ? 'Publish all 3 compiled .jar files to GitHub Releases'
-    : 'Publish both compiled .jar files to GitHub Releases';
+  const workflowTitle = `Build ${countLabel} Fabric Mods (Separate JARs)`;
+  const releaseTitle = `Latest Build (${countLabel} Fabric Mods)`;
+  const releaseJobLabel = `Publish GitHub Release (${isTwoMod ? 'Both' : `All ${totalCount}`} JARs)`;
+  const dispatchDesc = `Publish ${countLower} compiled .jar files to GitHub Releases`;
 
   const releaseCondition = publishRollingRelease
     ? `github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/${branch}' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))`
     : `github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release))`;
 
-  const builderJobBlock = hasBuilder
-    ? `
-  build-builder-mod:
-    name: Build ${builderModId}
+  const renderModJobBlock = (m: {
+    jobId: string;
+    modId: string;
+    javaTarget: string;
+    gradleVersion: string;
+    folder: string;
+    artifact: string;
+  }) => `
+  ${m.jobId}:
+    name: Build ${m.modId}
     runs-on: ubuntu-latest
     outputs:
       wrapper_generated: \${{ steps.wrapper.outputs.generated }}
     defaults:
       run:
-        working-directory: ${builderFolder}
+        working-directory: ${m.folder}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Java ${builderJavaTarget}
+      - name: Set up Java ${m.javaTarget}
         uses: actions/setup-java@v4
         with:
-          java-version: '${builderJavaTarget}'
+          java-version: '${m.javaTarget}'
           distribution: 'temurin'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '${builderGradle}'
+          gradle-version: '${m.gradleVersion}'
 
       - name: Ensure binary Gradle wrapper exists
         id: wrapper
         run: |
           if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            echo "Bootstrapping Gradle ${builderGradle} wrapper for ${builderFolder}..."
-            gradle wrapper --gradle-version ${builderGradle} --distribution-type bin --no-daemon
+            echo "Bootstrapping Gradle ${m.gradleVersion} wrapper for ${m.folder}..."
+            gradle wrapper --gradle-version ${m.gradleVersion} --distribution-type bin --no-daemon
             echo "generated=true" >> "$GITHUB_OUTPUT"
           else
             echo "generated=false" >> "$GITHUB_OUTPUT"
           fi
           chmod +x gradlew
 
-      - name: Build ${builderModId} JAR
+      - name: Build ${m.modId} JAR
         run: ./gradlew build --no-daemon
 
-      - name: Upload ${builderModId} JAR artifact
+      - name: Upload ${m.modId} JAR artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${builderArtifact}
+          name: ${m.artifact}
           path: |
-            ${builderFolder}/build/libs/*.jar
-            !${builderFolder}/build/libs/*-sources.jar
-            !${builderFolder}/build/libs/*-dev.jar
+            ${m.folder}/build/libs/*.jar
+            !${m.folder}/build/libs/*-sources.jar
+            !${m.folder}/build/libs/*-dev.jar
 ${
   autoCommitWrapper
     ? `
-      - name: Upload ${builderModId} generated wrapper
+      - name: Upload ${m.modId} generated wrapper
         if: steps.wrapper.outputs.generated == 'true' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: ${builderModId}-gradle-wrapper
+          name: ${m.modId}-gradle-wrapper
           path: |
-            ${builderFolder}/gradlew
-            ${builderFolder}/gradlew.bat
-            ${builderFolder}/gradle/wrapper/gradle-wrapper.jar
-            ${builderFolder}/gradle/wrapper/gradle-wrapper.properties
+            ${m.folder}/gradlew
+            ${m.folder}/gradlew.bat
+            ${m.folder}/gradle/wrapper/gradle-wrapper.jar
+            ${m.folder}/gradle/wrapper/gradle-wrapper.properties
 `
     : ''
-}`
+}`;
+
+  const builderJobBlock = hasBuilder
+    ? renderModJobBlock({
+        jobId: 'build-builder-mod',
+        modId: builderModId!,
+        javaTarget: builderJavaTarget!,
+        gradleVersion: builderGradle,
+        folder: builderFolder!,
+        artifact: builderArtifact,
+      })
     : '';
 
-  const commitWrapperDirs = hasBuilder
-    ? `"${villagerFolder}" "${golemFolder}" "${builderFolder}"`
-    : `"${villagerFolder}" "${golemFolder}"`;
+  const extraJobBlocks = extraMods
+    .map((m) =>
+      renderModJobBlock({
+        jobId: `build-${m.jobKey}-mod`,
+        modId: m.modId,
+        javaTarget: m.javaTarget,
+        gradleVersion: resolveGradleVersion(m.targetMcVersion),
+        folder: m.folder,
+        artifact: `${m.modId}-fabric-${m.mcVersion}-jar`,
+      }),
+    )
+    .join('');
+
+  const allDirs = [
+    villagerFolder,
+    golemFolder,
+    ...(hasBuilder ? [builderFolder!] : []),
+    ...extraMods.map((m) => m.folder),
+  ];
+  const commitWrapperDirs = allDirs.map((d) => `"${d}"`).join(' ');
 
   return `name: ${workflowTitle}
 
@@ -595,7 +642,7 @@ ${
             ${golemFolder}/gradle/wrapper/gradle-wrapper.properties
 `
     : ''
-}${builderJobBlock}${
+}${builderJobBlock}${extraJobBlocks}${
   autoCommitWrapper
     ? `
   commit-wrappers:
@@ -633,15 +680,21 @@ ${
           path: ${builderFolder}
 `
     : ''
-}
+}${extraMods
+  .map(
+    (m) => `
+      - name: Download ${m.modId} wrapper
+        if: needs.build-${m.jobKey}-mod.outputs.wrapper_generated == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${m.modId}-gradle-wrapper
+          path: ${m.folder}
+`,
+  )
+  .join('')}
       - name: Commit generated wrappers back to repository
         run: |
-          if [ -f "${villagerFolder}/gradlew" ]; then chmod +x "${villagerFolder}/gradlew"; fi
-          if [ -f "${golemFolder}/gradlew" ]; then chmod +x "${golemFolder}/gradlew"; fi${
-            hasBuilder
-              ? `\n          if [ -f "${builderFolder}/gradlew" ]; then chmod +x "${builderFolder}/gradlew"; fi`
-              : ''
-          }
+${allDirs.map((d) => `          if [ -f "${d}/gradlew" ]; then chmod +x "${d}/gradlew"; fi`).join('\n')}
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for dir in ${commitWrapperDirs}; do
@@ -687,8 +740,18 @@ ${
           path: release-assets
 `
     : ''
-}
-      - name: Publish ${hasBuilder ? 'all 3' : 'both'} JARs to GitHub Releases
+}${extraMods
+  .map(
+    (m) => `
+      - name: Download ${m.modId} JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${m.modId}-fabric-${m.mcVersion}-jar
+          path: release-assets
+`,
+  )
+  .join('')}
+      - name: Publish ${countLower} JARs to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: \${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
@@ -714,6 +777,7 @@ export function buildMonoRepoReadme(params: {
   builderFabricLoaderVersion?: string;
   builderJavaTarget?: string;
   builderFolder?: string;
+  extraMods?: ExtraMonoRepoMod[];
   prefs?: Partial<GitHubCiPreferences>;
 }): string {
   const {
@@ -730,6 +794,7 @@ export function buildMonoRepoReadme(params: {
     builderFabricLoaderVersion,
     builderJavaTarget,
     builderFolder,
+    extraMods = [],
     prefs,
   } = params;
 
@@ -744,36 +809,58 @@ export function buildMonoRepoReadme(params: {
     ? resolveGradleVersion(builderMcVersion!)
     : '';
 
-  const heading = hasBuilder
-    ? `# ${mergedPrefs.githubRepo} — Three Separate Fabric Mods`
-    : `# ${mergedPrefs.githubRepo} — Two Separate Fabric Mods`;
-  const intro = hasBuilder
-    ? `This repository hosts **three completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship all 3 playable \`.jar\` files to **Actions Artifacts** and **GitHub Releases**.`
-    : `This repository hosts **two completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that generate the Gradle wrapper and ship both playable \`.jar\` files to **Actions Artifacts** and **GitHub Releases**.`;
+  const totalMods = 2 + (hasBuilder ? 1 : 0) + extraMods.length;
+  const countWord =
+    totalMods === 2 ? 'two' : totalMods === 3 ? 'three' : totalMods === 5 ? 'five' : String(totalMods);
+  const countCap = countWord.charAt(0).toUpperCase() + countWord.slice(1);
+  const countShort = totalMods === 2 ? 'both' : `all ${totalMods}`;
+  const countShortCap = totalMods === 2 ? 'Both' : `All ${totalMods}`;
+
+  const heading = `# ${mergedPrefs.githubRepo} — ${countCap} Separate Fabric Mods`;
+  const intro = `This repository hosts **${countWord} completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship ${countShort} playable \`.jar\` files to **Actions Artifacts** and **GitHub Releases**.`;
   const builderSection = hasBuilder
     ? `- **\`${builderFolder}/\`** — **${builderModName ?? 'Builder Villager'}** (\`${builderModId}\`)
   - Target: Minecraft \`${builderMcVersion}\`, Fabric Loader \`>=${builderFabricLoaderVersion ?? '0.20.1'}\`, Java \`${builderJavaTarget}\`, Gradle \`${builderGradle}\`
   - Output: \`${builderModId}-${builderModVersion ?? '1.0.0'}.jar\`
 `
     : '';
-  const workflowSummary = hasBuilder
-    ? `- **\`.github/workflows/build-all.yml\`** — Ensures binary \`gradle-wrapper.jar\` files exist, compiles all 3 standalone JARs in parallel, commits missing wrappers back once (\`[skip ci]\`), uploads three separate artifacts, and publishes all 3 \`.jar\` files to GitHub Releases.`
-    : `- **\`.github/workflows/build-all.yml\`** — Generates missing binary \`gradle-wrapper.jar\` files automatically, compiles both standalone JARs in parallel, commits wrapper files back once (\`[skip ci]\`), uploads two separate artifacts, and publishes both \`.jar\` files to GitHub Releases.`;
-  const workflowName = hasBuilder
-    ? 'Build All 3 Fabric Mods (Separate JARs)'
-    : 'Build Both Fabric Mods (Separate JARs)';
-  const artifactsLine = hasBuilder
-    ? `\`${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar\`, \`${golemModId}-fabric-${golemConfig.minecraftVersion}-jar\`, and \`${builderModId}-fabric-${builderMcVersion}-jar\``
-    : `\`${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar\` and \`${golemModId}-fabric-${golemConfig.minecraftVersion}-jar\``;
-  const localCmds = hasBuilder
-    ? `cd ${villagerFolder} && ./gradlew build
-cd ../${golemFolder} && ./gradlew build
-cd ../${builderFolder} && ./gradlew build`
-    : `cd ${villagerFolder} && ./gradlew build
-cd ../${golemFolder} && ./gradlew build`;
+  const extraSections = extraMods
+    .map(
+      (m) => `- **\`${m.folder}/\`** — **${m.modName}** (\`${m.modId}\`)
+  - Target: Minecraft \`${m.mcVersion}\`, Fabric Loader \`>=${m.fabricLoaderVersion}\`, Java \`${m.javaTarget}\`, Gradle \`${resolveGradleVersion(m.targetMcVersion)}\`
+  - Output: \`${m.modId}-${m.modVersion}.jar\`
+`,
+    )
+    .join('');
+
+  const workflowSummary = `- **\`.github/workflows/build-all.yml\`** — Ensures binary \`gradle-wrapper.jar\` files exist, compiles ${countShort} standalone JARs in parallel, commits missing wrappers back once (\`[skip ci]\`), uploads ${countWord} separate artifacts, and publishes ${countShort} \`.jar\` files to GitHub Releases.`;
+  const workflowName = `Build ${countShortCap} Fabric Mods (Separate JARs)`;
+  const allArtifacts = [
+    `\`${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar\``,
+    `\`${golemModId}-fabric-${golemConfig.minecraftVersion}-jar\``,
+    ...(hasBuilder ? [`\`${builderModId}-fabric-${builderMcVersion}-jar\``] : []),
+    ...extraMods.map((m) => `\`${m.modId}-fabric-${m.mcVersion}-jar\``),
+  ];
+  const artifactsLine =
+    allArtifacts.length === 2
+      ? `${allArtifacts[0]} and ${allArtifacts[1]}`
+      : `${allArtifacts.slice(0, -1).join(', ')}, and ${allArtifacts[allArtifacts.length - 1]}`;
+  const allFolders = [
+    villagerFolder,
+    golemFolder,
+    ...(hasBuilder ? [builderFolder!] : []),
+    ...extraMods.map((m) => m.folder),
+  ];
+  const localCmds = allFolders
+    .map((folder, i) => (i === 0 ? `cd ${folder} && ./gradlew build` : `cd ../${folder} && ./gradlew build`))
+    .join('\n');
   const builderTip = hasBuilder
     ? `- **Builder Villagers (\`${builderModId}\`):** Place a **Foreman's Desk** and a **Builder's Workbench**, recruit builders into the roster, right-click the Foreman's Desk, enter the target **X / Y / Z** coordinates and facing **N/E/S/W**, pick a blueprint, and dispatch.\n`
     : '';
+  const extraTips = extraMods
+    .filter((m) => Boolean(m.diagnosticTip))
+    .map((m) => `${m.diagnosticTip}\n`)
+    .join('');
 
   return `${heading}
 
@@ -786,7 +873,7 @@ ${intro}
 - **\`${golemFolder}/\`** — **${golemConfig.modName}** (\`${golemModId}\`)
   - Target: Minecraft \`${golemConfig.minecraftVersion}\`, Fabric Loader \`>=${golemConfig.fabricLoaderVersion}\`, Java \`${golemConfig.javaTarget}\`, Gradle \`${golemGradle}\`
   - Output: \`${golemModId}-${golemConfig.modVersion}.jar\`
-${builderSection}${workflowSummary}
+${builderSection}${extraSections}${workflowSummary}
 
 ## Download Compiled \`.jar\` Files (Zero Local Setup)
 1. Open [GitHub Actions](${urls.actionsUrl}) and watch **${workflowName}** complete (or click **Run workflow**).
@@ -808,7 +895,7 @@ On Windows PowerShell, use \`.\\gradlew.bat build\`.
 ## Quick In-Game Diagnostics
 - **Villagers (\`/${villagerModId} breedstatus\`):** Needs one Male + one Female adult, food (3 bread or 12 carrots/potatoes/beetroots each), and 1 unclaimed bed per baby. Run \`/${villagerModId} breed\` to test immediately.
 - **Iron Golems (\`/${golemModId} info\`):** Needs one Male + one Female adult within 16 blocks given poppies within 30s, plus ${golemConfig.ironCostPerBirth} iron ingots (pregnancy defaults to ${Math.round(golemConfig.pregnancyDurationTicks / 20)}s).
-${builderTip}`;
+${builderTip}${extraTips}`;
 }
 
 export function buildGitPushCommands(params: {

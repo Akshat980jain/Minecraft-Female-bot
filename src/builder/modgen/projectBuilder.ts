@@ -138,6 +138,10 @@ base {
 }
 
 repositories {
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
     mavenCentral()
     maven { url = 'https://maven.blamejared.com' } // Optional Patchouli Guide Book repository
 }

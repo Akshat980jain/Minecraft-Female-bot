@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " P ",
+    " S "
+  ],
+  "key": {
+    "C": "minecraft:compass",
+    "P": "minecraft:oak_planks",
+    "S": "minecraft:cobblestone"
+  },
+  "result": {
+    "id": "villageworld:surveyors_post",
+    "count": 1
+  }
+}

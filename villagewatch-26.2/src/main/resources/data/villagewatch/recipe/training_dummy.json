@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " H ",
+    "SHS",
+    " P "
+  ],
+  "key": {
+    "H": "minecraft:hay_block",
+    "S": "minecraft:stick",
+    "P": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "villagewatch:training_dummy",
+    "count": 1
+  }
+}

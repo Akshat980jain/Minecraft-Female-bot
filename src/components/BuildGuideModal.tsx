@@ -12,6 +12,15 @@ import {
 } from 'lucide-react';
 import type { ModConfig } from '../types/mod';
 import type { GolemModConfig } from '../types/golemMod';
+import {
+  DEFAULT_CHARTER_MOD_CONFIG,
+  DEFAULT_WATCH_MOD_CONFIG,
+  DEFAULT_WORLD_MOD_CONFIG,
+  sanitizeExpansionModId,
+  type CharterModConfig,
+  type WatchModConfig,
+  type WorldModConfig,
+} from '../types/expansionMods';
 import { sanitizeModId } from '../utils/modGenerator';
 import { sanitizeGolemModId } from '../utils/golemModGenerator';
 import {
@@ -22,6 +31,7 @@ import {
   buildSingleModWorkflowYaml,
   DEFAULT_GITHUB_CI_PREFS,
   resolveGradleVersion,
+  type ExtraMonoRepoMod,
   type GitHubCiPreferences,
 } from '../utils/githubCiGenerator';
 
@@ -30,6 +40,9 @@ interface BuildGuideModalProps {
   onClose: () => void;
   config: ModConfig;
   golemConfig: GolemModConfig;
+  charterConfig?: CharterModConfig;
+  worldConfig?: WorldModConfig;
+  watchConfig?: WatchModConfig;
   ciPrefs: GitHubCiPreferences;
   onUpdateCiPrefs: (patch: Partial<GitHubCiPreferences>) => void;
   onExportZip: () => void;
@@ -43,8 +56,8 @@ type GuideTab = 'monorepo' | 'workflow' | 'single' | 'windows' | 'unix';
 const READINESS_STEPS: { id: string; title: string; detail: string }[] = [
   {
     id: 'files',
-    title: 'Repo contains all 3 mod folders & workflow',
-    detail: 'Confirm villagergender, golemfamily, builder_villager folders and .github/workflows/build-all.yml are present at the repo root.',
+    title: 'Repo contains all 6 mod folders & workflow',
+    detail: 'Confirm villagergender, golemfamily, builder_villager, villagecharter, villageworld, villagewatch folders and .github/workflows/build-all.yml are present at the repo root.',
   },
   {
     id: 'permissions',
@@ -63,8 +76,8 @@ const READINESS_STEPS: { id: string; title: string; detail: string }[] = [
   },
   {
     id: 'release',
-    title: 'Download all 3 .jar files from Releases',
-    detail: 'Grab all three standalone .jar files (not -sources.jar) and place them in your Minecraft mods/ folder with Fabric API.',
+    title: 'Download all 6 .jar files from Releases',
+    detail: 'Grab all six standalone .jar files (not -sources.jar) and place them in your Minecraft mods/ folder with Fabric API.',
   },
 ];
 
@@ -106,6 +119,9 @@ export function BuildGuideModal({
   onClose,
   config,
   golemConfig,
+  charterConfig = DEFAULT_CHARTER_MOD_CONFIG,
+  worldConfig = DEFAULT_WORLD_MOD_CONFIG,
+  watchConfig = DEFAULT_WATCH_MOD_CONFIG,
   ciPrefs,
   onUpdateCiPrefs,
   onExportZip,
@@ -114,9 +130,12 @@ export function BuildGuideModal({
   isExportingBundle,
 }: BuildGuideModalProps) {
   const [tab, setTab] = useState<GuideTab>('monorepo');
-  const [selectedSingleMod, setSelectedSingleMod] = useState<'villager' | 'golem' | 'builder'>('builder');
+  const [selectedSingleMod, setSelectedSingleMod] = useState<'villager' | 'golem' | 'builder' | 'charter' | 'world' | 'watch'>('builder');
   const modId = sanitizeModId(config.modId);
   const golemModId = sanitizeGolemModId(golemConfig.modId);
+  const charterModId = sanitizeExpansionModId(charterConfig.modId, 'villagecharter');
+  const worldModId = sanitizeExpansionModId(worldConfig.modId, 'villageworld');
+  const watchModId = sanitizeExpansionModId(watchConfig.modId, 'villagewatch');
   const villagerFolder = `${modId}-${config.minecraftVersion}`;
   const rawGolemFolder = `${golemModId}-${golemConfig.minecraftVersion}`;
   const golemFolder =
@@ -124,11 +143,56 @@ export function BuildGuideModal({
   const builderModId = 'builder_villager';
   const builderMcVersion = '26.2';
   const builderFolder = `${builderModId}-${builderMcVersion}`;
+  const charterFolder = `${charterModId}-${charterConfig.minecraftVersion}`;
+  const worldFolder = `${worldModId}-${worldConfig.minecraftVersion}`;
+  const watchFolder = `${watchModId}-${watchConfig.minecraftVersion}`;
 
   const urls = useMemo(() => buildGitHubRepoUrls(ciPrefs), [ciPrefs]);
   const villagerGradle = resolveGradleVersion(config.targetMcVersion);
   const golemGradle = resolveGradleVersion(golemConfig.targetMcVersion);
   const builderGradle = resolveGradleVersion(builderMcVersion);
+  const charterGradle = resolveGradleVersion(charterConfig.targetMcVersion);
+  const worldGradle = resolveGradleVersion(worldConfig.targetMcVersion);
+  const watchGradle = resolveGradleVersion(watchConfig.targetMcVersion);
+
+  const extraMods = useMemo<ExtraMonoRepoMod[]>(
+    () => [
+      {
+        jobKey: 'charter',
+        modId: charterModId,
+        modName: charterConfig.modName,
+        modVersion: charterConfig.modVersion,
+        mcVersion: charterConfig.minecraftVersion,
+        targetMcVersion: charterConfig.targetMcVersion,
+        fabricLoaderVersion: charterConfig.fabricLoaderVersion,
+        javaTarget: charterConfig.javaTarget,
+        folder: charterFolder,
+      },
+      {
+        jobKey: 'world',
+        modId: worldModId,
+        modName: worldConfig.modName,
+        modVersion: worldConfig.modVersion,
+        mcVersion: worldConfig.minecraftVersion,
+        targetMcVersion: worldConfig.targetMcVersion,
+        fabricLoaderVersion: worldConfig.fabricLoaderVersion,
+        javaTarget: worldConfig.javaTarget,
+        folder: worldFolder,
+      },
+      {
+        jobKey: 'watch',
+        modId: watchModId,
+        modName: watchConfig.modName,
+        modVersion: watchConfig.modVersion,
+        mcVersion: watchConfig.minecraftVersion,
+        targetMcVersion: watchConfig.targetMcVersion,
+        fabricLoaderVersion: watchConfig.fabricLoaderVersion,
+        javaTarget: watchConfig.javaTarget,
+        folder: watchFolder,
+      },
+    ],
+    [charterModId, charterConfig, charterFolder, worldModId, worldConfig, worldFolder, watchModId, watchConfig, watchFolder],
+  );
 
   const singleModMeta = useMemo(() => {
     if (selectedSingleMod === 'golem') {
@@ -153,6 +217,39 @@ export function BuildGuideModal({
         folder: builderFolder,
       };
     }
+    if (selectedSingleMod === 'charter') {
+      return {
+        id: charterModId,
+        label: 'Village Charter & Life',
+        mcVersion: charterConfig.minecraftVersion,
+        targetMcVersion: charterConfig.targetMcVersion,
+        javaTarget: charterConfig.javaTarget,
+        gradleVersion: charterGradle,
+        folder: charterFolder,
+      };
+    }
+    if (selectedSingleMod === 'world') {
+      return {
+        id: worldModId,
+        label: 'Village World & Weather',
+        mcVersion: worldConfig.minecraftVersion,
+        targetMcVersion: worldConfig.targetMcVersion,
+        javaTarget: worldConfig.javaTarget,
+        gradleVersion: worldGradle,
+        folder: worldFolder,
+      };
+    }
+    if (selectedSingleMod === 'watch') {
+      return {
+        id: watchModId,
+        label: 'Village Watch & Hearth',
+        mcVersion: watchConfig.minecraftVersion,
+        targetMcVersion: watchConfig.targetMcVersion,
+        javaTarget: watchConfig.javaTarget,
+        gradleVersion: watchGradle,
+        folder: watchFolder,
+      };
+    }
     return {
       id: modId,
       label: 'Villager Gender',
@@ -172,6 +269,24 @@ export function BuildGuideModal({
     golemFolder,
     builderGradle,
     builderFolder,
+    charterModId,
+    charterConfig.minecraftVersion,
+    charterConfig.targetMcVersion,
+    charterConfig.javaTarget,
+    charterGradle,
+    charterFolder,
+    worldModId,
+    worldConfig.minecraftVersion,
+    worldConfig.targetMcVersion,
+    worldConfig.javaTarget,
+    worldGradle,
+    worldFolder,
+    watchModId,
+    watchConfig.minecraftVersion,
+    watchConfig.targetMcVersion,
+    watchConfig.javaTarget,
+    watchGradle,
+    watchFolder,
     modId,
     config.minecraftVersion,
     config.targetMcVersion,
@@ -219,6 +334,7 @@ export function BuildGuideModal({
         builderTargetMcVersion: builderMcVersion,
         builderJavaTarget: '25',
         builderFolder,
+        extraMods,
         options: {
           autoCommitWrapper: ciPrefs.autoCommitWrapper,
           publishRollingRelease: ciPrefs.publishRollingRelease,
@@ -236,6 +352,7 @@ export function BuildGuideModal({
       golemConfig.targetMcVersion,
       golemConfig.javaTarget,
       golemFolder,
+      extraMods,
       ciPrefs.autoCommitWrapper,
       ciPrefs.publishRollingRelease,
       ciPrefs.defaultBranch,
@@ -296,7 +413,7 @@ export function BuildGuideModal({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  const testCommands = `/${modId} breedstatus\n/${modId} breed\n/${golemModId} info\n# Builder Villager: place Foreman's Desk + Builder's Workbench, enter X / Y / Z + N/E/S/W, dispatch`;
+  const testCommands = `/${modId} breedstatus\n/${modId} breed\n/${golemModId} info\n/${charterModId} status\n/${worldModId} status\n/${watchModId} status\n# Builder Villager: place Foreman's Desk + Builder's Workbench, enter X / Y / Z + N/E/S/W, dispatch`;
 
   return (
     <div
@@ -320,10 +437,10 @@ export function BuildGuideModal({
               id="build-guide-title"
               className="text-lg font-semibold text-slate-900 dark:text-slate-50"
             >
-              Build &amp; Release All 3 Mod JARs on GitHub
+              Build &amp; Release All 6 Mod JARs on GitHub
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-              {villagerFolder} (Gradle {villagerGradle}) · {golemFolder} (Gradle {golemGradle}) · {builderFolder} (Gradle {builderGradle})
+              {villagerFolder} · {golemFolder} · {builderFolder} · {charterFolder} · {worldFolder} · {watchFolder} (Gradle {villagerGradle})
             </p>
           </div>
           <button
@@ -477,7 +594,7 @@ export function BuildGuideModal({
           {tab === 'monorepo' && (
             <div className="space-y-4 text-xs leading-relaxed">
               <p className="text-slate-600 dark:text-slate-400">
-                All three Fabric mods stay <strong>100% separate</strong> inside one repository (<code className="font-mono text-slate-900 dark:text-slate-100">{villagerFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{golemFolder}/</code>, and <code className="font-mono text-slate-900 dark:text-slate-100">{builderFolder}/</code>). GitHub Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, generates it automatically when missing, compiles all three <code className="font-mono">.jar</code> files in parallel, and publishes them to Artifacts and Releases.
+                All six Fabric mods stay <strong>100% separate</strong> inside one repository (<code className="font-mono text-slate-900 dark:text-slate-100">{villagerFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{golemFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{builderFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{charterFolder}/</code>, <code className="font-mono text-slate-900 dark:text-slate-100">{worldFolder}/</code>, and <code className="font-mono text-slate-900 dark:text-slate-100">{watchFolder}/</code>). GitHub Actions checks for <code className="font-mono">gradle/wrapper/gradle-wrapper.jar</code>, generates it automatically when missing, compiles all six <code className="font-mono">.jar</code> files in parallel, and publishes them to Artifacts and Releases.
               </p>
 
               <CopyBlock label="Push mono-repo bundle to GitHub" code={pushCommands} />
@@ -551,12 +668,15 @@ export function BuildGuideModal({
           {tab === 'single' && (
             <div className="space-y-3 text-xs leading-relaxed">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
                   {(
                     [
                       { id: 'villager', label: modId },
                       { id: 'golem', label: golemModId },
                       { id: 'builder', label: builderModId },
+                      { id: 'charter', label: charterModId },
+                      { id: 'world', label: worldModId },
+                      { id: 'watch', label: watchModId },
                     ] as const
                   ).map((item) => (
                     <button
@@ -616,7 +736,7 @@ export function BuildGuideModal({
               </ol>
               <CopyBlock
                 label="PowerShell"
-                code={`cd ${villagerFolder}\n.\\gradlew.bat build\n\ncd ..\\${golemFolder}\n.\\gradlew.bat build\n\ncd ..\\${builderFolder}\n.\\gradlew.bat build`}
+                code={`cd ${villagerFolder}\n.\\gradlew.bat build\n\ncd ..\\${golemFolder}\n.\\gradlew.bat build\n\ncd ..\\${builderFolder}\n.\\gradlew.bat build\n\ncd ..\\${charterFolder}\n.\\gradlew.bat build\n\ncd ..\\${worldFolder}\n.\\gradlew.bat build\n\ncd ..\\${watchFolder}\n.\\gradlew.bat build`}
               />
             </div>
           )}
@@ -636,7 +756,7 @@ export function BuildGuideModal({
               </ol>
               <CopyBlock
                 label="Terminal"
-                code={`cd ${villagerFolder} && chmod +x gradlew && ./gradlew build\ncd ../${golemFolder} && chmod +x gradlew && ./gradlew build\ncd ../${builderFolder} && chmod +x gradlew && ./gradlew build`}
+                code={`cd ${villagerFolder} && chmod +x gradlew && ./gradlew build\ncd ../${golemFolder} && chmod +x gradlew && ./gradlew build\ncd ../${builderFolder} && chmod +x gradlew && ./gradlew build\ncd ../${charterFolder} && chmod +x gradlew && ./gradlew build\ncd ../${worldFolder} && chmod +x gradlew && ./gradlew build\ncd ../${watchFolder} && chmod +x gradlew && ./gradlew build`}
               />
             </div>
           )}
@@ -679,7 +799,7 @@ export function BuildGuideModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md bg-pine-700 hover:bg-pine-800 disabled:opacity-60 text-white cursor-pointer whitespace-nowrap"
             >
               <Layers className="w-3.5 h-3.5" />
-              {isExportingBundle ? 'Bundling…' : 'Download All 3 (.zip)'}
+              {isExportingBundle ? 'Bundling…' : 'Download All 6 (.zip)'}
             </button>
           </div>
         </div>

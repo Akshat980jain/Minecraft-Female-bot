@@ -5,14 +5,23 @@ interface ExportMenuProps {
   onExportVillager: () => void;
   onExportGolem: () => void;
   onExportBuilder: () => void;
+  onExportCharter: () => void;
+  onExportWorld: () => void;
+  onExportWatch: () => void;
   onExportBundle: () => void;
   onPreviewVillager: () => void;
   onPreviewGolem: () => void;
   onPreviewBuilder: () => void;
+  onPreviewCharter: () => void;
+  onPreviewWorld: () => void;
+  onPreviewWatch: () => void;
   onOpenCiGuide: () => void;
   isExportingVillager: boolean;
   isExportingGolem: boolean;
   isExportingBuilder: boolean;
+  isExportingCharter: boolean;
+  isExportingWorld: boolean;
+  isExportingWatch: boolean;
   isExportingBundle: boolean;
 }
 
@@ -20,20 +29,36 @@ export function ExportMenu({
   onExportVillager,
   onExportGolem,
   onExportBuilder,
+  onExportCharter,
+  onExportWorld,
+  onExportWatch,
   onExportBundle,
   onPreviewVillager,
   onPreviewGolem,
   onPreviewBuilder,
+  onPreviewCharter,
+  onPreviewWorld,
+  onPreviewWatch,
   onOpenCiGuide,
   isExportingVillager,
   isExportingGolem,
   isExportingBuilder,
+  isExportingCharter,
+  isExportingWorld,
+  isExportingWatch,
   isExportingBundle,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const busy = isExportingVillager || isExportingGolem || isExportingBuilder || isExportingBundle;
+  const busy =
+    isExportingVillager ||
+    isExportingGolem ||
+    isExportingBuilder ||
+    isExportingCharter ||
+    isExportingWorld ||
+    isExportingWatch ||
+    isExportingBundle;
 
   useEffect(() => {
     if (!open) return;
@@ -66,7 +91,7 @@ export function ExportMenu({
 
   const triggerLabel = isExportingBundle
     ? 'Bundling…'
-    : isExportingVillager || isExportingGolem || isExportingBuilder
+    : busy
       ? 'Building ZIP…'
       : 'Export';
 
@@ -92,65 +117,37 @@ export function ExportMenu({
         <div
           role="menu"
           aria-label="Export and preview options"
-          className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-50"
+          className="absolute right-0 mt-2 w-72 max-h-[80vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-1.5 z-50"
         >
           <div className="px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
             Download standalone mod ZIP
           </div>
 
-          <button
-            type="button"
-            role="menuitem"
-            disabled={busy}
-            onClick={() => handleAction(onExportVillager)}
-            className="w-full px-3 py-2 flex items-start gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Download className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingVillager ? 'Building Villager ZIP…' : 'Download Villager Mod (.zip)'}
+          {[
+            { busy: isExportingVillager, title: 'Download Villager Mod (.zip)', sub: 'Standalone villagergender mod', fn: onExportVillager },
+            { busy: isExportingGolem, title: 'Download Golem Mod (.zip)', sub: 'Standalone golemfamily mod', fn: onExportGolem },
+            { busy: isExportingBuilder, title: 'Download Builder Mod (.zip)', sub: 'Standalone builder_villager mod', fn: onExportBuilder },
+            { busy: isExportingCharter, title: 'Download Charter Mod (.zip)', sub: 'Standalone villagecharter mod', fn: onExportCharter },
+            { busy: isExportingWorld, title: 'Download World Mod (.zip)', sub: 'Standalone villageworld mod', fn: onExportWorld },
+            { busy: isExportingWatch, title: 'Download Watch Mod (.zip)', sub: 'Standalone villagewatch mod', fn: onExportWatch },
+          ].map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              role="menuitem"
+              disabled={busy}
+              onClick={() => handleAction(item.fn)}
+              className="w-full px-3 py-2 flex items-start gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
+            >
+              <Download className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
+                  {item.busy ? 'Building ZIP…' : item.title}
+                </span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">{item.sub}</span>
               </span>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Standalone villagergender mod
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            disabled={busy}
-            onClick={() => handleAction(onExportGolem)}
-            className="w-full px-3 py-2 flex items-start gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Download className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingGolem ? 'Building Golem ZIP…' : 'Download Golem Mod (.zip)'}
-              </span>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Standalone golemfamily mod
-              </span>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            disabled={busy}
-            onClick={() => handleAction(onExportBuilder)}
-            className="w-full px-3 py-2 flex items-start gap-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/70 disabled:opacity-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Download className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingBuilder ? 'Building Builder ZIP…' : 'Download Builder Mod (.zip)'}
-              </span>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Standalone builder_villager mod
-              </span>
-            </span>
-          </button>
+            </button>
+          ))}
 
           <button
             type="button"
@@ -162,10 +159,10 @@ export function ExportMenu({
             <Layers className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingBundle ? 'Bundling All 3 ZIPs…' : 'Download All 3 Mods (.zip)'}
+                {isExportingBundle ? 'Bundling All 6 ZIPs…' : 'Download All 6 Mods (.zip)'}
               </span>
               <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Three separate folders in one archive
+                Six separate folders in one archive
               </span>
             </span>
           </button>
@@ -176,35 +173,25 @@ export function ExportMenu({
             Inspect archive contents
           </div>
 
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => handleAction(onPreviewVillager)}
-            className="w-full px-3 py-2 flex items-center gap-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Archive className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-            <span>Preview Villager ZIP</span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => handleAction(onPreviewGolem)}
-            className="w-full px-3 py-2 flex items-center gap-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Archive className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-            <span>Preview Golem ZIP</span>
-          </button>
-
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => handleAction(onPreviewBuilder)}
-            className="w-full px-3 py-2 flex items-center gap-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
-          >
-            <Archive className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
-            <span>Preview Builder ZIP</span>
-          </button>
+          {[
+            { label: 'Preview Villager ZIP', fn: onPreviewVillager },
+            { label: 'Preview Golem ZIP', fn: onPreviewGolem },
+            { label: 'Preview Builder ZIP', fn: onPreviewBuilder },
+            { label: 'Preview Charter ZIP', fn: onPreviewCharter },
+            { label: 'Preview World ZIP', fn: onPreviewWorld },
+            { label: 'Preview Watch ZIP', fn: onPreviewWatch },
+          ].map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              onClick={() => handleAction(item.fn)}
+              className="w-full px-3 py-2 flex items-center gap-2.5 text-left text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800"
+            >
+              <Archive className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
+          ))}
 
           <div className="my-1.5 border-t border-slate-200 dark:border-slate-800" role="separator" />
 

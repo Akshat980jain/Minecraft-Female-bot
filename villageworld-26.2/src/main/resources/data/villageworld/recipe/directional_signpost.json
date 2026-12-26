@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PS",
+    " S",
+    " S"
+  ],
+  "key": {
+    "P": "minecraft:oak_sign",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "villageworld:directional_signpost",
+    "count": 2
+  }
+}

@@ -1,4 +1,4 @@
-export type TopLevelTab = 'overview' | 'studio' | 'golem' | 'builder';
+export type TopLevelTab = 'overview' | 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch';
 
 export type StudioSubTab =
   | 'overview'
@@ -27,7 +27,10 @@ export type StudioTab =
   | 'code'
   | 'simulator'
   | 'golem'
-  | 'builder';
+  | 'builder'
+  | 'charter'
+  | 'world'
+  | 'watch';
 
 export type NametagMode = 'hover' | 'always' | 'hidden';
 

@@ -2,6 +2,8 @@ import type { AuditFinding, ModConfig, PlanStep } from '../types/mod';
 import { DEFAULT_MOD_CONFIG } from './modConfigDefaults';
 
 export const FEMALE_BASE_TEXTURE_URL = '/assets/aistudio/Female-Base-img_7d7eb709.png';
+export const BABY_MALE_TEXTURE_URL = '/assets/aistudio/villager_baby_29cd846e.png';
+export const BABY_FEMALE_TEXTURE_URL = '/assets/aistudio/Girl_Baby_villager_83def20a.png';
 
 export function getAuditFindings(config: ModConfig): AuditFinding[] {
   const uvFixed =

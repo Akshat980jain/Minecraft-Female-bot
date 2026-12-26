@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " I ",
+    " L ",
+    " S "
+  ],
+  "key": {
+    "I": "minecraft:iron_nugget",
+    "L": "minecraft:lantern",
+    "S": "minecraft:oak_fence"
+  },
+  "result": {
+    "id": "villageworld:road_lantern",
+    "count": 2
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "villagecharter",
+  "version": "${version}",
+  "name": "Village Charter & Life",
+  "description": "Standalone Village Charter & Town Hall, Villager Homes & Furniture, and Festival & Market Days for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/villagecharter/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.villagecharter.VillageCharterMod"
+    ],
+    "client": [
+      "com.example.villagecharter.VillageCharterClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

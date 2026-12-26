@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Camera, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import type { FemaleSkinPalette, RenderStrategy } from '../types/mod';
 import {
+  buildBabyVillagerModel,
   buildHumanoidFemaleModel,
   buildVillagerModel,
   disposeObjectTree,
@@ -35,11 +36,27 @@ import {
   createPixelTileTexture,
   createVoxelOakTree,
 } from '../builder/three/workstations';
+import {
+  createCharterLectern,
+  createDirectionalSignpost,
+  createFeedTrough,
+  createFestivalPole,
+  createGuardPost,
+  createHearthKettle,
+  createHouseSignpost,
+  createNoticeBoard,
+  createOakHallTable,
+  createRoadLantern,
+  createStormUmbrella,
+  createSurveyorsPost,
+  createTrainingDummy,
+} from '../three/expansionWorkstations';
 import { GOLEM_TEXTURE_URLS } from '../utils/golemConfigDefaults';
 import {
   buildConvertedBabyGolemCanvas,
   buildConvertedFemaleGolemCanvas,
 } from '../utils/golemUvConverter';
+import { loadNormalizedBabyAsset, resolveBabySourceUrl } from '../utils/babyTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
 import {
   createConvertedVillagerDataUrl,
@@ -49,21 +66,35 @@ import {
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
 
-export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders';
+export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders' | 'charter' | 'world' | 'watch';
+
+export const HERALD_SKIN_URL = '/assets/skins/charter_herald.png';
+export const BARNKEEPER_SKIN_URL = '/assets/skins/barnkeeper.png';
+export const WATCH_CAPTAIN_SKIN_URL = '/assets/skins/watch_captain.png';
+export const INNKEEPER_SKIN_URL = '/assets/skins/innkeeper.png';
 
 interface HeroVillage3DProps {
   darkMode: boolean;
   renderStrategy: RenderStrategy;
   skinPalette?: FemaleSkinPalette;
   customTextureUrl?: string | null;
-  onSelectMod?: (mod: 'studio' | 'golem' | 'builder') => void;
+  customBabyMaleUrl?: string | null;
+  customBabyFemaleUrl?: string | null;
+  customHeraldSkinUrl?: string | null;
+  customBarnkeeperSkinUrl?: string | null;
+  customCaptainSkinUrl?: string | null;
+  customInnkeeperSkinUrl?: string | null;
+  onSelectMod?: (mod: 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch') => void;
 }
 
 const CAMERA_PRESETS: Record<HeroFocus, { pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { pos: [0.8, 6.8, 17.8], target: [0, 1.45, -0.8] },
-  villagers: { pos: [-7.4, 3.0, 7.6], target: [-4.8, 1.25, 2.0] },
-  golems: { pos: [7.8, 3.4, 8.0], target: [4.8, 1.45, 2.0] },
-  builders: { pos: [2.2, 4.0, 2.2], target: [0, 1.4, -4.6] },
+  overview: { pos: [0.6, 8.6, 23.6], target: [0, 1.45, -0.4] },
+  villagers: { pos: [-7.4, 3.0, 8.2], target: [-4.8, 1.25, 2.4] },
+  golems: { pos: [7.8, 3.4, 8.4], target: [4.8, 1.45, 2.4] },
+  builders: { pos: [2.2, 4.0, 1.8], target: [0, 1.4, -5.2] },
+  charter: { pos: [-11.8, 3.4, 2.4], target: [-8.2, 1.35, -2.5] },
+  world: { pos: [12.0, 3.5, 2.4], target: [8.4, 1.3, -2.4] },
+  watch: { pos: [1.8, 3.1, 10.6], target: [0, 1.25, 4.6] },
 };
 
 const _goalPos = new THREE.Vector3();
@@ -217,6 +248,12 @@ export function HeroVillage3D({
   renderStrategy,
   skinPalette,
   customTextureUrl,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
+  customHeraldSkinUrl,
+  customBarnkeeperSkinUrl,
+  customCaptainSkinUrl,
+  customInnkeeperSkinUrl,
   onSelectMod,
 }: HeroVillage3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -235,6 +272,26 @@ export function HeroVillage3D({
   const villagerActorsRef = useRef<{
     group: THREE.Group;
     textures: THREE.Texture[];
+  } | null>(null);
+  const heraldActorRef = useRef<{
+    group: THREE.Group;
+    textures: THREE.Texture[];
+    head: THREE.Group | null;
+  } | null>(null);
+  const barnkeeperActorRef = useRef<{
+    group: THREE.Group;
+    textures: THREE.Texture[];
+    head: THREE.Group | null;
+  } | null>(null);
+  const captainActorRef = useRef<{
+    group: THREE.Group;
+    textures: THREE.Texture[];
+    head: THREE.Group | null;
+  } | null>(null);
+  const innkeeperActorRef = useRef<{
+    group: THREE.Group;
+    textures: THREE.Texture[];
+    head: THREE.Group | null;
   } | null>(null);
 
   const handleSelectFocus = (next: HeroFocus) => {
@@ -331,7 +388,7 @@ export function HeroVillage3D({
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minDistance = 5;
-    controls.maxDistance = 26;
+    controls.maxDistance = 32;
     controls.update();
 
     let camTransition: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
@@ -339,63 +396,68 @@ export function HeroVillage3D({
       camTransition = null;
     });
 
-    // Floating voxel diorama island base (grass top + rich dirt strata beneath)
-    const grassTex = createPixelTileTexture(['#68953f', '#5d8a37', '#74a047', '#568031'], 16, 10, 12);
-    const dirtTex = createPixelTileTexture(['#78563a', '#6c4b32', '#825e40', '#63432c'], 16, 6, 44);
-    const pathTex = createPixelTileTexture(['#c4a678', '#b8986b', '#cfaF82', '#aa8c5f'], 16, 4, 88);
+    // Floating voxel diorama island base (expanded for all 5 standalone mod districts)
+    const grassTex = createPixelTileTexture(['#68953f', '#5d8a37', '#74a047', '#568031'], 16, 12, 12);
+    const dirtTex = createPixelTileTexture(['#78563a', '#6c4b32', '#825e40', '#63432c'], 16, 8, 44);
+    const pathTex = createPixelTileTexture(['#c4a678', '#b8986b', '#cfaF82', '#aa8c5f'], 16, 5, 88);
     const stoneTex = createPixelTileTexture(['#9d9991', '#908c84', '#a8a49c', '#827e77'], 16, 3, 77);
 
     const islandDirt = new THREE.Mesh(
-      new THREE.BoxGeometry(20.4, 2.2, 16.4),
+      new THREE.BoxGeometry(25.6, 2.2, 18.0),
       new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.96 }),
     );
-    islandDirt.position.y = -1.35;
+    islandDirt.position.set(0, -1.35, -0.4);
     islandDirt.receiveShadow = true;
     scene.add(islandDirt);
 
     const islandGrass = new THREE.Mesh(
-      new THREE.BoxGeometry(20.8, 0.36, 16.8),
+      new THREE.BoxGeometry(26.0, 0.36, 18.4),
       new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }),
     );
-    islandGrass.position.y = -0.18;
+    islandGrass.position.set(0, -0.18, -0.4);
     islandGrass.receiveShadow = true;
     scene.add(islandGrass);
 
-    // Subtle dirt paths connecting all 3 mod zones to the village well
+    // Subtle dirt paths connecting all 5 mod districts to the central village well
     const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 0.94 });
-    const mainPath = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.06, 2.1), pathMat);
-    mainPath.position.set(0, 0.03, 2.1);
+    const mainPath = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.06, 2.1), pathMat);
+    mainPath.position.set(0, 0.03, 2.4);
     mainPath.receiveShadow = true;
     scene.add(mainPath);
 
-    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 7.6), pathMat);
+    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 8.2), pathMat);
     northPath.position.set(0, 0.03, -1.6);
     northPath.receiveShadow = true;
     scene.add(northPath);
 
-    // Warm cobblestone pad for Golem Family trio & Builder workstations
+    const wingPath = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.06, 1.5), pathMat);
+    wingPath.position.set(0, 0.03, -2.5);
+    wingPath.receiveShadow = true;
+    scene.add(wingPath);
+
+    // Warm cobblestone pads for Golem Family trio & Villager Family
     const plazaMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92 });
     const golemPad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.07, 4.4), plazaMat);
-    golemPad.position.set(4.8, 0.035, 2.0);
+    golemPad.position.set(4.8, 0.035, 2.4);
     golemPad.receiveShadow = true;
     scene.add(golemPad);
 
     const villagerPad = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.07, 4.0), plazaMat);
-    villagerPad.position.set(-4.8, 0.035, 2.0);
+    villagerPad.position.set(-4.8, 0.035, 2.4);
     villagerPad.receiveShadow = true;
     scene.add(villagerPad);
 
     // Central village well
     const well = buildVillageWell(darkModeRef.current);
-    well.position.set(0, 0, 2.1);
+    well.position.set(0, 0, 2.4);
     scene.add(well);
 
-    // Oak trees framing the golden-hour diorama (clear sightlines to all 3 mod zones!)
+    // Oak trees framing the corners without blocking any of the 5 mod districts
     const treePositions: Array<[number, number, number]> = [
-      [-8.6, -5.6, 1.05],
-      [8.6, -5.4, 0.98],
-      [-9.0, 4.8, 0.72],
-      [9.1, 4.6, 0.7],
+      [-11.2, -6.8, 1.05],
+      [11.2, -6.6, 1.0],
+      [-11.4, 5.8, 0.72],
+      [11.5, 5.6, 0.72],
     ];
     for (const [tx, tz, sc] of treePositions) {
       const tree = createVoxelOakTree(sc);
@@ -456,6 +518,205 @@ export function HeroVillage3D({
     bench.rotation.y = -0.25;
     scene.add(bench);
 
+    // --- DISTRICT 4: Village Charter & Life (west wing) ---
+    const charterZone = new THREE.Group();
+    charterZone.position.set(-8.2, 0, -2.5);
+    const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x4b311b, roughness: 0.88 });
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0xb48850, roughness: 0.85 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xe6b23d, metalness: 0.35, roughness: 0.35 });
+
+    const dais = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.2, 3.8), plazaMat);
+    dais.position.set(0, 0.1, 0);
+    dais.receiveShadow = true;
+    charterZone.add(dais);
+
+    // Redesigned multi-part Charter Lectern
+    const charterLectern = createCharterLectern();
+    charterLectern.position.set(-0.05, 0.2, -0.3);
+    charterLectern.scale.setScalar(0.92);
+    charterLectern.rotation.y = 0.2;
+    charterZone.add(charterLectern);
+
+    // Upgraded multi-part Festival Pole with swaying bunting ribbons
+    const { group: festPole, ribbons: heroFestRibbons } = createFestivalPole();
+    festPole.position.set(-1.55, 0.2, -0.85);
+    festPole.scale.setScalar(1.06);
+    festPole.rotation.y = 0.18;
+    charterZone.add(festPole);
+
+    // Redesigned multi-part Oak Hall Table + brass tabletop lantern + scroll + key
+    const { group: oakHallTable, lanternMat: hallTableLanternMat } = createOakHallTable(darkModeRef.current);
+    oakHallTable.position.set(1.36, 0.2, 0.58);
+    oakHallTable.scale.setScalar(0.78);
+    oakHallTable.rotation.y = -0.22;
+    charterZone.add(oakHallTable);
+    lanternMats.push(hallTableLanternMat);
+
+    // Claimed door frame + gold nameplate plaque + House Signpost
+    const dFrame = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.55, 0.14), darkOakMat);
+    dFrame.position.set(1.02, 0.98, -1.35);
+    const dPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.08), goldMat);
+    dPlaque.position.set(1.02, 1.9, -1.25);
+    const heroHouseSign = createHouseSignpost();
+    heroHouseSign.position.set(1.68, 0.2, -0.78);
+    heroHouseSign.scale.setScalar(0.82);
+    heroHouseSign.rotation.y = -0.22;
+    charterZone.add(dFrame, dPlaque, heroHouseSign);
+
+    scene.add(charterZone);
+
+    // --- DISTRICT 5: Village World & Weather (east wing) ---
+    const worldZone = new THREE.Group();
+    worldZone.position.set(8.4, 0, -2.4);
+    const cobbleRoadMat = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: 0.9 });
+    const brookMat = new THREE.MeshStandardMaterial({
+      color: 0x3b8ec4,
+      roughness: 0.2,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const woolMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.95 });
+
+    // Sparkling brook + cobble road + timber bridge
+    const wBrook = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 0.95), brookMat);
+    wBrook.position.set(0, 0.04, 0.2);
+    const wRoadBack = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.1, 1.45), cobbleRoadMat);
+    wRoadBack.position.set(0, 0.05, -0.95);
+    const wRoadFront = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.1, 1.25), cobbleRoadMat);
+    wRoadFront.position.set(0, 0.05, 1.25);
+    const wBridge = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 1.15), oakMat);
+    wBridge.position.set(0, 0.18, 0.2);
+    wBridge.castShadow = true;
+    worldZone.add(wBrook, wRoadBack, wRoadFront, wBridge);
+    for (const side of [-0.68, 0.68]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 1.18), darkOakMat);
+      rail.position.set(side, 0.38, 0.2);
+      worldZone.add(rail);
+    }
+
+    // Upgraded multi-part Road Lantern post (shifted outward-left for clear sightline to Surveyor's Post)
+    const { group: heroRoadLantern, lanternMat: rGlowMat } = createRoadLantern(darkModeRef.current);
+    heroRoadLantern.position.set(-1.82, 0, -0.72);
+    heroRoadLantern.scale.setScalar(1.06);
+    lanternMats.push(rGlowMat);
+    worldZone.add(heroRoadLantern);
+
+    // Upgraded multi-part Directional Signpost beside front road (clear of umbrella)
+    const heroDirSign = createDirectionalSignpost();
+    heroDirSign.position.set(-0.88, 0, 1.56);
+    heroDirSign.scale.setScalar(0.8);
+    heroDirSign.rotation.y = 0.26;
+    worldZone.add(heroDirSign);
+
+    // Redesigned multi-part Feed Trough (hollow basin, trestle legs, iron straps, hay, bucket, pitchfork)
+    const feedTrough = createFeedTrough();
+    feedTrough.position.set(1.52, 0, 1.2);
+    feedTrough.scale.setScalar(0.84);
+    feedTrough.rotation.y = -0.25;
+    worldZone.add(feedTrough);
+
+    // Redesigned multi-part Surveyor's Post (cleanly on left grass shoulder beside road & lantern)
+    const { group: surveyorsPost, lanternMat: surveyorLanternMat } = createSurveyorsPost(darkModeRef.current);
+    surveyorsPost.position.set(-0.98, 0, -1.28);
+    surveyorsPost.scale.setScalar(0.82);
+    surveyorsPost.rotation.y = 0.32;
+    worldZone.add(surveyorsPost);
+    lanternMats.push(surveyorLanternMat);
+
+    // Voxel sheep gently grazing near Feed Trough
+    const heroSheep = new THREE.Group();
+    const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.52, 0.88), woolMat);
+    sBody.position.y = 0.56;
+    sBody.castShadow = true;
+    const sHead = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.34, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0xe3cbb0, roughness: 0.9 }),
+    );
+    sHead.position.set(0, 0.72, 0.52);
+    heroSheep.add(sBody, sHead);
+    for (const [lx, lz] of [[-0.2, -0.26], [0.2, -0.26], [-0.2, 0.26], [0.2, 0.26]]) {
+      const leg = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.34, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0xccb49a, roughness: 0.9 }),
+      );
+      leg.position.set(lx, 0.17, lz);
+      heroSheep.add(leg);
+    }
+    heroSheep.position.set(1.56, 0, -0.98);
+    heroSheep.rotation.y = -0.55;
+    worldZone.add(heroSheep);
+
+    // Upgraded scalloped Storm Umbrella
+    const heroUmbrella = createStormUmbrella();
+    heroUmbrella.position.set(-1.72, 0, 0.62);
+    heroUmbrella.scale.setScalar(0.92);
+    heroUmbrella.rotation.y = 0.18;
+    worldZone.add(heroUmbrella);
+
+    scene.add(worldZone);
+
+    // Mount actor groups for Herald (Charter) & Barnkeeper (World)
+    const heraldGroup = new THREE.Group();
+    heraldGroup.position.set(-8.65, 0.2, -1.35);
+    heraldGroup.rotation.y = 0.45;
+    scene.add(heraldGroup);
+    heraldActorRef.current = { group: heraldGroup, textures: [], head: null };
+
+    const barnkeeperGroup = new THREE.Group();
+    barnkeeperGroup.position.set(9.1, 0, -1.85);
+    barnkeeperGroup.rotation.y = -0.5;
+    scene.add(barnkeeperGroup);
+    barnkeeperActorRef.current = { group: barnkeeperGroup, textures: [], head: null };
+
+    // --- DISTRICT 6: Village Watch & Hearth (south square) ---
+    const watchZone = new THREE.Group();
+    watchZone.position.set(0, 0, 4.6);
+
+    const watchPlaza = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 3.4), plazaMat);
+    watchPlaza.position.set(0, 0.08, 0);
+    watchPlaza.receiveShadow = true;
+    watchZone.add(watchPlaza);
+
+    const { group: heroGuardPost, lanternMat: heroGuardGlow } = createGuardPost(darkModeRef.current);
+    heroGuardPost.position.set(-1.68, 0.16, -0.78);
+    heroGuardPost.scale.setScalar(0.84);
+    heroGuardPost.rotation.y = 0.25;
+    watchZone.add(heroGuardPost);
+    lanternMats.push(heroGuardGlow);
+
+    const heroDummy = createTrainingDummy();
+    heroDummy.position.set(-1.72, 0.16, 0.88);
+    heroDummy.scale.setScalar(0.76);
+    heroDummy.rotation.y = 0.35;
+    watchZone.add(heroDummy);
+
+    const { group: heroKettle, emberMat: heroEmberMat, steamPuffs: heroSteamPuffs } = createHearthKettle(darkModeRef.current);
+    heroKettle.position.set(1.52, 0.16, 0.72);
+    heroKettle.scale.setScalar(0.82);
+    watchZone.add(heroKettle);
+    lanternMats.push(heroEmberMat);
+
+    const heroBoard = createNoticeBoard();
+    heroBoard.position.set(1.55, 0.16, -0.82);
+    heroBoard.scale.setScalar(0.82);
+    heroBoard.rotation.y = -0.25;
+    watchZone.add(heroBoard);
+
+    scene.add(watchZone);
+
+    const captainGroup = new THREE.Group();
+    captainGroup.position.set(-0.55, 0.16, 4.65);
+    captainGroup.rotation.y = 0.25;
+    scene.add(captainGroup);
+    captainActorRef.current = { group: captainGroup, textures: [], head: null };
+
+    const innkeeperGroup = new THREE.Group();
+    innkeeperGroup.position.set(0.58, 0.16, 4.55);
+    innkeeperGroup.rotation.y = -0.28;
+    scene.add(innkeeperGroup);
+    innkeeperActorRef.current = { group: innkeeperGroup, textures: [], head: null };
+
     // Floating golden dust motes
     const moteCount = isSoftwareGl ? 18 : 42;
     const motePositions = new Float32Array(moteCount * 3);
@@ -484,7 +745,7 @@ export function HeroVillage3D({
       roughness: 0.4,
     });
     const heartMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), heartMat);
-    heartMesh.position.set(-4.8, 2.75, 2.0);
+    heartMesh.position.set(-4.8, 2.75, 2.4);
     heartMesh.rotation.set(0.45, 0.6, 0.4);
     scene.add(heartMesh);
 
@@ -548,17 +809,17 @@ export function HeroVillage3D({
         const gScale = 0.06;
         const maleG = buildIronGolemModel(mTex, { isFemale: false });
         maleG.group.scale.setScalar(gScale);
-        maleG.group.position.set(3.45, 0, 1.35);
+        maleG.group.position.set(3.45, 0, 1.75);
         maleG.group.rotation.y = 0.14;
 
         const femaleG = buildIronGolemModel(fTex, { isFemale: true });
         femaleG.group.scale.setScalar(gScale);
-        femaleG.group.position.set(6.15, 0, 1.35);
+        femaleG.group.position.set(6.15, 0, 1.75);
         femaleG.group.rotation.y = -0.18;
 
         const babyG = buildIronGolemModel(bTex, { isBaby: true });
         babyG.group.scale.setScalar(gScale * 0.58);
-        babyG.group.position.set(4.8, 0, 2.55);
+        babyG.group.position.set(4.8, 0, 2.95);
         babyG.group.rotation.y = 0.04;
         babyGolemMesh = babyG.group;
 
@@ -630,6 +891,29 @@ export function HeroVillage3D({
       builder.rightArm.rotation.x = -1.05 + Math.sin(t * 6.5) * 0.45;
       builder.head.rotation.y = Math.cos(t * 1.2) * 0.16;
 
+      // Living motion in Charter & World districts
+      heroFestRibbons.forEach((rib, idx) => {
+        rib.rotation.y = Math.sin(t * 2.1 + idx * 0.65) * 0.2;
+      });
+      heroSheep.position.y = Math.abs(Math.sin(t * 1.8)) * 0.06;
+      if (heraldActorRef.current?.head) {
+        heraldActorRef.current.head.rotation.y = Math.sin(t * 0.8) * 0.18;
+      }
+      if (barnkeeperActorRef.current?.head) {
+        barnkeeperActorRef.current.head.rotation.y = Math.cos(t * 0.9) * 0.2;
+      }
+      if (captainActorRef.current?.head) {
+        captainActorRef.current.head.rotation.y = Math.sin(t * 0.75 + 0.6) * 0.18;
+      }
+      if (innkeeperActorRef.current?.head) {
+        innkeeperActorRef.current.head.rotation.y = Math.cos(t * 0.8 + 1.1) * 0.18;
+      }
+      heroSteamPuffs.forEach((puff, idx) => {
+        const phase = (t * 0.52 + idx * 0.34) % 1;
+        puff.position.y = 1.06 + phase * 0.82;
+        puff.scale.setScalar(0.76 + phase * 0.54);
+      });
+
       // Subtle floating dust drift
       motes.rotation.y = t * 0.03;
 
@@ -656,6 +940,21 @@ export function HeroVillage3D({
       disposeObjectTree(villagerGroup);
       villagerActorsRef.current?.textures.forEach((tx) => tx.dispose());
       villagerActorsRef.current = null;
+      disposeObjectTree(heraldGroup);
+      heraldActorRef.current?.textures.forEach((tx) => tx.dispose());
+      heraldActorRef.current = null;
+      disposeObjectTree(barnkeeperGroup);
+      barnkeeperActorRef.current?.textures.forEach((tx) => tx.dispose());
+      barnkeeperActorRef.current = null;
+      disposeObjectTree(captainGroup);
+      captainActorRef.current?.textures.forEach((tx) => tx.dispose());
+      captainActorRef.current = null;
+      disposeObjectTree(innkeeperGroup);
+      innkeeperActorRef.current?.textures.forEach((tx) => tx.dispose());
+      innkeeperActorRef.current = null;
+      disposeObjectTree(charterZone);
+      disposeObjectTree(worldZone);
+      disposeObjectTree(watchZone);
       disposeObjectTree(golemGroup);
       golemTextures.forEach((tx) => tx.dispose());
       leader.dispose();
@@ -695,15 +994,19 @@ export function HeroVillage3D({
     }
   }, [darkMode]);
 
-  // Populate / refresh Male & Female Villager pair cleanly
+  // Populate / refresh Male, Female, Boy Baby & Girl Baby Villager family cleanly
   useEffect(() => {
     let cancelled = false;
     const ref = villagerActorsRef.current;
     if (!ref) return;
 
     const srcUrl = customTextureUrl || FEMALE_BASE_TEXTURE_URL;
-    loadImageFromUrl(srcUrl)
-      .then((femaleImg) => {
+    Promise.all([
+      loadImageFromUrl(srcUrl),
+      loadNormalizedBabyAsset(resolveBabySourceUrl('male', { male: customBabyMaleUrl })),
+      loadNormalizedBabyAsset(resolveBabySourceUrl('female', { female: customBabyFemaleUrl })),
+    ])
+      .then(([femaleImg, boyBabyAsset, girlBabyAsset]) => {
         if (cancelled || !villagerActorsRef.current) return;
         const target = villagerActorsRef.current;
         disposeObjectTree(target.group);
@@ -726,23 +1029,35 @@ export function HeroVillage3D({
         } else {
           femaleTex = makeNearestTexture(femaleImg);
         }
-        target.textures.push(maleTex, femaleTex);
+        const boyTex = makeNearestTexture(boyBabyAsset.canvas);
+        const girlTex = makeNearestTexture(girlBabyAsset.canvas);
+        target.textures.push(maleTex, femaleTex, boyTex, girlTex);
 
         const vScale = 0.062;
         const maleV = buildVillagerModel(maleTex, null, false);
         maleV.group.scale.setScalar(vScale);
-        maleV.group.position.set(-5.75, 0, 2.0);
-        maleV.group.rotation.y = 0.35;
+        maleV.group.position.set(-5.85, 0, 2.25);
+        maleV.group.rotation.y = 0.3;
 
         const femaleV =
           renderStrategy === 'humanoid'
             ? buildHumanoidFemaleModel(femaleTex, null, false)
             : buildVillagerModel(femaleTex, null, false);
         femaleV.group.scale.setScalar(vScale);
-        femaleV.group.position.set(-3.85, 0, 2.0);
-        femaleV.group.rotation.y = -0.35;
+        femaleV.group.position.set(-3.75, 0, 2.25);
+        femaleV.group.rotation.y = -0.3;
 
-        target.group.add(maleV.group, femaleV.group);
+        const boyBabyV = buildBabyVillagerModel(boyTex, { isGirl: false });
+        boyBabyV.group.scale.multiplyScalar(vScale);
+        boyBabyV.group.position.set(-5.32, 0, 3.35);
+        boyBabyV.group.rotation.y = 0.22;
+
+        const girlBabyV = buildBabyVillagerModel(girlTex, { isGirl: true });
+        girlBabyV.group.scale.multiplyScalar(vScale);
+        girlBabyV.group.position.set(-4.28, 0, 3.35);
+        girlBabyV.group.rotation.y = -0.22;
+
+        target.group.add(maleV.group, femaleV.group, boyBabyV.group, girlBabyV.group);
       })
       .catch(() => {
         // Keep scene running gracefully
@@ -751,7 +1066,83 @@ export function HeroVillage3D({
     return () => {
       cancelled = true;
     };
-  }, [renderStrategy, skinPalette, customTextureUrl]);
+  }, [renderStrategy, skinPalette, customTextureUrl, customBabyMaleUrl, customBabyFemaleUrl]);
+
+  // Populate / refresh custom-skinned Town Herald (Charter) & Barnkeeper (World) villagers
+  useEffect(() => {
+    let cancelled = false;
+    const hRef = heraldActorRef.current;
+    const bRef = barnkeeperActorRef.current;
+    if (!hRef || !bRef) return;
+
+    loadImageFromUrl(customHeraldSkinUrl || HERALD_SKIN_URL)
+      .then((img) => {
+        if (cancelled || !heraldActorRef.current) return;
+        const target = heraldActorRef.current;
+        disposeObjectTree(target.group);
+        target.group.clear();
+        target.textures.forEach((tx) => tx.dispose());
+        const tex = makeNearestTexture(img);
+        target.textures = [tex];
+        const model = buildVillagerModel(tex, tex, false);
+        model.group.scale.setScalar(0.062);
+        target.head = model.head;
+        target.group.add(model.group);
+      })
+      .catch(() => {});
+
+    loadImageFromUrl(customBarnkeeperSkinUrl || BARNKEEPER_SKIN_URL)
+      .then((img) => {
+        if (cancelled || !barnkeeperActorRef.current) return;
+        const target = barnkeeperActorRef.current;
+        disposeObjectTree(target.group);
+        target.group.clear();
+        target.textures.forEach((tx) => tx.dispose());
+        const tex = makeNearestTexture(img);
+        target.textures = [tex];
+        const model = buildVillagerModel(tex, tex, true);
+        model.group.scale.setScalar(0.062);
+        target.head = model.head;
+        target.group.add(model.group);
+      })
+      .catch(() => {});
+
+    loadImageFromUrl(customCaptainSkinUrl || WATCH_CAPTAIN_SKIN_URL)
+      .then((img) => {
+        if (cancelled || !captainActorRef.current) return;
+        const target = captainActorRef.current;
+        disposeObjectTree(target.group);
+        target.group.clear();
+        target.textures.forEach((tx) => tx.dispose());
+        const tex = makeNearestTexture(img);
+        target.textures = [tex];
+        const model = buildVillagerModel(tex, tex, false);
+        model.group.scale.setScalar(0.062);
+        target.head = model.head;
+        target.group.add(model.group);
+      })
+      .catch(() => {});
+
+    loadImageFromUrl(customInnkeeperSkinUrl || INNKEEPER_SKIN_URL)
+      .then((img) => {
+        if (cancelled || !innkeeperActorRef.current) return;
+        const target = innkeeperActorRef.current;
+        disposeObjectTree(target.group);
+        target.group.clear();
+        target.textures.forEach((tx) => tx.dispose());
+        const tex = makeNearestTexture(img);
+        target.textures = [tex];
+        const model = buildVillagerModel(tex, tex, false);
+        model.group.scale.setScalar(0.061);
+        target.head = model.head;
+        target.group.add(model.group);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [customHeraldSkinUrl, customBarnkeeperSkinUrl, customCaptainSkinUrl, customInnkeeperSkinUrl]);
 
   return (
     <section
@@ -768,10 +1159,10 @@ export function HeroVillage3D({
       <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-start justify-between gap-4">
         <div className="bg-morning-surface/92 dark:bg-dusk-surface/92 border border-morning-border dark:border-dusk-border rounded-xl px-4 py-2.5 shadow-sm max-w-md">
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink leading-tight">
-            Three Standalone Fabric Mods
+            Six Standalone Fabric Mods
           </h1>
           <p className="text-xs text-morning-sub dark:text-dusk-sub mt-0.5">
-            Villager Gender · Golem Family · Builder Villager — drag to explore the village
+            Villagers · Golems · Builders · Charter &amp; Life · World &amp; Weather · Watch &amp; Hearth
           </p>
         </div>
 
@@ -780,12 +1171,29 @@ export function HeroVillage3D({
             type="button"
             onClick={() =>
               onSelectMod(
-                focus === 'villagers' ? 'studio' : focus === 'golems' ? 'golem' : 'builder',
+                focus === 'villagers'
+                  ? 'studio'
+                  : focus === 'golems'
+                    ? 'golem'
+                    : focus === 'builders'
+                      ? 'builder'
+                      : focus,
               )
             }
             className="pointer-events-auto px-3.5 py-2 text-xs font-semibold rounded-lg bg-pine-700 hover:bg-pine-800 text-white shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Open {focus === 'villagers' ? 'Villager Gender' : focus === 'golems' ? 'Golem Family' : 'Builder Villager'}
+            Open{' '}
+            {focus === 'villagers'
+              ? 'Villager Gender'
+              : focus === 'golems'
+                ? 'Golem Family'
+                : focus === 'builders'
+                  ? 'Builder Villager'
+                  : focus === 'charter'
+                    ? 'Charter & Life'
+                    : focus === 'world'
+                      ? 'World & Weather'
+                      : 'Watch & Hearth'}
           </button>
         )}
       </div>
@@ -810,6 +1218,9 @@ export function HeroVillage3D({
                 ['villagers', 'Villagers'],
                 ['golems', 'Golems'],
                 ['builders', 'Builders'],
+                ['charter', 'Charter'],
+                ['world', 'World'],
+                ['watch', 'Watch'],
               ] as const
             ).map(([id, label]) => (
               <button

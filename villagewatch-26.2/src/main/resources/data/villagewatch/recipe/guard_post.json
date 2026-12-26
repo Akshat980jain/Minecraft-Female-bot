@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ISI",
+    "PLP",
+    "CCC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "S": "minecraft:shield",
+    "P": "minecraft:oak_planks",
+    "L": "minecraft:lantern",
+    "C": "minecraft:cobblestone"
+  },
+  "result": {
+    "id": "villagewatch:guard_post",
+    "count": 1
+  }
+}

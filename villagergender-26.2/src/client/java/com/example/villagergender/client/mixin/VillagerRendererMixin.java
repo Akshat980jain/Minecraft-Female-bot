@@ -29,16 +29,21 @@ public abstract class VillagerRendererMixin {
         stateAccess.villagergender$setBiomeType(biomeKey);
     }
 
-    // Draw phase: return matching 64x64 female biome robe texture when female
+    // Draw phase: swap crisp 64x64 baby textures (boy + girl) first, then adult female biome/base texture
     @Inject(method = "getTextureLocation(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;)Lnet/minecraft/resources/Identifier;", at = @At("HEAD"), cancellable = true)
     private void villagergender$swapFemaleTexture(
             VillagerRenderState state, CallbackInfoReturnable<Identifier> cir) {
         if (!(state instanceof VillagerGenderStateAccess stateAccess)) return;
-        if (stateAccess.villagergender$isFemale()) {
-            if (state.isBaby) {
-                cir.setReturnValue(VillagerGenderClient.resolveTexture(VillagerGenderClient.FEMALE_BABY_TEXTURE));
+        if (state.isBaby) {
+            Identifier babyTex = stateAccess.villagergender$isFemale()
+                    ? VillagerGenderClient.FEMALE_BABY_TEXTURE
+                    : VillagerGenderClient.MALE_BABY_TEXTURE;
+            if (VillagerGenderClient.hasTextureResource(babyTex)) {
+                cir.setReturnValue(babyTex);
                 return;
             }
+        }
+        if (stateAccess.villagergender$isFemale()) {
             cir.setReturnValue(VillagerGenderClient.getFemaleTexture(stateAccess.villagergender$getBiomeType()));
         }
     }

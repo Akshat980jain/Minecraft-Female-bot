@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "S S",
+    " S "
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "S": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "villagewatch:notice_board",
+    "count": 1
+  }
+}

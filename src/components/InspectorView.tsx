@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { ModConfig, NametagMode, ProfessionOverlay, RenderStrategy } from '../types/mod';
 import { PaletteCustomizer } from './PaletteCustomizer';
-import { VillagerViewer3D } from './VillagerViewer3D';
+import { VillagerViewer3D, type VillagerViewMode } from './VillagerViewer3D';
 
 interface InspectorViewProps {
   config: ModConfig;
   onUpdateConfig: (patch: Partial<ModConfig>) => void;
   customTextureUrl: string | null;
+  customBabyMaleUrl: string | null;
+  customBabyFemaleUrl: string | null;
   darkMode: boolean;
 }
 
@@ -49,14 +51,23 @@ const CAMERAS: { value: 'threeQuarter' | 'front' | 'back' | 'closeup'; label: st
   { value: 'closeup', label: 'Face Close-Up' },
 ];
 
+const VIEW_MODES: { value: VillagerViewMode; label: string }[] = [
+  { value: 'adults', label: 'Adults' },
+  { value: 'babies', label: 'Babies' },
+  { value: 'family', label: 'Full Family' },
+  { value: 'female', label: 'Female Only' },
+];
+
 export function InspectorView({
   config,
   onUpdateConfig,
   customTextureUrl,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
   darkMode,
 }: InspectorViewProps) {
   const [profession, setProfession] = useState<ProfessionOverlay>('none');
-  const [compareMode, setCompareMode] = useState(true);
+  const [viewMode, setViewMode] = useState<VillagerViewMode>('family');
   const [cameraPreset, setCameraPreset] = useState<'threeQuarter' | 'front' | 'back' | 'closeup'>(
     'threeQuarter',
   );
@@ -100,8 +111,10 @@ export function InspectorView({
         nametagMode={config.nametagMode}
         maleSymbol={config.maleSymbol}
         femaleSymbol={config.femaleSymbol}
-        compareMode={compareMode}
+        viewMode={viewMode}
         customTextureUrl={customTextureUrl}
+        customBabyMaleUrl={customBabyMaleUrl}
+        customBabyFemaleUrl={customBabyFemaleUrl}
         hideFemaleProfessionOverlays={config.hideFemaleProfessionOverlays}
         skinPalette={config.skinPalette}
         heightClass="h-[440px] sm:h-[500px]"
@@ -136,34 +149,26 @@ export function InspectorView({
             <p className="text-xs text-slate-600 dark:text-slate-400">{activeStrategy.hint}</p>
           </div>
 
-          {/* Compare Toggle */}
+          {/* Viewport View Mode */}
           <div className="space-y-2">
             <label className="text-xs font-medium text-slate-500 dark:text-slate-400">
               Viewport Comparison
             </label>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCompareMode(true)}
-                className={`flex-1 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                  compareMode
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                Male vs Female
-              </button>
-              <button
-                type="button"
-                onClick={() => setCompareMode(false)}
-                className={`flex-1 px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
-                  !compareMode
-                    ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
-                    : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                Female Only
-              </button>
+            <div className="grid grid-cols-2 gap-1.5">
+              {VIEW_MODES.map((mode) => (
+                <button
+                  key={mode.value}
+                  type="button"
+                  onClick={() => setViewMode(mode.value)}
+                  className={`px-3 py-2 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap cursor-pointer ${
+                    viewMode === mode.value
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100'
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {mode.label}
+                </button>
+              ))}
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FemaleSkinPalette, NametagMode, ProfessionOverlay, RenderStrategy } from '../types/mod';
 import {
+  buildBabyVillagerModel,
   buildHumanoidFemaleModel,
   buildVillagerModel,
   disposeObjectTree,
@@ -17,6 +18,7 @@ import {
   extractRgbaFromImage,
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
+import { loadNormalizedBabyAsset, resolveBabySourceUrl } from '../utils/babyTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
 import {
   applyGoldenHourMood,
@@ -27,6 +29,8 @@ import {
   type GoldenHourLightRefs,
 } from '../three/goldenHourRig';
 
+export type VillagerViewMode = 'adults' | 'babies' | 'family' | 'female';
+
 interface VillagerViewer3DProps {
   renderStrategy: RenderStrategy;
   profession: ProfessionOverlay;
@@ -34,7 +38,10 @@ interface VillagerViewer3DProps {
   maleSymbol: string;
   femaleSymbol: string;
   compareMode?: boolean;
+  viewMode?: VillagerViewMode;
   customTextureUrl?: string | null;
+  customBabyMaleUrl?: string | null;
+  customBabyFemaleUrl?: string | null;
   hideFemaleProfessionOverlays?: boolean;
   skinPalette?: FemaleSkinPalette;
   heightClass?: string;
@@ -49,6 +56,7 @@ interface NametagScreenPos {
   visible: boolean;
 }
 
+const HIDDEN_TAG: NametagScreenPos = { x: 0, y: 0, visible: false };
 const _projVec = new THREE.Vector3();
 
 function detectSoftwareGl(): boolean {
@@ -66,7 +74,10 @@ function detectSoftwareGl(): boolean {
 }
 
 function makePixelTexture(source: HTMLImageElement | HTMLCanvasElement): THREE.Texture {
-  const tex = source instanceof HTMLCanvasElement ? new THREE.CanvasTexture(source) : new THREE.Texture(source);
+  const tex =
+    source instanceof HTMLCanvasElement
+      ? new THREE.CanvasTexture(source)
+      : new THREE.Texture(source);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
@@ -82,7 +93,10 @@ export function VillagerViewer3D({
   maleSymbol,
   femaleSymbol,
   compareMode = true,
+  viewMode,
   customTextureUrl,
+  customBabyMaleUrl,
+  customBabyFemaleUrl,
   hideFemaleProfessionOverlays = false,
   skinPalette,
   heightClass = 'h-[420px]',
@@ -90,11 +104,15 @@ export function VillagerViewer3D({
   cameraPreset = 'threeQuarter',
   darkMode = false,
 }: VillagerViewer3DProps) {
+  const activeMode: VillagerViewMode = viewMode ?? (compareMode ? 'adults' : 'female');
+
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const [hoverTarget, setHoverTarget] = useState<'none' | 'male' | 'female'>('none');
+  const [hoverTarget, setHoverTarget] = useState<'none' | 'male' | 'female' | 'babyMale' | 'babyFemale'>('none');
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [maleTag, setMaleTag] = useState<NametagScreenPos>({ x: 0, y: 0, visible: false });
-  const [femaleTag, setFemaleTag] = useState<NametagScreenPos>({ x: 0, y: 0, visible: false });
+  const [maleTag, setMaleTag] = useState<NametagScreenPos>(HIDDEN_TAG);
+  const [femaleTag, setFemaleTag] = useState<NametagScreenPos>(HIDDEN_TAG);
+  const [babyMaleTag, setBabyMaleTag] = useState<NametagScreenPos>(HIDDEN_TAG);
+  const [babyFemaleTag, setBabyFemaleTag] = useState<NametagScreenPos>(HIDDEN_TAG);
 
   const sceneRef = useRef<{
     scene: THREE.Scene;
@@ -104,6 +122,8 @@ export function VillagerViewer3D({
     actorsGroup: THREE.Group;
     femaleModel: ArticulatedModel | null;
     maleModel: ArticulatedModel | null;
+    babyMaleModel: ArticulatedModel | null;
+    babyFemaleModel: ArticulatedModel | null;
     requestRender: () => void;
     isSoftwareGl: boolean;
     texturesToDispose: THREE.Texture[];
@@ -112,12 +132,8 @@ export function VillagerViewer3D({
     grid: THREE.GridHelper;
   } | null>(null);
 
-  const propsRef = useRef({
-    compareMode,
-    nametagMode,
-    cameraPreset,
-  });
-  propsRef.current = { compareMode, nametagMode, cameraPreset };
+  const propsRef = useRef({ activeMode, nametagMode, cameraPreset });
+  propsRef.current = { activeMode, nametagMode, cameraPreset };
 
   // Mount Three.js scene once
   useEffect(() => {
@@ -159,19 +175,17 @@ export function VillagerViewer3D({
       fogFar: 260,
     });
 
-    // Warm stone & brass-trimmed golden-hour studio pedestal
     const pedestal = createWarmStonePedestal({
-      topRadius: 38,
-      bottomRadius: 40,
+      topRadius: 42,
+      bottomRadius: 44,
       height: 2.2,
       darkMode,
     });
     scene.add(pedestal.group);
 
-    // Soft radial contact shadow decal
     const shadowTex = createRadialContactShadowTexture(0.34);
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(52, 30),
+      new THREE.PlaneGeometry(58, 32),
       new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.65 }),
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -179,7 +193,7 @@ export function VillagerViewer3D({
     scene.add(shadowPlane);
 
     const pInit = getGoldenHourPalette(darkMode);
-    const grid = new THREE.GridHelper(64, 8, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
+    const grid = new THREE.GridHelper(68, 8, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
     grid.position.y = 0.02;
     scene.add(grid);
 
@@ -190,8 +204,8 @@ export function VillagerViewer3D({
     controls.target.set(0, 17, 0);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 24;
-    controls.maxDistance = 135;
+    controls.minDistance = 16;
+    controls.maxDistance = 150;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.update();
 
@@ -209,10 +223,10 @@ export function VillagerViewer3D({
       const h = container.clientHeight || 420;
 
       const project = (model: ArticulatedModel | null): NametagScreenPos => {
-        if (!model || !model.group.visible) return { x: 0, y: 0, visible: false };
+        if (!model || !model.group.visible) return HIDDEN_TAG;
         _projVec.set(model.group.position.x, model.nametagAnchorY, model.group.position.z);
         _projVec.project(camera);
-        if (_projVec.z > 1 || _projVec.z < -1) return { x: 0, y: 0, visible: false };
+        if (_projVec.z > 1 || _projVec.z < -1) return HIDDEN_TAG;
         return {
           x: (_projVec.x * 0.5 + 0.5) * w,
           y: (-_projVec.y * 0.5 + 0.5) * h,
@@ -222,6 +236,8 @@ export function VillagerViewer3D({
 
       setMaleTag(project(ctx.maleModel));
       setFemaleTag(project(ctx.femaleModel));
+      setBabyMaleTag(project(ctx.babyMaleModel));
+      setBabyFemaleTag(project(ctx.babyFemaleModel));
     };
 
     const afterDraw = (cb: () => void) => {
@@ -285,6 +301,8 @@ export function VillagerViewer3D({
       actorsGroup,
       femaleModel: null,
       maleModel: null,
+      babyMaleModel: null,
+      babyFemaleModel: null,
       requestRender,
       isSoftwareGl,
       texturesToDispose: [],
@@ -332,30 +350,66 @@ export function VillagerViewer3D({
     ctx.requestRender();
   }, [darkMode]);
 
-  // Update camera preset cleanly
+  // Update camera preset cleanly per activeMode
   useEffect(() => {
     const ctx = sceneRef.current;
     if (!ctx) return;
-    const dist = compareMode ? (compact ? 88 : 76) : 62;
-    const targetY = compact ? 19.5 : 17.5;
-    if (cameraPreset === 'front') {
-      ctx.camera.position.set(0, targetY + 4, dist);
-      ctx.controls.target.set(0, targetY, 0);
-    } else if (cameraPreset === 'back') {
-      ctx.camera.position.set(0, targetY + 7, -dist);
-      ctx.controls.target.set(0, targetY, 0);
-    } else if (cameraPreset === 'closeup') {
-      ctx.camera.position.set(compareMode ? 12 : 8, 28, 36);
-      ctx.controls.target.set(compareMode ? 10 : 0, 24, 0);
+
+    if (activeMode === 'babies') {
+      const dist = compact ? 52 : 44;
+      const targetY = 9.2;
+      if (cameraPreset === 'front') {
+        ctx.camera.position.set(0, targetY + 2.5, dist);
+        ctx.controls.target.set(0, targetY, 0);
+      } else if (cameraPreset === 'back') {
+        ctx.camera.position.set(0, targetY + 4, -dist);
+        ctx.controls.target.set(0, targetY, 0);
+      } else if (cameraPreset === 'closeup') {
+        ctx.camera.position.set(10, 14.5, 38);
+        ctx.controls.target.set(0, 11.2, 0);
+      } else {
+        ctx.camera.position.set(16, targetY + 6.5, dist);
+        ctx.controls.target.set(0, targetY, 0);
+      }
+    } else if (activeMode === 'family') {
+      const dist = compact ? 106 : 94;
+      const targetY = 15.5;
+      if (cameraPreset === 'front') {
+        ctx.camera.position.set(0, targetY + 4, dist);
+        ctx.controls.target.set(0, targetY, 2);
+      } else if (cameraPreset === 'back') {
+        ctx.camera.position.set(0, targetY + 8, -dist);
+        ctx.controls.target.set(0, targetY, 2);
+      } else if (cameraPreset === 'closeup') {
+        ctx.camera.position.set(10, 15, 36);
+        ctx.controls.target.set(0, 11.5, 11);
+      } else {
+        ctx.camera.position.set(34, targetY + 13, dist);
+        ctx.controls.target.set(0, targetY, 2);
+      }
     } else {
-      ctx.camera.position.set(compareMode ? 28 : 24, targetY + 11, dist);
-      ctx.controls.target.set(0, targetY, 0);
+      const isPair = activeMode === 'adults';
+      const dist = isPair ? (compact ? 88 : 76) : 62;
+      const targetY = compact ? 19.5 : 17.5;
+      if (cameraPreset === 'front') {
+        ctx.camera.position.set(0, targetY + 4, dist);
+        ctx.controls.target.set(0, targetY, 0);
+      } else if (cameraPreset === 'back') {
+        ctx.camera.position.set(0, targetY + 7, -dist);
+        ctx.controls.target.set(0, targetY, 0);
+      } else if (cameraPreset === 'closeup') {
+        ctx.camera.position.set(isPair ? 12 : 8, 28, 36);
+        ctx.controls.target.set(isPair ? 10 : 0, 24, 0);
+      } else {
+        ctx.camera.position.set(isPair ? 28 : 24, targetY + 11, dist);
+        ctx.controls.target.set(0, targetY, 0);
+      }
     }
     ctx.controls.update();
     ctx.requestRender();
-  }, [cameraPreset, compareMode, compact]);
+  }, [cameraPreset, activeMode, compact]);
 
-  // Rebuild villager meshes when texture, strategy, profession, or compare mode changes
+  // Rebuild villager meshes when texture, strategy, profession, view mode, or baby skins change
   useEffect(() => {
     let cancelled = false;
     const ctx = sceneRef.current;
@@ -366,10 +420,15 @@ export function VillagerViewer3D({
       try {
         setLoadError(null);
         const femaleUrl = customTextureUrl || FEMALE_BASE_TEXTURE_URL;
-        const femaleImg = await loadImageFromUrl(femaleUrl);
+        const needBabies = activeMode === 'babies' || activeMode === 'family';
+
+        const [femaleImg, boyBabyAsset, girlBabyAsset] = await Promise.all([
+          loadImageFromUrl(femaleUrl),
+          needBabies ? loadNormalizedBabyAsset(resolveBabySourceUrl('male', { male: customBabyMaleUrl })) : null,
+          needBabies ? loadNormalizedBabyAsset(resolveBabySourceUrl('female', { female: customBabyFemaleUrl })) : null,
+        ]);
         if (cancelled) return;
 
-        // Clean up previous meshes & textures
         disposeObjectTree(ctx.actorsGroup);
         ctx.actorsGroup.clear();
         ctx.texturesToDispose.forEach((t) => t.dispose());
@@ -405,16 +464,48 @@ export function VillagerViewer3D({
           renderStrategy === 'humanoid'
             ? buildHumanoidFemaleModel(femaleTex, femaleOverlay, femaleBrim)
             : buildVillagerModel(femaleTex, femaleOverlay, femaleBrim);
-
         const maleModel = buildVillagerModel(maleTex, overlayTex, showBrim);
 
-        if (compareMode) {
+        let babyMaleModel: ArticulatedModel | null = null;
+        let babyFemaleModel: ArticulatedModel | null = null;
+
+        if (boyBabyAsset && girlBabyAsset) {
+          const boyTex = makePixelTexture(boyBabyAsset.canvas);
+          const girlTex = makePixelTexture(girlBabyAsset.canvas);
+          ctx.texturesToDispose.push(boyTex, girlTex);
+          babyMaleModel = buildBabyVillagerModel(boyTex, { isGirl: false });
+          babyFemaleModel = buildBabyVillagerModel(girlTex, { isGirl: true });
+        }
+
+        if (activeMode === 'adults') {
           maleModel.group.position.set(-14, 0, 0);
           maleModel.group.rotation.y = 0.14;
           femaleModel.group.position.set(14, 0, 0);
           femaleModel.group.rotation.y = -0.14;
-          ctx.actorsGroup.add(maleModel.group);
-          ctx.actorsGroup.add(femaleModel.group);
+          ctx.actorsGroup.add(maleModel.group, femaleModel.group);
+        } else if (activeMode === 'babies' && babyMaleModel && babyFemaleModel) {
+          maleModel.group.visible = false;
+          femaleModel.group.visible = false;
+          babyMaleModel.group.position.set(-9.5, 0, 0);
+          babyMaleModel.group.rotation.y = 0.16;
+          babyFemaleModel.group.position.set(9.5, 0, 0);
+          babyFemaleModel.group.rotation.y = -0.16;
+          ctx.actorsGroup.add(babyMaleModel.group, babyFemaleModel.group);
+        } else if (activeMode === 'family' && babyMaleModel && babyFemaleModel) {
+          maleModel.group.position.set(-16.5, 0, -4);
+          maleModel.group.rotation.y = 0.15;
+          femaleModel.group.position.set(16.5, 0, -4);
+          femaleModel.group.rotation.y = -0.15;
+          babyMaleModel.group.position.set(-6.5, 0, 12);
+          babyMaleModel.group.rotation.y = 0.12;
+          babyFemaleModel.group.position.set(6.5, 0, 12);
+          babyFemaleModel.group.rotation.y = -0.12;
+          ctx.actorsGroup.add(
+            maleModel.group,
+            femaleModel.group,
+            babyMaleModel.group,
+            babyFemaleModel.group,
+          );
         } else {
           maleModel.group.visible = false;
           femaleModel.group.position.set(0, 0, 0);
@@ -424,6 +515,8 @@ export function VillagerViewer3D({
 
         ctx.maleModel = maleModel;
         ctx.femaleModel = femaleModel;
+        ctx.babyMaleModel = babyMaleModel;
+        ctx.babyFemaleModel = babyFemaleModel;
         ctx.requestRender();
       } catch (err) {
         if (!cancelled) {
@@ -440,8 +533,10 @@ export function VillagerViewer3D({
   }, [
     renderStrategy,
     profession,
-    compareMode,
+    activeMode,
     customTextureUrl,
+    customBabyMaleUrl,
+    customBabyFemaleUrl,
     hideFemaleProfessionOverlays,
     skinPalette,
   ]);
@@ -452,12 +547,21 @@ export function VillagerViewer3D({
       : profession.charAt(0).toUpperCase() + profession.slice(1);
 
   const showMaleTag =
-    compareMode &&
+    (activeMode === 'adults' || activeMode === 'family') &&
     maleTag.visible &&
     (nametagMode === 'always' || (nametagMode === 'hover' && hoverTarget === 'male'));
   const showFemaleTag =
+    activeMode !== 'babies' &&
     femaleTag.visible &&
     (nametagMode === 'always' || (nametagMode === 'hover' && hoverTarget === 'female'));
+  const showBabyMaleTag =
+    (activeMode === 'babies' || activeMode === 'family') &&
+    babyMaleTag.visible &&
+    (nametagMode === 'always' || (nametagMode === 'hover' && hoverTarget === 'babyMale'));
+  const showBabyFemaleTag =
+    (activeMode === 'babies' || activeMode === 'family') &&
+    babyFemaleTag.visible &&
+    (nametagMode === 'always' || (nametagMode === 'hover' && hoverTarget === 'babyFemale'));
 
   return (
     <div
@@ -465,11 +569,21 @@ export function VillagerViewer3D({
       data-testid="villager-3d-viewport"
       data-strategy={renderStrategy}
       data-profession={profession}
+      data-view-mode={activeMode}
       onMouseMove={(e) => {
         if (nametagMode !== 'hover') return;
         const rect = e.currentTarget.getBoundingClientRect();
         const relX = (e.clientX - rect.left) / rect.width;
-        if (compareMode) {
+        const relY = (e.clientY - rect.top) / rect.height;
+        if (activeMode === 'babies') {
+          setHoverTarget(relX < 0.48 ? 'babyMale' : relX > 0.52 ? 'babyFemale' : 'none');
+        } else if (activeMode === 'family') {
+          if (relY > 0.52) {
+            setHoverTarget(relX < 0.5 ? 'babyMale' : 'babyFemale');
+          } else {
+            setHoverTarget(relX < 0.5 ? 'male' : 'female');
+          }
+        } else if (activeMode === 'adults') {
           setHoverTarget(relX < 0.48 ? 'male' : relX > 0.52 ? 'female' : 'none');
         } else {
           setHoverTarget(relX > 0.25 && relX < 0.75 ? 'female' : 'none');
@@ -479,7 +593,6 @@ export function VillagerViewer3D({
     >
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-      {/* Minecraft-style crisp 2D projected nametags (no backdrop-filter over WebGL) */}
       {showMaleTag && (
         <div
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
@@ -498,7 +611,24 @@ export function VillagerViewer3D({
         </div>
       )}
 
-      {/* Subtle corner orientation hint (no pulsing dots or clutter) */}
+      {showBabyMaleTag && (
+        <div
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
+          style={{ left: `${babyMaleTag.x}px`, top: `${babyMaleTag.y}px` }}
+        >
+          Boy Baby {maleSymbol}
+        </div>
+      )}
+
+      {showBabyFemaleTag && (
+        <div
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
+          style={{ left: `${babyFemaleTag.x}px`, top: `${babyFemaleTag.y}px` }}
+        >
+          Girl Baby {femaleSymbol}
+        </div>
+      )}
+
       {!compact && (
         <div className="pointer-events-none absolute top-3 left-3 text-xs text-slate-600 dark:text-slate-300 bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded-md px-2.5 py-1">
           Drag to orbit · Scroll to zoom
@@ -506,7 +636,7 @@ export function VillagerViewer3D({
         </div>
       )}
 
-      {compareMode && !loadError && (
+      {!loadError && activeMode === 'adults' && (
         <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
           <span className="bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded px-2 py-0.5">
             Male · Vanilla Villager
@@ -518,6 +648,28 @@ export function VillagerViewer3D({
               : renderStrategy === 'vanilla_converted'
                 ? 'Converted Villager UV'
                 : 'Raw PNG (UV Mismatch)'}
+          </span>
+        </div>
+      )}
+
+      {!loadError && activeMode === 'babies' && (
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+          <span className="bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded px-2 py-0.5">
+            Boy Baby · 64×64 Tiny Takeover UV
+          </span>
+          <span className="bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded px-2 py-0.5">
+            Girl Baby · 64×64 Crisp Pixel Art
+          </span>
+        </div>
+      )}
+
+      {!loadError && activeMode === 'family' && (
+        <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
+          <span className="bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded px-2 py-0.5">
+            Full Family · Male, Female, Boy &amp; Girl Babies
+          </span>
+          <span className="bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded px-2 py-0.5">
+            MC 26.2 Baby UVs · 64×64
           </span>
         </div>
       )}
