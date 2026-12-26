@@ -98,3 +98,16 @@ test('buildBundleMeta handles mixed MC versions cleanly in bundle filename', () 
   assert.ok(meta.workflowYaml.includes("gradle-version: '8.12'"));
   assert.ok(meta.workflowYaml.includes("gradle-version: '9.5.0'"));
 });
+
+test('on-disk .github/workflows/build-all.yml and README.md include all 6 mods including villagewatch', async () => {
+  const fs = await import('node:fs');
+  const workflow = fs.readFileSync('.github/workflows/build-all.yml', 'utf8');
+  const readme = fs.readFileSync('README.md', 'utf8');
+  assert.ok(workflow.includes('name: Build All 6 Fabric Mods (Separate JARs)'));
+  assert.ok(workflow.includes('build-watch-mod:'));
+  assert.ok(workflow.includes('working-directory: villagewatch-26.2'));
+  assert.ok(workflow.includes('name: villagewatch-fabric-26.2-jar'));
+  assert.ok(workflow.includes('Latest Build (All 6 Fabric Mods)'));
+  assert.ok(readme.includes('villagewatch-26.2/'));
+  assert.ok(readme.includes('Build All 6 Fabric Mods (Separate JARs)'));
+});

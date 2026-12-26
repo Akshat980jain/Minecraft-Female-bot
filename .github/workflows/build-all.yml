@@ -1,4 +1,4 @@
-name: Build All 5 Fabric Mods (Separate JARs)
+name: Build All 6 Fabric Mods (Separate JARs)
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       publish_release:
-        description: 'Publish all 5 compiled .jar files to GitHub Releases'
+        description: 'Publish all 6 compiled .jar files to GitHub Releases'
         type: boolean
         required: false
         default: true
@@ -308,10 +308,68 @@ jobs:
             villageworld-26.2/gradle/wrapper/gradle-wrapper.jar
             villageworld-26.2/gradle/wrapper/gradle-wrapper.properties
 
+  build-watch-mod:
+    name: Build villagewatch
+    runs-on: ubuntu-latest
+    outputs:
+      wrapper_generated: ${{ steps.wrapper.outputs.generated }}
+    defaults:
+      run:
+        working-directory: villagewatch-26.2
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Ensure binary Gradle wrapper exists
+        id: wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "Bootstrapping Gradle 9.5.0 wrapper for villagewatch-26.2..."
+            gradle wrapper --gradle-version 9.5.0 --distribution-type bin --no-daemon
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          fi
+          chmod +x gradlew
+
+      - name: Build villagewatch JAR
+        run: ./gradlew build --no-daemon
+
+      - name: Upload villagewatch JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: villagewatch-fabric-26.2-jar
+          path: |
+            villagewatch-26.2/build/libs/*.jar
+            !villagewatch-26.2/build/libs/*-sources.jar
+            !villagewatch-26.2/build/libs/*-dev.jar
+
+      - name: Upload villagewatch generated wrapper
+        if: steps.wrapper.outputs.generated == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: villagewatch-gradle-wrapper
+          path: |
+            villagewatch-26.2/gradlew
+            villagewatch-26.2/gradlew.bat
+            villagewatch-26.2/gradle/wrapper/gradle-wrapper.jar
+            villagewatch-26.2/gradle/wrapper/gradle-wrapper.properties
+
   commit-wrappers:
     name: Commit generated Gradle wrappers
-    needs: [build-villager-mod, build-golem-mod, build-builder-mod, build-charter-mod, build-world-mod]
-    if: github.event_name != 'pull_request' && (needs.build-villager-mod.outputs.wrapper_generated == 'true' || needs.build-golem-mod.outputs.wrapper_generated == 'true' || needs.build-builder-mod.outputs.wrapper_generated == 'true' || needs.build-charter-mod.outputs.wrapper_generated == 'true' || needs.build-world-mod.outputs.wrapper_generated == 'true')
+    needs: [build-villager-mod, build-golem-mod, build-builder-mod, build-charter-mod, build-world-mod, build-watch-mod]
+    if: github.event_name != 'pull_request' && (needs.build-villager-mod.outputs.wrapper_generated == 'true' || needs.build-golem-mod.outputs.wrapper_generated == 'true' || needs.build-builder-mod.outputs.wrapper_generated == 'true' || needs.build-charter-mod.outputs.wrapper_generated == 'true' || needs.build-world-mod.outputs.wrapper_generated == 'true' || needs.build-watch-mod.outputs.wrapper_generated == 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Check out branch
@@ -354,17 +412,29 @@ jobs:
           name: villageworld-gradle-wrapper
           path: villageworld-26.2
 
+      - name: Download villagewatch wrapper
+        if: needs.build-watch-mod.outputs.wrapper_generated == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: villagewatch-gradle-wrapper
+          path: villagewatch-26.2
+
       - name: Commit generated wrappers back to repository
         run: |
-          for dir in "villagergender-26.2" "golemfamily-26.2" "builder_villager-26.2" "villagecharter-26.2" "villageworld-26.2"; do
-            if [ -f "$dir/gradlew" ]; then chmod +x "$dir/gradlew"; fi
+          if [ -f "villagergender-26.2/gradlew" ]; then chmod +x "villagergender-26.2/gradlew"; fi
+          if [ -f "golemfamily-26.2/gradlew" ]; then chmod +x "golemfamily-26.2/gradlew"; fi
+          if [ -f "builder_villager-26.2/gradlew" ]; then chmod +x "builder_villager-26.2/gradlew"; fi
+          if [ -f "villagecharter-26.2/gradlew" ]; then chmod +x "villagecharter-26.2/gradlew"; fi
+          if [ -f "villageworld-26.2/gradlew" ]; then chmod +x "villageworld-26.2/gradlew"; fi
+          if [ -f "villagewatch-26.2/gradlew" ]; then chmod +x "villagewatch-26.2/gradlew"; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for dir in "villagergender-26.2" "golemfamily-26.2" "builder_villager-26.2" "villagecharter-26.2" "villageworld-26.2" "villagewatch-26.2"; do
             if [ -f "$dir/gradle/wrapper/gradle-wrapper.jar" ]; then
               git add "$dir/gradlew" "$dir/gradlew.bat" "$dir/gradle/wrapper/gradle-wrapper.jar" "$dir/gradle/wrapper/gradle-wrapper.properties"
               git update-index --chmod=+x "$dir/gradlew" || true
             fi
           done
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git diff --cached --quiet; then
             echo "No new wrapper changes to commit."
           else
@@ -374,8 +444,8 @@ jobs:
           fi
 
   publish-release:
-    name: Publish GitHub Release (All 5 JARs)
-    needs: [build-villager-mod, build-golem-mod, build-builder-mod, build-charter-mod, build-world-mod]
+    name: Publish GitHub Release (All 6 JARs)
+    needs: [build-villager-mod, build-golem-mod, build-builder-mod, build-charter-mod, build-world-mod, build-watch-mod]
     if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
     runs-on: ubuntu-latest
     steps:
@@ -409,11 +479,17 @@ jobs:
           name: villageworld-fabric-26.2-jar
           path: release-assets
 
-      - name: Publish all 5 JARs to GitHub Releases
+      - name: Download villagewatch JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: villagewatch-fabric-26.2-jar
+          path: release-assets
+
+      - name: Publish all 6 JARs to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
-          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest Build (All 5 Fabric Mods)' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'Latest Build (All 6 Fabric Mods)' }}
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           make_latest: ${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
           generate_release_notes: true
