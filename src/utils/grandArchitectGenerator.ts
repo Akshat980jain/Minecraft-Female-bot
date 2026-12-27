@@ -127,6 +127,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = Integer.parseInt(project.java_version)
+    it.options.encoding = "UTF-8"
 }
 
 java {
@@ -221,6 +222,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -273,6 +275,10 @@ public final class GrandArchitectMod implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(ProjectScheduler::loadAll);
         ServerLifecycleEvents.SERVER_STOPPING.register(ProjectScheduler::saveAndClear);
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            ModBlocks.grantCodexOnce(handler.getPlayer())
+        );
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -405,6 +411,7 @@ public final class GrandArchitectClient implements ClientModInitializer {
     'Registers Drafting Table, Supply Depot, Architect Codex, and Blueprint Scroll with safe MC 26.2 descriptions.',
     `package ${pkg};
 
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -412,6 +419,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -466,6 +474,15 @@ public final class ModBlocks {
             BLUEPRINT_SCROLL_KEY,
             new BlueprintScrollItem(new Item.Properties().setId(BLUEPRINT_SCROLL_KEY).stacksTo(16))
         );
+
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            entries.accept(DRAFTING_TABLE);
+            entries.accept(SUPPLY_DEPOT);
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
+            entries.accept(ARCHITECT_CODEX);
+            entries.accept(BLUEPRINT_SCROLL);
+        });
     }
 
     private static void registerBlockItem(String name, Block block) {
@@ -2972,29 +2989,6 @@ public abstract class ArchitectVillagerOverlayMixin {
         type: 'minecraft:crafting_shapeless',
         ingredients: ['minecraft:paper', 'minecraft:blue_dye'],
         result: { id: `${modId}:blueprint_scroll`, count: 2 },
-      },
-      null,
-      2,
-    ),
-  );
-
-  add(
-    `${dataBase}/recipe/architect_codex.json`,
-    'json',
-    'data',
-    'Crafting recipe for Grand Architect Codex.',
-    JSON.stringify(
-      {
-        type: 'minecraft:crafting_shaped',
-        pattern: [' S ', 'PBI', ' G '],
-        key: {
-          S: `${modId}:blueprint_scroll`,
-          P: 'minecraft:paper',
-          B: 'minecraft:book',
-          I: 'minecraft:ink_sac',
-          G: 'minecraft:gold_nugget',
-        },
-        result: { id: `${modId}:architect_codex`, count: 1 },
       },
       null,
       2,

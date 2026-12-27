@@ -45,7 +45,7 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
     giveGuideBookOnJoin: false,
   });
 
-  assert.equal(files.length, 62);
+  assert.equal(files.length, 118);
   const byPath = new Map(files.map((f) => [f.path, f.content]));
 
   const gradleProps = byPath.get('gradle.properties') ?? '';
@@ -53,24 +53,33 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
   assert.ok(gradleProps.includes('minecraft_version=26.2'));
   assert.ok(gradleProps.includes('java_version=25'));
   assert.ok(gradleProps.includes('loom_version=1.20.2'));
+  assert.ok(gradleProps.includes('loader_version=0.19.5'));
 
   const modJson = JSON.parse(byPath.get('src/main/resources/fabric.mod.json') ?? '{}');
   assert.equal(modJson.id, 'villagerrelations');
   assert.equal(modJson.name, 'Villager Relations Custom');
+  assert.equal(modJson.depends?.fabricloader, '>=0.18.4');
 
   const configJson = JSON.parse(byPath.get('config/villagerrelations.json') ?? '{}');
   assert.equal(configJson.guideBook?.giveOnFirstJoin, false);
 
   const workflow = byPath.get('.github/workflows/build.yml') ?? '';
   assert.ok(workflow.includes("java-version: '25'") || workflow.includes('java-version: 25') || workflow.includes('25'));
+  assert.ok(byPath.has('src/main/resources/assets/villagerrelations/items/altar_stand.json'));
+  assert.ok(byPath.has('src/main/resources/assets/villagerrelations/items/guide_book.json'));
+  assert.ok(byPath.has('src/main/resources/assets/villagerrelations/items/red_double_bed.json'));
 });
 
-test('on-disk villagerrelations-26.2 directory includes build.gradle, fabric.mod.json, and CI workflow', () => {
+test('on-disk villagerrelations-26.2 directory includes build.gradle, fabric.mod.json, items, and CI workflow', () => {
   assert.ok(fs.existsSync('villagerrelations-26.2/build.gradle'));
   assert.ok(fs.existsSync('villagerrelations-26.2/settings.gradle'));
   assert.ok(fs.existsSync('villagerrelations-26.2/gradle.properties'));
   assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/fabric.mod.json'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/assets/villagerrelations/items/altar_stand.json'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/assets/villagerrelations/items/wedding_ring_gold.json'));
   assert.ok(fs.existsSync('villagerrelations-26.2/.github/workflows/build.yml'));
+  const diskModJson = JSON.parse(fs.readFileSync('villagerrelations-26.2/src/main/resources/fabric.mod.json', 'utf8'));
+  assert.equal(diskModJson.depends?.fabricloader, '>=0.18.4');
 });
 
 test('RELATIONS catalog accurately covers all 14 modules, 6 suggested mod hooks, and 16 professions/roles', async () => {

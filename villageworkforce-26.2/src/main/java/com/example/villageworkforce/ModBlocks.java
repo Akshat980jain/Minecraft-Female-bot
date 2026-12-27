@@ -1,11 +1,16 @@
 package com.example.villageworkforce;
 
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -47,9 +52,28 @@ public final class ModBlocks {
             codexKey,
             new WorkforceCodexItem(new Item.Properties().setId(codexKey).stacksTo(1))
         );
+
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            for (Block block : WORKSTATIONS.values()) {
+                entries.accept(block);
+            }
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries ->
+            entries.accept(WORKFORCE_CODEX)
+        );
     }
 
     public static Block workstation(String workstationId) {
         return WORKSTATIONS.get(workstationId);
+    }
+
+    public static void grantCodexOnce(Player player) {
+        if (player.addTag(VillageWorkforceMod.MOD_ID + "_codex_granted")) {
+            ItemStack book = new ItemStack(WORKFORCE_CODEX);
+            if (!player.getInventory().add(book)) {
+                player.drop(book, false);
+            }
+            player.sendOverlayMessage(Component.literal("§bVillage Workforce Codex §fadded to your inventory."));
+        }
     }
 }

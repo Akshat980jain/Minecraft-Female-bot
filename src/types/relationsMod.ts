@@ -23,7 +23,7 @@ export const DEFAULT_RELATIONS_MOD_CONFIG: RelationsModConfig = {
   modVersion: '1.0.0',
   minecraftVersion: '26.2',
   targetMcVersion: '26.2',
-  fabricLoaderVersion: '0.20.1',
+  fabricLoaderVersion: '0.19.5',
   fabricApiVersion: '0.161.2+26.2',
   loomVersion: '1.20.2',
   gradleVersion: '9.9.4',

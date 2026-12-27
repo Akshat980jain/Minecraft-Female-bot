@@ -75,8 +75,15 @@ test('generateWorkforceModFiles emits MC 26.2 standalone mod, 19 recipes, 8-page
     }
   }
 
-  // BlockItem description prefix and safe erased mixin signature
-  assert.ok(byPath.get('src/main/java/com/example/villageworkforce/ModBlocks.java')?.includes('.useBlockDescriptionPrefix()'));
+  // BlockItem description prefix, Creative tabs, first-join Codex grant, and safe erased mixin signature
+  const modBlocks = byPath.get('src/main/java/com/example/villageworkforce/ModBlocks.java') ?? '';
+  assert.ok(modBlocks.includes('.useBlockDescriptionPrefix()'));
+  assert.ok(modBlocks.includes('CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)'));
+  assert.ok(modBlocks.includes('CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)'));
+  assert.ok(modBlocks.includes('grantCodexOnce'));
+  assert.ok(
+    byPath.get('src/main/java/com/example/villageworkforce/VillageWorkforceMod.java')?.includes('ServerPlayConnectionEvents.JOIN.register'),
+  );
   assert.ok(
     byPath
       .get('src/main/java/com/example/villageworkforce/mixin/WorkforceVillagerOverlayMixin.java')
@@ -107,11 +114,13 @@ test('generateWorkforceModFiles emits MC 26.2 standalone mod, 19 recipes, 8-page
   assert.ok(byPath.has('src/main/resources/data/villageworkforce/recipe/workforce_codex.json'));
 });
 
-test('on-disk villageworkforce-26.2 mirror contains mod sources, recipes, and CI workflow', () => {
+test('on-disk villageworkforce-26.2 mirror contains mod sources, Creative tabs, recipes, and CI workflow', () => {
   assert.ok(fs.existsSync('villageworkforce-26.2/src/main/java/com/example/villageworkforce/VillageWorkforceMod.java'));
   assert.ok(fs.existsSync('villageworkforce-26.2/.github/workflows/build.yml'));
   assert.ok(fs.existsSync('villageworkforce-26.2/src/main/resources/assets/villageworkforce/lang/en_us.json'));
   assert.ok(fs.existsSync('villageworkforce-26.2/src/main/resources/data/villageworkforce/recipe/workforce_codex.json'));
   assert.ok(fs.existsSync('villageworkforce-26.2/src/main/resources/data/villageworkforce/recipe/quarry_bench.json'));
   assert.ok(fs.existsSync('villageworkforce-26.2/src/main/resources/data/villageworkforce/recipe/arcane_lectern.json'));
+  const diskModBlocks = fs.readFileSync('villageworkforce-26.2/src/main/java/com/example/villageworkforce/ModBlocks.java', 'utf8');
+  assert.ok(diskModBlocks.includes('CreativeModeTabEvents.modifyOutputEvent'));
 });

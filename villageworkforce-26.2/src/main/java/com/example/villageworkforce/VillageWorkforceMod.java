@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -50,6 +51,10 @@ public final class VillageWorkforceMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(WorkforceState::load);
         ServerLifecycleEvents.SERVER_STOPPING.register(WorkforceState::saveAndClear);
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            ModBlocks.grantCodexOnce(handler.getPlayer())
+        );
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             WorkforceCommand.register(dispatcher)
         );
@@ -63,6 +68,7 @@ public final class VillageWorkforceMod implements ModInitializer {
             SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byWorkstation(blockPath);
             if (def == null) return InteractionResult.PASS;
             if (!level.isClientSide() && player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
+                ModBlocks.grantCodexOnce(sp);
                 openWorkstationGui(sp, sl, pos, def);
             }
             return InteractionResult.SUCCESS;

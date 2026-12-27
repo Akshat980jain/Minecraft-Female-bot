@@ -124,6 +124,11 @@ test('Grand Architect generates MC 26.2 compliant standalone files and matches d
 
   const modBlocks = byPath.get('src/main/java/com/example/grandarchitect/ModBlocks.java') ?? '';
   assert.ok(modBlocks.includes('.useBlockDescriptionPrefix()'));
+  assert.ok(modBlocks.includes('CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS)'));
+  assert.ok(modBlocks.includes('CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)'));
+
+  const mainMod = byPath.get('src/main/java/com/example/grandarchitect/GrandArchitectMod.java') ?? '';
+  assert.ok(mainMod.includes('ServerPlayConnectionEvents.JOIN.register'));
 
   const lang = JSON.parse(byPath.get('src/main/resources/assets/grandarchitect/lang/en_us.json') ?? '{}');
   assert.equal(lang['item.grandarchitect.drafting_table'], 'Drafting Table');
@@ -139,11 +144,30 @@ test('Grand Architect generates MC 26.2 compliant standalone files and matches d
   assert.ok(byPath.has('src/main/java/com/example/grandarchitect/SitePrepEngine.java'));
   assert.ok(byPath.has('src/main/java/com/example/grandarchitect/SitePropsManager.java'));
   assert.ok(byPath.has('src/main/java/com/example/grandarchitect/ShoppingListFormatter.java'));
-  assert.ok(byPath.has('src/main/resources/data/grandarchitect/recipe/architect_codex.json'));
+  assert.equal(
+    files.filter((f) => f.path === 'src/main/resources/data/grandarchitect/recipe/architect_codex.json').length,
+    1,
+    'architect_codex.json recipe must not be emitted twice',
+  );
 
   const codex = byPath.get('src/main/java/com/example/grandarchitect/ArchitectCodexScreen.java') ?? '';
   assert.ok(codex.includes('PAGE_COUNT = 10'));
   assert.ok(fs.existsSync('grandarchitect-26.2/src/main/java/com/example/grandarchitect/GrandArchitectMod.java'));
+  for (const rel of [
+    'icon.png',
+    'textures/block/drafting_table_top.png',
+    'textures/block/drafting_table_side.png',
+    'textures/block/supply_depot_top.png',
+    'textures/block/supply_depot_side.png',
+    'textures/item/architect_codex.png',
+    'textures/item/blueprint_scroll.png',
+    'textures/entity/grand_architect.png',
+    'textures/entity/architect_mason.png',
+  ]) {
+    assert.ok(fs.existsSync(`grandarchitect-26.2/src/main/resources/assets/grandarchitect/${rel}`), `Missing texture: ${rel}`);
+  }
+  const diskModBlocks = fs.readFileSync('grandarchitect-26.2/src/main/java/com/example/grandarchitect/ModBlocks.java', 'utf8');
+  assert.ok(diskModBlocks.includes('CreativeModeTabEvents.modifyOutputEvent'));
 });
 
 test('Charter, Watch, and World mods include interactive worker GUI panels', () => {

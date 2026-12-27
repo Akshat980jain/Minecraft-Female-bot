@@ -1,6 +1,6 @@
 # Villager Relations (`villagerrelations-fabric-26_2`)
 
-Marriage & Relationship System add-on for **Minecraft 26.2** / **Fabric Loader 0.20.1**.
+Marriage & Relationship System add-on for **Minecraft 26.2** / **Fabric Loader 0.19.5**.
 
 ## Compile on GitHub Without Local Setup
 

@@ -128,6 +128,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.release = Integer.parseInt(project.java_version)
+    it.options.encoding = "UTF-8"
 }
 
 java {
@@ -320,6 +321,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -363,6 +365,10 @@ public final class VillageWorkforceMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(WorkforceState::load);
         ServerLifecycleEvents.SERVER_STOPPING.register(WorkforceState::saveAndClear);
 
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            ModBlocks.grantCodexOnce(handler.getPlayer())
+        );
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             WorkforceCommand.register(dispatcher)
         );
@@ -376,6 +382,7 @@ public final class VillageWorkforceMod implements ModInitializer {
             SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byWorkstation(blockPath);
             if (def == null) return InteractionResult.PASS;
             if (!level.isClientSide() && player instanceof ServerPlayer sp && level instanceof ServerLevel sl) {
+                ModBlocks.grantCodexOnce(sp);
                 openWorkstationGui(sp, sl, pos, def);
             }
             return InteractionResult.SUCCESS;
@@ -537,12 +544,17 @@ public final class WorkforceCodexItem extends Item {
     'Registers all 18 workstation blocks, block items (.useBlockDescriptionPrefix), and Workforce Codex item.',
     `package ${pkg};
 
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -584,10 +596,29 @@ public final class ModBlocks {
             codexKey,
             new WorkforceCodexItem(new Item.Properties().setId(codexKey).stacksTo(1))
         );
+
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
+            for (Block block : WORKSTATIONS.values()) {
+                entries.accept(block);
+            }
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries ->
+            entries.accept(WORKFORCE_CODEX)
+        );
     }
 
     public static Block workstation(String workstationId) {
         return WORKSTATIONS.get(workstationId);
+    }
+
+    public static void grantCodexOnce(Player player) {
+        if (player.addTag(VillageWorkforceMod.MOD_ID + "_codex_granted")) {
+            ItemStack book = new ItemStack(WORKFORCE_CODEX);
+            if (!player.getInventory().add(book)) {
+                player.drop(book, false);
+            }
+            player.sendOverlayMessage(Component.literal("§bVillage Workforce Codex §fadded to your inventory."));
+        }
     }
 }
 `,

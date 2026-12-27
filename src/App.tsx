@@ -584,7 +584,13 @@ export default function App() {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.relationsConfig);
       if (raw) {
-        return { ...DEFAULT_RELATIONS_MOD_CONFIG, ...JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_RELATIONS_MOD_CONFIG,
+          ...parsed,
+          fabricLoaderVersion:
+            parsed.fabricLoaderVersion === '0.20.1' ? '0.19.5' : (parsed.fabricLoaderVersion ?? DEFAULT_RELATIONS_MOD_CONFIG.fabricLoaderVersion),
+        };
       }
     } catch {
       // ignore storage errors

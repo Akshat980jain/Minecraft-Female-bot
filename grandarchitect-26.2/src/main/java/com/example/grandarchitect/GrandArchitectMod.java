@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -59,6 +60,10 @@ public final class GrandArchitectMod implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(ProjectScheduler::loadAll);
         ServerLifecycleEvents.SERVER_STOPPING.register(ProjectScheduler::saveAndClear);
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+            ModBlocks.grantCodexOnce(handler.getPlayer())
+        );
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;

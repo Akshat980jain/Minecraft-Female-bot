@@ -94,7 +94,8 @@ java_version=${config.javaTarget}
         const parsed = JSON.parse(rawContent) as Record<string, unknown>;
         parsed.name = config.modName;
         const depends = (parsed.depends as Record<string, string> | undefined) ?? {};
-        depends.fabricloader = `>=${config.fabricLoaderVersion}`;
+        const loaderFloor = config.fabricLoaderVersion === '0.19.5' ? '0.18.4' : config.fabricLoaderVersion;
+        depends.fabricloader = `>=${loaderFloor}`;
         depends.minecraft = `~${config.minecraftVersion}`;
         depends.java = `>=${config.javaTarget}`;
         parsed.depends = depends;

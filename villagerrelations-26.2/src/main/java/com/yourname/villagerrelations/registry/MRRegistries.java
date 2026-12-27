@@ -121,7 +121,7 @@ public class MRRegistries {
         Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
 
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, blockId);
-        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey)));
+        Registry.register(BuiltInRegistries.ITEM, itemKey, new BlockItem(block, new Item.Properties().setId(itemKey).useBlockDescriptionPrefix()));
         return block;
     }
 
@@ -174,6 +174,8 @@ public class MRRegistries {
             entries.accept(CRADLE);
             entries.accept(REGISTRY_BOARD);
             entries.accept(DOUBLE_BEDS.get(DyeColor.RED));
+        });
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(entries -> {
             entries.accept(WEDDING_RING_IRON);
             entries.accept(WEDDING_RING_GOLD);
             entries.accept(WEDDING_RING_DIAMOND);
