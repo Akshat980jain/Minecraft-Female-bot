@@ -9,11 +9,13 @@ import {
   buildReleaseTagCommands,
   buildRootGitIgnore,
   buildSingleModWorkflowYaml,
+  buildSuiteManifestJson,
   DEFAULT_GITHUB_CI_PREFS,
   resolveGradleVersion,
   sanitizeBranchName,
   sanitizeGitHubSegment,
 } from './githubCiGenerator';
+import { PACKAGE_SUITE_SCRIPT } from './suitePackerScript';
 import { DEFAULT_MOD_CONFIG } from './modConfigDefaults';
 import { generateModFiles } from './modGenerator';
 import { DEFAULT_GOLEM_MOD_CONFIG } from './golemConfigDefaults';
@@ -132,3 +134,64 @@ test('gitignore, gitattributes, push commands, and tag commands contain expected
   assert.ok(pushCmd.includes('https://github.com/Akshat980jain/Minecraft-Female-bot.git'));
   assert.ok(buildReleaseTagCommands('1.2.0').includes('git tag v1.2.0'));
 });
+
+test('unified Jar-in-Jar bundle mode emits package-suite job, single-JAR release, and matching packer script', async () => {
+  const fs = await import('node:fs');
+  const onDiskScript = fs.readFileSync('scripts/package_suite.py', 'utf8');
+  assert.equal(PACKAGE_SUITE_SCRIPT, onDiskScript, 'embedded PACKAGE_SUITE_SCRIPT must stay synced with scripts/package_suite.py');
+
+  const manifest = JSON.parse(
+    buildSuiteManifestJson({
+      suiteId: 'villagermod_suite',
+      suiteName: 'VillagerMod Suite (All 11 Mods)',
+      version: '1.0.0',
+      mcVersion: '26.2',
+      javaVersion: '25',
+      minFabricLoader: '0.19.5',
+      nestedJarNames: ['mod-a-1.0.0.jar', 'mod-b-1.0.0.jar'],
+      hasIcon: true,
+    }),
+  );
+  assert.equal(manifest.id, 'villagermod_suite');
+  assert.equal(manifest.depends.fabricloader, '>=0.19.5');
+  assert.equal(manifest.icon, 'assets/villagermod_suite/icon.png');
+  assert.deepEqual(manifest.jars, [
+    { file: 'META-INF/jars/mod-a-1.0.0.jar' },
+    { file: 'META-INF/jars/mod-b-1.0.0.jar' },
+  ]);
+
+  const unified = buildMonoRepoWorkflowYaml({
+    villagerModId: 'villagergender',
+    villagerMcVersion: '26.2',
+    villagerTargetMcVersion: '26.2',
+    villagerJavaTarget: '25',
+    villagerFolder: 'villagergender-26.2',
+    golemModId: 'golemfamily',
+    golemMcVersion: '26.2',
+    golemTargetMcVersion: '26.2',
+    golemJavaTarget: '25',
+    golemFolder: 'golemfamily-26.2',
+    options: {
+      autoCommitWrapper: true,
+      publishRollingRelease: true,
+      defaultBranch: 'main',
+      bundle: {
+        modId: 'villagermod_suite',
+        modName: 'VillagerMod Suite (All 11 Mods)',
+        version: '1.0.0',
+        fileName: 'villagermod-suite-26.2-1.0.0.jar',
+        minFabricLoader: '0.18.4',
+        maxFabricLoader: '0.19.5',
+        mcVersion: '26.2',
+        javaVersion: '25',
+        iconPath: 'villagergender-26.2/src/main/resources/assets/villagergender/icon.png',
+      },
+    },
+  });
+  assert.ok(unified.includes('name: Build VillagerMod Suite (Unified JAR)'));
+  assert.ok(unified.includes('package-suite:'));
+  assert.ok(unified.includes('python3 scripts/package_suite.py'));
+  assert.ok(unified.includes('needs: [package-suite]'));
+  assert.ok(unified.includes('files: release-assets/villagermod-suite-26.2-1.0.0.jar'));
+});
+

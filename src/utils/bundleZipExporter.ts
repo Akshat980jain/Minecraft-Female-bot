@@ -17,9 +17,11 @@ import {
   buildMonoRepoReadme,
   buildMonoRepoWorkflowYaml,
   buildRootGitIgnore,
+  type BundleJarOptions,
   type ExtraMonoRepoMod,
   type GitHubCiPreferences,
 } from './githubCiGenerator';
+import { PACKAGE_SUITE_SCRIPT } from './suitePackerScript';
 import { buildModZipManifest, type ModZipManifest, type ZipManifestEntry } from './zipExporter';
 import type { BabyTextureOverrides } from './babyTextures';
 import { buildGolemZipManifest } from './golemZipExporter';
@@ -243,6 +245,18 @@ export function buildBundleMeta(
     },
   ];
 
+  const suiteBundle: BundleJarOptions = {
+    modId: 'villagermod_suite',
+    modName: 'VillagerMod Suite (All 11 Mods)',
+    version: '1.0.0',
+    fileName: 'villagermod-suite-26.2-1.0.0.jar',
+    minFabricLoader: '0.18.4',
+    maxFabricLoader: '0.19.5',
+    mcVersion: villagerConfig.minecraftVersion,
+    javaVersion: villagerConfig.javaTarget,
+    iconPath: `${villagerFolder}/src/main/resources/assets/${villagerModId}/icon.png`,
+  };
+
   const readme = buildMonoRepoReadme({
     villagerConfig,
     golemConfig,
@@ -259,6 +273,7 @@ export function buildBundleMeta(
     builderFolder,
     extraMods,
     prefs: ciPrefs,
+    bundle: suiteBundle,
   });
 
   const workflowYaml = buildMonoRepoWorkflowYaml({
@@ -282,6 +297,7 @@ export function buildBundleMeta(
       autoCommitWrapper: ciPrefs?.autoCommitWrapper,
       publishRollingRelease: ciPrefs?.publishRollingRelease,
       defaultBranch: ciPrefs?.defaultBranch,
+      bundle: suiteBundle,
     },
   });
 
@@ -399,8 +415,17 @@ export async function buildBundleZipManifest(
       group: 'config',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.workflowYaml).byteLength,
-      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 11 standalone JARs, and publishing Artifacts & GitHub Releases.',
+      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 11 standalone JARs, packing villagermod-suite-26.2-1.0.0.jar, and publishing the unified JAR to GitHub Releases.',
       textContent: meta.workflowYaml,
+    },
+    {
+      path: 'scripts/package_suite.py',
+      name: 'package_suite.py',
+      group: 'config',
+      kind: 'text',
+      sizeBytes: textEncoder.encode(PACKAGE_SUITE_SCRIPT).byteLength,
+      description: 'Zero-dependency Python 3 Fabric Jar-in-Jar packer & fabricloader compatibility validator.',
+      textContent: PACKAGE_SUITE_SCRIPT,
     },
   ];
 

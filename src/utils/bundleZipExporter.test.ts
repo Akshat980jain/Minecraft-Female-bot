@@ -37,8 +37,8 @@ test('buildBundleMeta keeps all 11 standalone mod projects in separate folders w
     11,
   );
 
-  // 11-job workflow builds each project independently from its own folder
-  assert.ok(meta.workflowYaml.includes('Build All 11 Fabric Mods (Separate JARs)'));
+  // 11-job workflow builds each project independently from its own folder and bundles into one unified JAR
+  assert.ok(meta.workflowYaml.includes('Build VillagerMod Suite (Unified JAR)'));
   assert.ok(meta.workflowYaml.includes('build-villager-mod:'));
   assert.ok(meta.workflowYaml.includes('build-golem-mod:'));
   assert.ok(meta.workflowYaml.includes('build-builder-mod:'));
@@ -64,7 +64,10 @@ test('buildBundleMeta keeps all 11 standalone mod projects in separate folders w
   assert.ok(meta.workflowYaml.includes('build-architect-mod'));
   assert.ok(meta.workflowYaml.includes('build-workforce-mod'));
   assert.ok(meta.workflowYaml.includes('build-relations-mod'));
-  assert.ok(meta.workflowYaml.includes('Latest Build (All 11 Fabric Mods)'));
+  assert.ok(meta.workflowYaml.includes('package-suite:'));
+  assert.ok(meta.workflowYaml.includes('needs: [package-suite]'));
+  assert.ok(meta.workflowYaml.includes('files: release-assets/villagermod-suite-26.2-1.0.0.jar'));
+  assert.ok(meta.workflowYaml.includes('Latest Build (VillagerMod Suite 26.2)'));
   assert.ok(meta.workflowYaml.includes('softprops/action-gh-release@v2'));
 
   // Hygiene files included
@@ -102,7 +105,8 @@ test('on-disk .github/workflows/build-all.yml and README.md include all 11 mods'
   const fs = await import('node:fs');
   const workflow = fs.readFileSync('.github/workflows/build-all.yml', 'utf8');
   const readme = fs.readFileSync('README.md', 'utf8');
-  assert.ok(workflow.includes('name: Build All 11 Fabric Mods (Separate JARs)'));
+  assert.ok(workflow.includes('name: Build VillagerMod Suite (Unified JAR)'));
+  assert.ok(workflow.includes('package-suite:'));
   assert.ok(workflow.includes('build-architect-mod:'));
   assert.ok(workflow.includes('build-workforce-mod:'));
   assert.ok(workflow.includes('build-relations-mod:'));
@@ -120,11 +124,15 @@ test('on-disk .github/workflows/build-all.yml and README.md include all 11 mods'
   assert.ok(workflow.includes('name: builderkit-fabric-26.2-jar'));
   assert.ok(workflow.includes('name: trailkit-fabric-26.2-jar'));
   assert.ok(workflow.includes("gradle-version: '9.9.4'"));
-  assert.ok(workflow.includes('Latest Build (All 11 Fabric Mods)'));
+  assert.ok(workflow.includes('needs: [package-suite]'));
+  assert.ok(workflow.includes('files: release-assets/villagermod-suite-26.2-1.0.0.jar'));
+  assert.ok(workflow.includes('Latest Build (VillagerMod Suite 26.2)'));
   assert.ok(readme.includes('grandarchitect-26.2/'));
   assert.ok(readme.includes('villageworkforce-26.2/'));
   assert.ok(readme.includes('villagerrelations-26.2/'));
   assert.ok(readme.includes('builderkit-26.2/'));
   assert.ok(readme.includes('trailkit-26.2/'));
-  assert.ok(readme.includes('Build All 11 Fabric Mods (Separate JARs)'));
+  assert.ok(readme.includes('villagermod-suite-26.2-1.0.0.jar'));
+  assert.ok(readme.includes('Build VillagerMod Suite (Unified JAR)'));
+  assert.ok(!readme.includes('>=0.20.1'));
 });

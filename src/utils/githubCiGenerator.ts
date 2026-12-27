@@ -19,10 +19,66 @@ export const DEFAULT_GITHUB_CI_PREFS: GitHubCiPreferences = {
   completedChecklistIds: [],
 };
 
+export interface BundleJarOptions {
+  modId: string;
+  modName: string;
+  version: string;
+  fileName: string;
+  minFabricLoader?: string;
+  maxFabricLoader?: string;
+  mcVersion?: string;
+  javaVersion?: string;
+  iconPath?: string;
+}
+
 export interface CiWorkflowOptions {
   autoCommitWrapper?: boolean;
   publishRollingRelease?: boolean;
   defaultBranch?: string;
+  bundle?: BundleJarOptions;
+}
+
+export function buildSuiteManifestJson(params: {
+  suiteId: string;
+  suiteName: string;
+  version: string;
+  mcVersion: string;
+  javaVersion: string;
+  minFabricLoader: string;
+  nestedJarNames: string[];
+  hasIcon?: boolean;
+}): string {
+  const {
+    suiteId,
+    suiteName,
+    version,
+    mcVersion,
+    javaVersion,
+    minFabricLoader,
+    nestedJarNames,
+    hasIcon = false,
+  } = params;
+  const manifest: Record<string, unknown> = {
+    schemaVersion: 1,
+    id: suiteId,
+    version,
+    name: suiteName,
+    description: `Unified Fabric ${mcVersion} Jar-in-Jar bundle containing ${nestedJarNames.length} mods.`,
+    authors: ['VillagerMod Studio'],
+    license: 'MIT',
+    environment: '*',
+    depends: {
+      fabricloader: `>=${minFabricLoader}`,
+      minecraft: `~${mcVersion}`,
+      java: `>=${javaVersion}`,
+      'fabric-api': '*',
+    },
+    jars: nestedJarNames.map((name) => ({ file: `META-INF/jars/${name}` })),
+  };
+  if (hasIcon) {
+    manifest.icon = `assets/${suiteId}/icon.png`;
+  }
+  return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
 export function sanitizeGitHubSegment(raw: string, fallback: string): string {
@@ -384,14 +440,26 @@ export function buildMonoRepoWorkflowYaml(params: {
   const countLabel = isTwoMod ? 'Both' : `All ${totalCount}`;
   const countLower = isTwoMod ? 'both' : `all ${totalCount}`;
 
+  const bundle = options?.bundle;
+  const bundleArtifact = bundle
+    ? `${bundle.fileName.replace(/\.jar$/i, '')}-jar`
+    : '';
   const needsList = `[${allJobIds.join(', ')}]`;
   const wrapperCheckExpr = allJobIds
     .map((id) => `needs.${id}.outputs.wrapper_generated == 'true'`)
     .join(' || ');
-  const workflowTitle = `Build ${countLabel} Fabric Mods (Separate JARs)`;
-  const releaseTitle = `Latest Build (${countLabel} Fabric Mods)`;
-  const releaseJobLabel = `Publish GitHub Release (${isTwoMod ? 'Both' : `All ${totalCount}`} JARs)`;
-  const dispatchDesc = `Publish ${countLower} compiled .jar files to GitHub Releases`;
+  const workflowTitle = bundle
+    ? 'Build VillagerMod Suite (Unified JAR)'
+    : `Build ${countLabel} Fabric Mods (Separate JARs)`;
+  const releaseTitle = bundle
+    ? `Latest Build (VillagerMod Suite ${bundle.mcVersion ?? villagerMcVersion})`
+    : `Latest Build (${countLabel} Fabric Mods)`;
+  const releaseJobLabel = bundle
+    ? 'Publish GitHub Release (Unified Suite JAR)'
+    : `Publish GitHub Release (${isTwoMod ? 'Both' : `All ${totalCount}`} JARs)`;
+  const dispatchDesc = bundle
+    ? `Publish unified ${bundle.fileName} to GitHub Releases`
+    : `Publish ${countLower} compiled .jar files to GitHub Releases`;
 
   const releaseCondition = publishRollingRelease
     ? `github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/${branch}' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))`
@@ -714,6 +782,94 @@ ${allDirs.map((d) => `          if [ -f "${d}/gradlew" ]; then chmod +x "${d}/gr
 `
     : ''
 }
+${
+  bundle
+    ? `
+  package-suite:
+    name: Package Unified Suite JAR (${totalCount}-in-1)
+    needs: ${needsList}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download ${villagerModId} JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${villagerArtifact}
+          path: nested-jars
+
+      - name: Download ${golemModId} JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${golemArtifact}
+          path: nested-jars
+${
+  hasBuilder
+    ? `
+      - name: Download ${builderModId} JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${builderArtifact}
+          path: nested-jars
+`
+    : ''
+}${extraMods
+  .map(
+    (m) => `
+      - name: Download ${m.modId} JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${m.modId}-fabric-${m.mcVersion}-jar
+          path: nested-jars
+`,
+  )
+  .join('')}
+      - name: Pack unified Fabric Jar-in-Jar bundle
+        run: |
+          python3 scripts/package_suite.py \\
+            --input-dir nested-jars \\
+            --output release-assets/${bundle.fileName} \\
+            --expected-count ${totalCount} \\
+            --version ${bundle.version} \\
+            --suite-id ${bundle.modId} \\
+            --suite-name "${bundle.modName}" \\
+            --min-loader ${bundle.minFabricLoader ?? '0.18.4'} \\
+            --max-loader ${bundle.maxFabricLoader ?? '0.19.5'} \\
+            --mc-version ${bundle.mcVersion ?? villagerMcVersion} \\
+            --java-version ${bundle.javaVersion ?? villagerJavaTarget}${
+              bundle.iconPath ? ` \\\n            --icon ${bundle.iconPath}` : ''
+            }
+
+      - name: Upload unified suite JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${bundleArtifact}
+          path: release-assets/${bundle.fileName}
+
+  publish-release:
+    name: ${releaseJobLabel}
+    needs: [package-suite]
+    if: ${releaseCondition}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download unified suite JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${bundleArtifact}
+          path: release-assets
+
+      - name: Publish unified JAR to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: \${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'latest' }}
+          name: \${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '${releaseTitle}' }}
+          prerelease: \${{ !startsWith(github.ref, 'refs/tags/v') }}
+          make_latest: \${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+          generate_release_notes: true
+          files: release-assets/${bundle.fileName}
+`
+    : `
   publish-release:
     name: ${releaseJobLabel}
     needs: ${needsList}
@@ -761,7 +917,8 @@ ${
           make_latest: \${{ startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
           generate_release_notes: true
           files: release-assets/*.jar
-`;
+`
+}`;
 }
 
 export function buildMonoRepoReadme(params: {
@@ -780,6 +937,7 @@ export function buildMonoRepoReadme(params: {
   builderFolder?: string;
   extraMods?: ExtraMonoRepoMod[];
   prefs?: Partial<GitHubCiPreferences>;
+  bundle?: BundleJarOptions;
 }): string {
   const {
     villagerConfig,
@@ -797,6 +955,7 @@ export function buildMonoRepoReadme(params: {
     builderFolder,
     extraMods = [],
     prefs,
+    bundle,
   } = params;
 
   const hasBuilder = Boolean(
@@ -817,11 +976,15 @@ export function buildMonoRepoReadme(params: {
   const countShort = totalMods === 2 ? 'both' : `all ${totalMods}`;
   const countShortCap = totalMods === 2 ? 'Both' : `All ${totalMods}`;
 
-  const heading = `# ${mergedPrefs.githubRepo} — ${countCap} Separate Fabric Mods`;
-  const intro = `This repository hosts **${countWord} completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship ${countShort} playable \`.jar\` files to **Actions Artifacts** and **GitHub Releases**.`;
+  const heading = bundle
+    ? `# ${mergedPrefs.githubRepo} — VillagerMod Suite (${totalMods} Fabric Mods)`
+    : `# ${mergedPrefs.githubRepo} — ${countCap} Separate Fabric Mods`;
+  const intro = bundle
+    ? `This repository hosts **${countWord} completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that compile ${countShort} mods in parallel and package them into a single Fabric Jar-in-Jar bundle (**\`${bundle.fileName}\`**) for **GitHub Releases**.`
+    : `This repository hosts **${countWord} completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship ${countShort} playable \`.jar\` files to **Actions Artifacts** and **GitHub Releases**.`;
   const builderSection = hasBuilder
     ? `- **\`${builderFolder}/\`** — **${builderModName ?? 'Builder Villager'}** (\`${builderModId}\`)
-  - Target: Minecraft \`${builderMcVersion}\`, Fabric Loader \`>=${builderFabricLoaderVersion ?? '0.20.1'}\`, Java \`${builderJavaTarget}\`, Gradle \`${builderGradle}\`
+  - Target: Minecraft \`${builderMcVersion}\`, Fabric Loader \`>=${builderFabricLoaderVersion ?? '0.18.4'}\`, Java \`${builderJavaTarget}\`, Gradle \`${builderGradle}\`
   - Output: \`${builderModId}-${builderModVersion ?? '1.0.0'}.jar\`
 `
     : '';
@@ -834,8 +997,15 @@ export function buildMonoRepoReadme(params: {
     )
     .join('');
 
-  const workflowSummary = `- **\`.github/workflows/build-all.yml\`** — Ensures binary \`gradle-wrapper.jar\` files exist, compiles ${countShort} standalone JARs in parallel, commits missing wrappers back once (\`[skip ci]\`), uploads ${countWord} separate artifacts, and publishes ${countShort} \`.jar\` files to GitHub Releases.`;
-  const workflowName = `Build ${countShortCap} Fabric Mods (Separate JARs)`;
+  const workflowSummary = bundle
+    ? `- **\`.github/workflows/build-all.yml\`** — Ensures binary \`gradle-wrapper.jar\` files exist, compiles ${countShort} standalone JARs in parallel, commits missing wrappers back once (\`[skip ci]\`), packs them into **\`${bundle.fileName}\`** via \`scripts/package_suite.py\`, and publishes only that unified \`.jar\` to GitHub Releases.`
+    : `- **\`.github/workflows/build-all.yml\`** — Ensures binary \`gradle-wrapper.jar\` files exist, compiles ${countShort} standalone JARs in parallel, commits missing wrappers back once (\`[skip ci]\`), uploads ${countWord} separate artifacts, and publishes ${countShort} \`.jar\` files to GitHub Releases.`;
+  const workflowName = bundle
+    ? 'Build VillagerMod Suite (Unified JAR)'
+    : `Build ${countShortCap} Fabric Mods (Separate JARs)`;
+  const bundleArtifactName = bundle
+    ? `${bundle.fileName.replace(/\.jar$/i, '')}-jar`
+    : '';
   const allArtifacts = [
     `\`${villagerModId}-fabric-${villagerConfig.minecraftVersion}-jar\``,
     `\`${golemModId}-fabric-${golemConfig.minecraftVersion}-jar\``,
@@ -876,12 +1046,19 @@ ${intro}
   - Output: \`${golemModId}-${golemConfig.modVersion}.jar\`
 ${builderSection}${extraSections}${workflowSummary}
 
-## Download Compiled \`.jar\` Files (Zero Local Setup)
+## Download Compiled \`.jar\` ${bundle ? 'File' : 'Files'} (Zero Local Setup)
 1. Open [GitHub Actions](${urls.actionsUrl}) and watch **${workflowName}** complete (or click **Run workflow**).
-2. Download any or all \`.jar\` files from:
+${
+  bundle
+    ? `2. Download **\`${bundle.fileName}\`** from:
+   - [GitHub Releases](${urls.releasesUrl}) — permanent direct download (\`latest\` prerelease on \`${mergedPrefs.defaultBranch}\` or tagged \`v*\` releases).
+   - **Actions Artifacts** — \`${bundleArtifactName}\` (plus individual per-mod artifacts if needed for debugging).
+3. Place \`${bundle.fileName}\` into your Minecraft \`mods/\` folder alongside **Fabric API** (do not also drop the separate individual JARs).`
+    : `2. Download any or all \`.jar\` files from:
    - [GitHub Releases](${urls.releasesUrl}) — permanent direct downloads (\`latest\` prerelease on \`${mergedPrefs.defaultBranch}\` or tagged \`v*\` releases).
    - **Actions Artifacts** — ${artifactsLine}.
-3. Place the \`.jar\` files into your Minecraft \`mods/\` folder alongside **Fabric API**.
+3. Place the \`.jar\` files into your Minecraft \`mods/\` folder alongside **Fabric API**.`
+}
 
 ## Required One-Time Repository Setting
 In GitHub, open [Settings → Actions → General](${urls.settingsActionsUrl}), scroll to **Workflow permissions**, select **Read and write permissions**, and click **Save**. This lets the workflow create GitHub Releases and commit generated \`gradle-wrapper.jar\` files back on the first run.
