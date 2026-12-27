@@ -100,7 +100,7 @@ public class VRPayloads {
             if (ctx.player().level() instanceof ServerLevel level
                     && level.getEntity(payload.villagerA()) instanceof Villager a
                     && level.getEntity(payload.villagerB()) instanceof Villager b) {
-                RelationshipComponent.divorce(a, b, level.getDayTime() / 24000L, payload.reason());
+                RelationshipComponent.divorce(a, b, level.getOverworldClockTime() / 24000L, payload.reason());
             }
         }));
 

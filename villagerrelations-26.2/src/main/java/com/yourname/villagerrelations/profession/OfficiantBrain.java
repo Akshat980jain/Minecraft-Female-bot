@@ -82,7 +82,7 @@ public class OfficiantBrain {
             if (timer >= CEREMONY_DURATION_TICKS) {
                 if (level.getEntity(active.partnerA()) instanceof Villager va
                         && level.getEntity(active.partnerB()) instanceof Villager vb) {
-                    long worldDay = level.getDayTime() / 24000L;
+                    long worldDay = level.getOverworldClockTime() / 24000L;
                     ServerPlayer initiator = active.initiatorPlayerUuid() != null
                             ? level.getServer().getPlayerList().getPlayer(active.initiatorPlayerUuid())
                             : null;

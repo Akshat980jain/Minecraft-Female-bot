@@ -110,7 +110,7 @@ public class VillagerRelations implements ModInitializer {
             }
             Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (VRConfig.get().gifts.containsKey(itemId.toString())) {
-                long worldDay = (level instanceof ServerLevel sl ? sl.getDayTime() : 0L) / 24000L;
+                long worldDay = (level instanceof ServerLevel sl ? sl.getOverworldClockTime() : 0L) / 24000L;
                 boolean accepted = RelationshipComponent.get(target).giveGift(
                         target, null, player.getUUID(), player.getName().getString(), itemId, worldDay
                 );
@@ -118,8 +118,10 @@ public class VillagerRelations implements ModInitializer {
                     if (!player.isCreative()) {
                         stack.shrink(1);
                     }
-                    player.displayClientMessage(Component.literal("Gift accepted! Affection: "
-                            + RelationshipComponent.get(target).getAffection() + "/100"), true);
+                    if (player instanceof ServerPlayer serverPlayer) {
+                        serverPlayer.sendOverlayMessage(Component.literal("Gift accepted! Affection: "
+                                + RelationshipComponent.get(target).getAffection() + "/100"));
+                    }
                     return InteractionResult.SUCCESS;
                 }
             }
@@ -140,7 +142,7 @@ public class VillagerRelations implements ModInitializer {
             }
             Entity spouseEntity = serverLevel.getEntity(spouseUuid);
             if (spouseEntity instanceof Villager survivor) {
-                long worldDay = serverLevel.getDayTime() / 24000L;
+                long worldDay = serverLevel.getOverworldClockTime() / 24000L;
                 RelationshipComponent.get(survivor).onSpouseDied(survivor, worldDay, deceased.blockPosition());
             }
         });

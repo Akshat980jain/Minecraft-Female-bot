@@ -108,7 +108,7 @@ public class MRRegistries {
         for (DyeColor color : DyeColor.values()) {
             String name = color.getSerializedName() + "_double_bed";
             Block bed = registerBlock(name, props -> new DoubleBedBlock(color, props),
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.WHITE_BED));
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).strength(0.2F).noOcclusion());
             DOUBLE_BEDS.put(color, bed);
         }
     }

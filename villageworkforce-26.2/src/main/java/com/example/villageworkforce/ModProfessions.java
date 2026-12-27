@@ -1,7 +1,8 @@
 package com.example.villageworkforce;
 
 import com.google.common.collect.ImmutableSet;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -28,7 +29,7 @@ public final class ModProfessions {
             Block block = ModBlocks.workstation(def.workstationId());
             if (block == null) continue;
             Identifier poiId = VillageWorkforceMod.id(def.workstationId() + "_poi");
-            PoiType poi = PointOfInterestHelper.register(poiId, 1, 1, block);
+            PoiType poi = PoiHelper.register(poiId, 1, 1, block);
             ResourceKey<PoiType> poiKey = BuiltInRegistries.POINT_OF_INTEREST_TYPE.getResourceKey(poi).orElse(null);
             if (poiKey == null) continue;
 
@@ -45,7 +46,8 @@ public final class ModProfessions {
                     holder -> holder.is(poiKey),
                     ImmutableSet.of(),
                     ImmutableSet.of(),
-                    workSound
+                    workSound,
+                    Int2ObjectMaps.emptyMap()
                 )
             );
             PROFESSIONS.put(def.id(), prof);

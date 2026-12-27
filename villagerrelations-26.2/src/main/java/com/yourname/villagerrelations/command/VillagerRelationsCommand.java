@@ -129,7 +129,7 @@ public class VillagerRelationsCommand {
             src.sendFailure(Component.literal("Could not locate both villagers."));
             return 0;
         }
-        long day = src.getLevel().getDayTime() / 24000L;
+        long day = src.getLevel().getOverworldClockTime() / 24000L;
         RelationshipComponent.marry(a, b, day, 0, src.getPlayer());
         src.sendSuccess(() -> Component.literal("Villagers are now married."), true);
         return 1;
@@ -142,7 +142,7 @@ public class VillagerRelationsCommand {
             src.sendFailure(Component.literal("Could not locate both villagers."));
             return 0;
         }
-        long day = src.getLevel().getDayTime() / 24000L;
+        long day = src.getLevel().getOverworldClockTime() / 24000L;
         RelationshipComponent.divorce(a, b, day, "Command");
         src.sendSuccess(() -> Component.literal("Villagers divorced. Parent/child links preserved."), true);
         return 1;
@@ -154,7 +154,7 @@ public class VillagerRelationsCommand {
             src.sendFailure(Component.literal("Could not locate villager."));
             return 0;
         }
-        long day = src.getLevel().getDayTime() / 24000L;
+        long day = src.getLevel().getOverworldClockTime() / 24000L;
         RelationshipComponent.get(v).adjustStanding(delta, reason, day);
         RelationshipComponent.get(v).syncToTracker(v);
         src.sendSuccess(() -> Component.literal("Adjusted standing by " + delta + " (" + reason + ")"), true);

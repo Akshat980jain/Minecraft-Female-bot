@@ -61,7 +61,7 @@ public abstract class VillagerEntityMixin {
             self.getEntityData().set(RelationshipComponent.BED_DOUBLE_OCCUPANT, doubleOccupant);
         }
 
-        long currentDay = serverLevel.getDayTime() / 24000L;
+        long currentDay = serverLevel.getOverworldClockTime() / 24000L;
         if (vr$lastCheckedDay == -1L) {
             vr$lastCheckedDay = currentDay;
         } else if (currentDay > vr$lastCheckedDay) {
