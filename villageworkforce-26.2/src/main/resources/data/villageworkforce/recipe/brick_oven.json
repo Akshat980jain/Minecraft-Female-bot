@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BBB",
+    "BFC",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:bricks",
+    "F": "minecraft:furnace",
+    "C": "minecraft:campfire"
+  },
+  "result": {
+    "id": "villageworkforce:brick_oven",
+    "count": 1
+  }
+}

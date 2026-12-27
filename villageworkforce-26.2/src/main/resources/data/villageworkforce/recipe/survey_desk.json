@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PMP",
+    "RCR",
+    "OOO"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "M": "minecraft:rail",
+    "R": "minecraft:lantern",
+    "C": "minecraft:compass",
+    "O": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "villageworkforce:survey_desk",
+    "count": 1
+  }
+}

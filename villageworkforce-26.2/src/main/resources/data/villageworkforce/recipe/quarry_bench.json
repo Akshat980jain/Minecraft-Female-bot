@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IPI",
+    "CRC",
+    "OCO"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:iron_pickaxe",
+    "C": "minecraft:cobblestone",
+    "R": "minecraft:torch",
+    "O": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "villageworkforce:quarry_bench",
+    "count": 1
+  }
+}

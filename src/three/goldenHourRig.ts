@@ -362,6 +362,47 @@ export function createVoxelLantern(
 }
 
 /**
+ * Builds just the iron-caged glowing lantern head (no vertical wooden post),
+ * pivoted at its bottom center so it sits flush on rooftops, keeps, or banner caps.
+ */
+export function createLanternHead(
+  darkMode: boolean,
+  scale = 1,
+): { group: THREE.Group; glassMat: THREE.MeshStandardMaterial } {
+  const p = getGoldenHourPalette(darkMode);
+  const group = new THREE.Group();
+
+  const ironMat = makeMcMat(mcIronTex(211), { roughness: 0.42, metalness: 0.7 });
+  const cageTex = mcLanternCageTex(215);
+  const glowMask = mcLanternEmissiveTex();
+  const glassMat = makeMcMat(cageTex, {
+    roughness: 0.25,
+    metalness: 0.05,
+    emissive: p.lanternEmissiveHex,
+    emissiveIntensity: p.lanternIntensity,
+    emissiveMap: glowMask,
+  });
+
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.42), ironMat);
+  base.position.y = 0.04;
+  base.castShadow = true;
+
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), glassMat);
+  core.position.y = 0.25;
+
+  const cap = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.1, 0.44), ironMat);
+  cap.position.y = 0.47;
+  cap.castShadow = true;
+
+  const topKnob = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.18), ironMat);
+  topKnob.position.y = 0.56;
+
+  group.add(base, core, cap, topKnob);
+  group.scale.setScalar(scale);
+  return { group, glassMat };
+}
+
+/**
  * Builds a blocky Minecraft poppy flower with green stem and crimson blossom.
  */
 export function createVoxelPoppy(scale = 1): THREE.Group {

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RQR",
+    "PCP",
+    "III"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "Q": "minecraft:quartz",
+    "P": "minecraft:repeater",
+    "C": "minecraft:comparator",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "villageworkforce:wiring_bench",
+    "count": 1
+  }
+}

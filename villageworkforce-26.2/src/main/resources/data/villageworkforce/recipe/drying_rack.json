@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "SBS",
+    "OGO"
+  ],
+  "key": {
+    "F": "#minecraft:small_flowers",
+    "S": "minecraft:stick",
+    "B": "minecraft:glass_bottle",
+    "O": "minecraft:oak_planks",
+    "G": "minecraft:sugar"
+  },
+  "result": {
+    "id": "villageworkforce:drying_rack",
+    "count": 1
+  }
+}

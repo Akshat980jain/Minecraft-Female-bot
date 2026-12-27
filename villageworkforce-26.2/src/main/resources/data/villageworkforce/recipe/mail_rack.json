@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "OBO",
+    "OCO"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "O": "minecraft:oak_planks",
+    "B": "minecraft:blue_dye",
+    "C": "minecraft:barrel"
+  },
+  "result": {
+    "id": "villageworkforce:mail_rack",
+    "count": 1
+  }
+}

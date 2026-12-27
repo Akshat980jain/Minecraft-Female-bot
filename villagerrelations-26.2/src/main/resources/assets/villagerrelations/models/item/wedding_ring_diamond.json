@@ -1,0 +1,4 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "villagerrelations:item/wedding_ring_diamond" }
+}

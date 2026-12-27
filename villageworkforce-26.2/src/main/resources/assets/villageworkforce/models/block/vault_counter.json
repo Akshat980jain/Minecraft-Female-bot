@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/vault_counter_top",
+    "side": "villageworkforce:block/vault_counter_side"
+  }
+}

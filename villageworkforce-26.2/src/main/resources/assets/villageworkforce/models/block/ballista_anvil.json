@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/ballista_anvil_top",
+    "side": "villageworkforce:block/ballista_anvil_side"
+  }
+}

@@ -38,6 +38,8 @@ public final class VillageCharterMod implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("Initializing {} ({} / MC 26.2)", "Village Charter & Life", MOD_ID);
         ModBlocks.register();
+        ModScreenHandlers.register();
+        ModPayloads.registerServer();
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -46,7 +48,7 @@ public final class VillageCharterMod implements ModInitializer {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
                     ModBlocks.grantCharterBookOnce(sp);
                     VillageCharterService.registerTownHall(serverLevel, pos);
-                    VillageCharterService.sendCharterReport(serverLevel, sp, pos);
+                    VillageCharterService.openCharterDashboard(serverLevel, sp, pos);
                 }
                 return InteractionResult.SUCCESS;
             }

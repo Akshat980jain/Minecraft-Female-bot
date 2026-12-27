@@ -1,6 +1,6 @@
-# Minecraft-Female-bot — 8 Separate Fabric Mods
+# Minecraft-Female-bot — 11 Separate Fabric Mods
 
-This repository hosts **8 completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship all 8 playable `.jar` files to **Actions Artifacts** and **GitHub Releases**.
+This repository hosts **11 completely independent Fabric mod projects** side by side with **zero shared code and zero cross-mod dependencies**, plus automated GitHub Actions builds that ensure every Gradle wrapper is ready and ship all 11 playable `.jar` files to **Actions Artifacts** and **GitHub Releases**.
 
 ## Repository Projects
 - **`villagergender-26.2/`** — **Villager Gender** (`villagergender`)
@@ -27,13 +27,22 @@ This repository hosts **8 completely independent Fabric mod projects** side by s
 - **`trailkit-26.2/`** — **Trail & Camp Kit** (`trailkit`)
   - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.5.0`
   - Output: `trailkit-1.0.0.jar`
-- **`.github/workflows/build-all.yml`** — Ensures binary `gradle-wrapper.jar` files exist, compiles all 8 standalone JARs in parallel, commits missing wrappers back once (`[skip ci]`), uploads 8 separate artifacts, and publishes all 8 `.jar` files to GitHub Releases.
+- **`grandarchitect-26.2/`** — **Grand Architect** (`grandarchitect`)
+  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.5.0`
+  - Output: `grandarchitect-1.0.0.jar`
+- **`villageworkforce-26.2/`** — **Village Workforce** (`villageworkforce`)
+  - Target: Minecraft `26.2`, Fabric Loader `>=0.19.5`, Java `25`, Gradle `9.5.0`
+  - Output: `villageworkforce-1.0.0.jar`
+- **`villagerrelations-26.2/`** — **Villager Relations** (`villagerrelations`)
+  - Target: Minecraft `26.2`, Fabric Loader `>=0.20.1`, Java `25`, Gradle `9.9.4`
+  - Output: `villagerrelations-1.0.0.jar`
+- **`.github/workflows/build-all.yml`** — Ensures binary `gradle-wrapper.jar` files exist, compiles all 11 standalone JARs in parallel, commits missing wrappers back once (`[skip ci]`), uploads 11 separate artifacts, and publishes all 11 `.jar` files to GitHub Releases.
 
 ## Download Compiled `.jar` Files (Zero Local Setup)
-1. Open [GitHub Actions](https://github.com/Akshat980jain/Minecraft-Female-bot/actions) and watch **Build All 8 Fabric Mods (Separate JARs)** complete (or click **Run workflow**).
+1. Open [GitHub Actions](https://github.com/Akshat980jain/Minecraft-Female-bot/actions) and watch **Build All 11 Fabric Mods (Separate JARs)** complete (or click **Run workflow**).
 2. Download any or all `.jar` files from:
    - [GitHub Releases](https://github.com/Akshat980jain/Minecraft-Female-bot/releases) — permanent direct downloads (`latest` prerelease on `main` or tagged `v*` releases).
-   - **Actions Artifacts** — `villagergender-fabric-26.2-jar`, `golemfamily-fabric-26.2-jar`, `builder_villager-fabric-26.2-jar`, `villagecharter-fabric-26.2-jar`, `villageworld-fabric-26.2-jar`, `villagewatch-fabric-26.2-jar`, `builderkit-fabric-26.2-jar`, and `trailkit-fabric-26.2-jar`.
+   - **Actions Artifacts** — `villagergender-fabric-26.2-jar`, `golemfamily-fabric-26.2-jar`, `builder_villager-fabric-26.2-jar`, `villagecharter-fabric-26.2-jar`, `villageworld-fabric-26.2-jar`, `villagewatch-fabric-26.2-jar`, `builderkit-fabric-26.2-jar`, `trailkit-fabric-26.2-jar`, `grandarchitect-fabric-26.2-jar`, `villageworkforce-fabric-26.2-jar`, and `villagerrelations-fabric-26.2-jar`.
 3. Place the `.jar` files into your Minecraft `mods/` folder alongside **Fabric API**.
 
 ## Required One-Time Repository Setting
@@ -50,6 +59,9 @@ cd ../villageworld-26.2 && ./gradlew build
 cd ../villagewatch-26.2 && ./gradlew build
 cd ../builderkit-26.2 && ./gradlew build
 cd ../trailkit-26.2 && ./gradlew build
+cd ../grandarchitect-26.2 && ./gradlew build
+cd ../villageworkforce-26.2 && ./gradlew build
+cd ../villagerrelations-26.2 && ./gradlew build
 ```
 On Windows PowerShell, use `.\gradlew.bat build`.
 
@@ -62,3 +74,6 @@ On Windows PowerShell, use `.\gradlew.bat build`.
 - **Village Watch & Hearth (`villagewatch`):** Place a **Guard Post** for a **Watch Captain**, a **Hearth Kettle** for a **Tavern Innkeeper**, and run `/villagewatch status` or `/villagewatch board`.
 - **Builder's Field Kit (`builderkit`):** Use the **Symmetry Wand**, **Tape Measure**, **Chalk Stick**, **Moss Brush**, **Torch Launcher**, and **Lantern Pole**, or run `/builderkit status`.
 - **Trail & Camp Kit (`trailkit`):** Carry a **Toolbelt**, **Timber Saw**, **Leaf Rake**, and **Pocket Satchel**, place a **Deposit Lectern** or **Picnic Blanket**, and run `/trailkit status`.
+- **Grand Architect (`grandarchitect`):** Place a **Drafting Table** and nearby **Supply Depot** chests, recruit **Mason** workers, or drop JSON blueprints into `config/grandarchitect/blueprints/` and run `/architect reload`.
+- **Village Workforce (`villageworkforce`):** Craft the **Workforce Codex** or any of the 18 guild workstations to recruit specialists with interactive GUI panels, and run `/workforce status`.
+- **Villager Relations (`villagerrelations`):** Craft an **Altar Stand** for an **Officiant**, a **Registry Board** for Mayor elections & housing map, **Double Beds** + **Nursery Cradles**, and run `/vrelations info`.

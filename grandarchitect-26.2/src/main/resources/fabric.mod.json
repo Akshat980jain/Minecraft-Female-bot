@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "grandarchitect",
+  "version": "${version}",
+  "name": "Grand Architect",
+  "description": "Standalone megastructure mod featuring castles, cathedrals, bridges, market plazas, custom JSON blueprint imports, phased Mason crews, and staged Supply Depot chests for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/grandarchitect/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.grandarchitect.GrandArchitectMod"
+    ],
+    "client": [
+      "com.example.grandarchitect.GrandArchitectClient"
+    ]
+  },
+  "mixins": [
+    "grandarchitect.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

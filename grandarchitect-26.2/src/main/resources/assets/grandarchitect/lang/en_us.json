@@ -1,0 +1,10 @@
+{
+  "block.grandarchitect.drafting_table": "Drafting Table",
+  "item.grandarchitect.drafting_table": "Drafting Table",
+  "block.grandarchitect.supply_depot": "Supply Depot",
+  "item.grandarchitect.supply_depot": "Supply Depot",
+  "item.grandarchitect.architect_codex": "Grand Architect's Codex",
+  "item.grandarchitect.blueprint_scroll": "Blueprint Scroll",
+  "entity.minecraft.villager.grandarchitect.grand_architect": "Grand Architect",
+  "entity.minecraft.villager.grandarchitect.architect_mason": "Architect Mason"
+}

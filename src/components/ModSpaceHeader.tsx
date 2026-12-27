@@ -134,6 +134,55 @@ export function SpecialtyEmblem({
     );
   }
 
+  if (variant === 'architect') {
+    // Grand Architect: Castle keep silhouette with brass compass keystone
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path
+          d="M4 20V8h3V5h2v3h6V5h2v3h3v12H4z"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <path d="M9.5 20v-5a2.5 2.5 0 0 1 5 0v5" stroke="#DFB252" strokeWidth="1.8" />
+        <rect x="6" y="11" width="2" height="2" fill="currentColor" opacity="0.6" />
+        <rect x="16" y="11" width="2" height="2" fill="currentColor" opacity="0.6" />
+      </svg>
+    );
+  }
+
+  if (variant === 'workforce') {
+    // Village Workforce: Guild crest with crossed compass & wrench-gear motif
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <path
+          d="M12 3l8 3.5v6c0 4.5-3.2 7.5-8 8.5-4.8-1-8-4-8-8.5v-6L12 3z"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinejoin="round"
+        />
+        <rect x="7.5" y="9" width="3.5" height="3.5" rx="0.6" fill="#dfb252" />
+        <rect x="13" y="9" width="3.5" height="3.5" rx="0.6" fill="currentColor" opacity="0.7" />
+        <rect x="7.5" y="14" width="3.5" height="3.5" rx="0.6" fill="currentColor" opacity="0.7" />
+        <rect x="13" y="14" width="3.5" height="3.5" rx="0.6" fill="#5aa878" />
+      </svg>
+    );
+  }
+
+  if (variant === 'relations') {
+    // Villager Relations: Intertwined gold wedding rings with crimson heart
+    return (
+      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
+        <circle cx="9.5" cy="14" r="4.5" stroke="#dfb252" strokeWidth="2" />
+        <circle cx="14.5" cy="14" r="4.5" stroke="currentColor" strokeWidth="2" />
+        <path
+          d="M12 9.4s-3.3-2-3.3-4.1A1.9 1.9 0 0 1 12 4a1.9 1.9 0 0 1 3.3 1.3c0 2.1-3.3 4.1-3.3 4.1z"
+          fill="#d94662"
+        />
+      </svg>
+    );
+  }
+
   // Builder Villager: Drafting hammer + blueprint square
   return (
     <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden="true">
@@ -165,6 +214,12 @@ const VARIANT_ACCENT: Record<Exclude<TopLevelTab, 'overview'>, string> = {
     'bg-[#f8ecea] dark:bg-[#2b1f22] border-[#e7c2bc] dark:border-[#5b3438] text-[#9b302b] dark:text-[#f08b84]',
   builder:
     'bg-[#f9f0e1] dark:bg-[#2d2417] border-[#e5c998] dark:border-[#5c4724] text-[#b46914] dark:text-[#f0b44e]',
+  architect:
+    'bg-[#e8eff6] dark:bg-[#172838] border-[#b4cadf] dark:border-[#31516e] text-[#1f3f5b] dark:text-[#dfb252]',
+  workforce:
+    'bg-[#e9eff6] dark:bg-[#162538] border-[#a8bfd9] dark:border-[#2e4d70] text-[#1e3a5f] dark:text-[#dfb252]',
+  relations:
+    'bg-[#f9ecee] dark:bg-[#2f1a20] border-[#e6bcc6] dark:border-[#632f3d] text-[#9f3448] dark:text-[#f29cb0]',
   charter:
     'bg-[#ebf1f7] dark:bg-[#192432] border-[#b7cce0] dark:border-[#324a66] text-[#24527a] dark:text-[#86bce8]',
   world:

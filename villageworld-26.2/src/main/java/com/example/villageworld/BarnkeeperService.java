@@ -18,6 +18,15 @@ public final class BarnkeeperService {
 
     private BarnkeeperService() {}
 
+    public static int countNearbyLivestock(ServerLevel level, BlockPos target) {
+        AABB box = new AABB(target).inflate(VillageWorldMod.HERD_RADIUS, 8, VillageWorldMod.HERD_RADIUS);
+        int count = 0;
+        for (Animal animal : level.getEntitiesOfClass(Animal.class, box)) {
+            if (isFarmLivestock(animal)) count++;
+        }
+        return count;
+    }
+
     public static void herdAnimalsToward(ServerLevel level, BlockPos target, ServerPlayer player) {
         AABB box = new AABB(target).inflate(VillageWorldMod.HERD_RADIUS, 8, VillageWorldMod.HERD_RADIUS);
         List<Animal> animals = level.getEntitiesOfClass(Animal.class, box);

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/tackle_bench_top",
+    "side": "villageworkforce:block/tackle_bench_side"
+  }
+}

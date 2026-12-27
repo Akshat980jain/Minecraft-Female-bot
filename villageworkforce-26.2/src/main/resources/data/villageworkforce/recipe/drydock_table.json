@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CBO",
+    "SSS",
+    "L L"
+  ],
+  "key": {
+    "C": "minecraft:compass",
+    "B": "minecraft:oak_boat",
+    "O": "minecraft:white_wool",
+    "S": "minecraft:spruce_planks",
+    "L": "#minecraft:logs"
+  },
+  "result": {
+    "id": "villageworkforce:drydock_table",
+    "count": 1
+  }
+}

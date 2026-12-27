@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GEG",
+    "ICI",
+    "DDD"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "E": "minecraft:emerald",
+    "I": "minecraft:iron_block",
+    "C": "minecraft:chest",
+    "D": "minecraft:deepslate_tiles"
+  },
+  "result": {
+    "id": "villageworkforce:vault_counter",
+    "count": 1
+  }
+}

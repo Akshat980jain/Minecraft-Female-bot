@@ -218,6 +218,7 @@ Run \`./gradlew build\` (Java ${config.javaTarget} / Gradle 9.5.0) or push to Gi
         environment: '*',
         entrypoints: {
           main: [`${pkg}.VillageWatchMod`],
+          client: [`${pkg}.WatchClient`],
         },
         mixins: [`${modId}.mixins.json`],
         depends: {
@@ -281,12 +282,19 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -295,20 +303,77 @@ public final class VillageWatchMod implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     public static final boolean ENABLE_GUARD_PROFESSION = ${config.enableGuardProfession};
-    public static final boolean ENABLE_DUSK_PATROLS = ${config.enableDuskPatrols};
+    public static boolean ENABLE_DUSK_PATROLS = ${config.enableDuskPatrols};
     public static final boolean ENABLE_RAID_HORN = ${config.enableRaidHornAlerts};
-    public static final boolean ENABLE_TRAINING_SPARRING = ${config.enableTrainingSparring};
-    public static final int PATROL_RADIUS = ${config.patrolRadius};
+    public static boolean ENABLE_TRAINING_SPARRING = ${config.enableTrainingSparring};
+    public static int PATROL_RADIUS = ${config.patrolRadius};
     public static final boolean ENABLE_INNKEEPER_PROFESSION = ${config.enableInnkeeperProfession};
     public static final boolean ENABLE_HEARTH_STEW_BUFFS = ${config.enableHearthStewBuffs};
-    public static final boolean ENABLE_EVENING_GATHERINGS = ${config.enableEveningGatherings};
-    public static final int STEW_WARMTH_SECONDS = ${config.stewWarmthSeconds};
+    public static boolean ENABLE_EVENING_GATHERINGS = ${config.enableEveningGatherings};
+    public static int STEW_WARMTH_SECONDS = ${config.stewWarmthSeconds};
     public static final boolean ENABLE_NOTICE_BOARD = ${config.enableNoticeBoardBounties};
     public static final boolean ENABLE_MARKET_BELL = ${config.enableMarketBellChimes};
     public static final boolean ENABLE_CARAVAN_RESTOCKS = ${config.enableCaravanRestocks};
 
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    public static void openWatchCaptainPanel(ServerLevel level, ServerPlayer sp, BlockPos anchor, int entityId) {
+        int garrison = WatchPatrolService.countNearbyGuards(level, anchor);
+        var payload = new ModScreenHandlers.WatchCaptainPayload(
+            anchor,
+            entityId,
+            garrison,
+            PATROL_RADIUS,
+            ENABLE_DUSK_PATROLS,
+            ENABLE_TRAINING_SPARRING
+        );
+        sp.openMenu(new ExtendedMenuProvider<ModScreenHandlers.WatchCaptainPayload>() {
+            @Override
+            public ModScreenHandlers.WatchCaptainPayload getScreenOpeningData(ServerPlayer player) {
+                return payload;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.literal("Watch Captain Command");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int syncId, Inventory inv, Player player) {
+                return new WatchCaptainScreenHandler(syncId, inv, payload);
+            }
+        });
+    }
+
+    public static void openInnkeeperPanel(ServerLevel level, ServerPlayer sp, BlockPos anchor, int entityId) {
+        int warmed = TavernHearthService.countNearbyVillagers(level, anchor);
+        String caravanStatus = ENABLE_CARAVAN_RESTOCKS ? "Active (Next restock at dusk)" : "Paused";
+        var payload = new ModScreenHandlers.InnkeeperPayload(
+            anchor,
+            entityId,
+            warmed,
+            STEW_WARMTH_SECONDS,
+            ENABLE_EVENING_GATHERINGS,
+            caravanStatus
+        );
+        sp.openMenu(new ExtendedMenuProvider<ModScreenHandlers.InnkeeperPayload>() {
+            @Override
+            public ModScreenHandlers.InnkeeperPayload getScreenOpeningData(ServerPlayer player) {
+                return payload;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.literal("Tavern Innkeeper Pantry");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int syncId, Inventory inv, Player player) {
+                return new InnkeeperScreenHandler(syncId, inv, payload);
+            }
+        });
     }
 
     @Override
@@ -318,19 +383,39 @@ public final class VillageWatchMod implements ModInitializer {
         if (ENABLE_GUARD_PROFESSION || ENABLE_INNKEEPER_PROFESSION) {
             ModProfessions.register();
         }
+        ModScreenHandlers.register();
+        ModPayloads.registerServer();
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            if (!(entity instanceof Villager villager)) return InteractionResult.PASS;
+            if (villager.getVillagerData().profession().is(ModProfessions.WATCH_CAPTAIN_KEY)) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    openWatchCaptainPanel(serverLevel, sp, villager.blockPosition(), villager.getId());
+                }
+                return InteractionResult.SUCCESS;
+            }
+            if (villager.getVillagerData().profession().is(ModProfessions.INNKEEPER_KEY)) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    openInnkeeperPanel(serverLevel, sp, villager.blockPosition(), villager.getId());
+                }
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             BlockPos pos = hitResult.getBlockPos();
             if (level.getBlockState(pos).is(ModBlocks.GUARD_POST)) {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-                    WatchPatrolService.rallyGuardsNear(serverLevel, pos, sp, false);
+                    openWatchCaptainPanel(serverLevel, sp, pos, -1);
                 }
                 return InteractionResult.SUCCESS;
             }
             if (level.getBlockState(pos).is(ModBlocks.HEARTH_KETTLE)) {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-                    TavernHearthService.serveWarmthAround(serverLevel, pos, sp);
+                    openInnkeeperPanel(serverLevel, sp, pos, -1);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -355,6 +440,545 @@ public final class VillageWatchMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             VillageWatchCommand.register(dispatcher)
         );
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/WatchClient.java`,
+    'java',
+    'client',
+    'Client entrypoint registering Watch Captain and Tavern Innkeeper GUI screens.',
+    `package ${pkg};
+
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screens.MenuScreens;
+
+public final class WatchClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        MenuScreens.register(ModScreenHandlers.WATCH_CAPTAIN_HANDLER, WatchCaptainScreen::new);
+        MenuScreens.register(ModScreenHandlers.INNKEEPER_HANDLER, InnkeeperScreen::new);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModScreenHandlers.java`,
+    'java',
+    'common',
+    'Registers ExtendedMenuTypes for Watch Captain Command and Tavern Innkeeper Pantry.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.inventory.MenuType;
+
+public final class ModScreenHandlers {
+    public static MenuType<WatchCaptainScreenHandler> WATCH_CAPTAIN_HANDLER;
+    public static MenuType<InnkeeperScreenHandler> INNKEEPER_HANDLER;
+
+    private ModScreenHandlers() {}
+
+    public static void register() {
+        WATCH_CAPTAIN_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            VillageWatchMod.id("watch_captain_panel"),
+            new ExtendedMenuType<>(WatchCaptainScreenHandler::new, WatchCaptainPayload.STREAM_CODEC)
+        );
+        INNKEEPER_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            VillageWatchMod.id("innkeeper_panel"),
+            new ExtendedMenuType<>(InnkeeperScreenHandler::new, InnkeeperPayload.STREAM_CODEC)
+        );
+    }
+
+    public record WatchCaptainPayload(
+        BlockPos anchor,
+        int entityId,
+        int garrisonCount,
+        int patrolRadius,
+        boolean duskPatrols,
+        boolean sparringEnabled
+    ) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, WatchCaptainPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.anchor);
+                    buf.writeInt(p.entityId);
+                    buf.writeInt(p.garrisonCount);
+                    buf.writeInt(p.patrolRadius);
+                    buf.writeBoolean(p.duskPatrols);
+                    buf.writeBoolean(p.sparringEnabled);
+                },
+                buf -> new WatchCaptainPayload(
+                    buf.readBlockPos(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readBoolean(),
+                    buf.readBoolean()
+                )
+            );
+    }
+
+    public record InnkeeperPayload(
+        BlockPos anchor,
+        int entityId,
+        int warmedCount,
+        int stewWarmthSeconds,
+        boolean eveningGatherings,
+        String caravanStatus
+    ) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, InnkeeperPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.anchor);
+                    buf.writeInt(p.entityId);
+                    buf.writeInt(p.warmedCount);
+                    buf.writeInt(p.stewWarmthSeconds);
+                    buf.writeBoolean(p.eveningGatherings);
+                    buf.writeUtf(p.caravanStatus, 64);
+                },
+                buf -> new InnkeeperPayload(
+                    buf.readBlockPos(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readBoolean(),
+                    buf.readUtf(64)
+                )
+            );
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModPayloads.java`,
+    'java',
+    'common',
+    'Serverbound payloads handling Watch Captain and Tavern Innkeeper GUI controls.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+public final class ModPayloads {
+    private ModPayloads() {}
+
+    public record WatchActionC2S(BlockPos anchor, int entityId, String action, int value) implements CustomPacketPayload {
+        public static final Type<WatchActionC2S> TYPE = new Type<>(VillageWatchMod.id("watch_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WatchActionC2S> CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.anchor);
+                    buf.writeInt(p.entityId);
+                    buf.writeUtf(p.action, 32);
+                    buf.writeInt(p.value);
+                },
+                buf -> new WatchActionC2S(buf.readBlockPos(), buf.readInt(), buf.readUtf(32), buf.readInt())
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void registerServer() {
+        PayloadTypeRegistry.serverboundPlay().register(WatchActionC2S.TYPE, WatchActionC2S.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(WatchActionC2S.TYPE, (pkt, context) -> {
+            ServerPlayer player = context.player();
+            if (!(player.level() instanceof ServerLevel level)) return;
+            context.server().execute(() -> {
+                switch (pkt.action()) {
+                    case "rally" -> {
+                        WatchPatrolService.rallyGuardsNear(level, pkt.anchor(), player, false);
+                        VillageWatchMod.openWatchCaptainPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "horn" -> {
+                        if (!SoundEvents.GOAT_HORN_SOUND_VARIANTS.isEmpty()) {
+                            level.playSound(null, pkt.anchor(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+                        }
+                        level.sendParticles(ParticleTypes.NOTE, pkt.anchor().getX() + 0.5, pkt.anchor().getY() + 2.0, pkt.anchor().getZ() + 0.5, 8, 0.8, 0.3, 0.8, 0.05);
+                        WatchPatrolService.rallyGuardsNear(level, pkt.anchor(), player, true);
+                        VillageWatchMod.openWatchCaptainPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "patrol_radius" -> {
+                        VillageWatchMod.PATROL_RADIUS = Math.max(12, Math.min(48, VillageWatchMod.PATROL_RADIUS + pkt.value()));
+                        VillageWatchMod.openWatchCaptainPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "toggle_dusk" -> {
+                        VillageWatchMod.ENABLE_DUSK_PATROLS = !VillageWatchMod.ENABLE_DUSK_PATROLS;
+                        VillageWatchMod.openWatchCaptainPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "toggle_sparring" -> {
+                        VillageWatchMod.ENABLE_TRAINING_SPARRING = !VillageWatchMod.ENABLE_TRAINING_SPARRING;
+                        VillageWatchMod.openWatchCaptainPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "serve_warmth" -> {
+                        TavernHearthService.serveWarmthAround(level, pkt.anchor(), player);
+                        VillageWatchMod.openInnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "stew_duration" -> {
+                        VillageWatchMod.STEW_WARMTH_SECONDS = Math.max(10, Math.min(180, VillageWatchMod.STEW_WARMTH_SECONDS + pkt.value()));
+                        VillageWatchMod.openInnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "toggle_gathering" -> {
+                        VillageWatchMod.ENABLE_EVENING_GATHERINGS = !VillageWatchMod.ENABLE_EVENING_GATHERINGS;
+                        VillageWatchMod.openInnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    default -> {}
+                }
+            });
+        });
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/WatchCaptainScreenHandler.java`,
+    'java',
+    'common',
+    'Container menu backing Watch Captain Command panel and 9-slot Gear Supply tray.',
+    `package ${pkg};
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class WatchCaptainScreenHandler extends AbstractContainerMenu {
+    public final ModScreenHandlers.WatchCaptainPayload snapshot;
+    public final Container gearTray = new SimpleContainer(9);
+
+    public WatchCaptainScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.WatchCaptainPayload payload) {
+        super(ModScreenHandlers.WATCH_CAPTAIN_HANDLER, syncId);
+        this.snapshot = payload;
+
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(this.gearTray, col, 29 + col * 18, 108));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 29 + col * 18, 138 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(playerInv, col, 29 + col * 18, 196));
+        }
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack copy = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        if (slot != null && slot.hasItem()) {
+            ItemStack stack = slot.getItem();
+            copy = stack.copy();
+            if (index < 9) {
+                if (!this.moveItemStackTo(stack, 9, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else if (!this.moveItemStackTo(stack, 0, 9, false)) {
+                return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+        return copy;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return true;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        this.clearContainer(player, this.gearTray);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/WatchCaptainScreen.java`,
+    'java',
+    'client',
+    'Crimson & Steel Watch Captain Command GUI with garrison controls and 9-slot Gear Supply tray.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class WatchCaptainScreen extends AbstractContainerScreen<WatchCaptainScreenHandler> {
+    public WatchCaptainScreen(WatchCaptainScreenHandler handler, Inventory inv, Component title) {
+        super(handler, inv, title, 220, 220);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.WatchCaptainPayload s = this.menu.snapshot;
+
+        this.addRenderableWidget(Button.builder(Component.literal("-"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "patrol_radius", -4))
+        ).bounds(x + 128, y + 36, 20, 16).build());
+        this.addRenderableWidget(Button.builder(Component.literal("+"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "patrol_radius", 4))
+        ).bounds(x + 190, y + 36, 20, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Dusk: " + (s.duskPatrols() ? "ON" : "OFF")), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "toggle_dusk", 0))
+        ).bounds(x + 10, y + 56, 98, 16).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Sparring: " + (s.sparringEnabled() ? "ON" : "OFF")), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "toggle_sparring", 0))
+        ).bounds(x + 112, y + 56, 98, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Rally Guards"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "rally", 0))
+        ).bounds(x + 10, y + 76, 98, 18).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Raise Horn"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "horn", 0))
+        ).bounds(x + 112, y + 76, 98, 18).build());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.WatchCaptainPayload s = this.menu.snapshot;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF7B2424);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF2ECE4);
+        graphics.fill(x, y, x + this.imageWidth, y + 18, 0xFF7B2424);
+        graphics.fill(x, y + 17, x + this.imageWidth, y + 19, 0xFFD9AE43);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF4A3F35);
+
+        graphics.text(this.font, "Watch Captain Command", x + 10, y + 5, 0xFFF4F1EA, false);
+        graphics.text(this.font, "Garrison Nearby: " + s.garrisonCount() + " Watch Captain" + (s.garrisonCount() == 1 ? "" : "s"), x + 10, y + 24, 0xFF2B221D, false);
+        graphics.text(this.font, "Patrol Radius:", x + 10, y + 40, 0xFF2B221D, false);
+        graphics.text(this.font, s.patrolRadius() + "m", x + 158, y + 40, 0xFF7B2424, false);
+        graphics.text(this.font, "Gear Supply Tray", x + 29, y + 98, 0xFF5A4E44, false);
+        graphics.text(this.font, "Inventory", x + 29, y + 128, 0xFF5A4E44, false);
+
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 107);
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                drawSlotFrame(graphics, x + 28 + col * 18, y + 137 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 195);
+        }
+    }
+
+    private void drawSlotFrame(GuiGraphicsExtractor graphics, int sx, int sy) {
+        graphics.fill(sx, sy, sx + 18, sy + 18, 0xFF8B8074);
+        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFFE3DACF);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/InnkeeperScreenHandler.java`,
+    'java',
+    'common',
+    'Container menu backing Tavern Innkeeper Pantry panel and 9-slot Pantry Ingredient tray.',
+    `package ${pkg};
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class InnkeeperScreenHandler extends AbstractContainerMenu {
+    public final ModScreenHandlers.InnkeeperPayload snapshot;
+    public final Container pantryTray = new SimpleContainer(9);
+
+    public InnkeeperScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.InnkeeperPayload payload) {
+        super(ModScreenHandlers.INNKEEPER_HANDLER, syncId);
+        this.snapshot = payload;
+
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(this.pantryTray, col, 29 + col * 18, 108));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 29 + col * 18, 138 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(playerInv, col, 29 + col * 18, 196));
+        }
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack copy = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        if (slot != null && slot.hasItem()) {
+            ItemStack stack = slot.getItem();
+            copy = stack.copy();
+            if (index < 9) {
+                if (!this.moveItemStackTo(stack, 9, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else if (!this.moveItemStackTo(stack, 0, 9, false)) {
+                return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+        return copy;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return true;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        this.clearContainer(player, this.pantryTray);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/InnkeeperScreen.java`,
+    'java',
+    'client',
+    'Warm Amber Tavern Innkeeper Pantry GUI with warmth controls and 9-slot Pantry Ingredient tray.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class InnkeeperScreen extends AbstractContainerScreen<InnkeeperScreenHandler> {
+    public InnkeeperScreen(InnkeeperScreenHandler handler, Inventory inv, Component title) {
+        super(handler, inv, title, 220, 220);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.InnkeeperPayload s = this.menu.snapshot;
+
+        this.addRenderableWidget(Button.builder(Component.literal("-"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "stew_duration", -10))
+        ).bounds(x + 128, y + 36, 20, 16).build());
+        this.addRenderableWidget(Button.builder(Component.literal("+"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "stew_duration", 10))
+        ).bounds(x + 190, y + 36, 20, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Gatherings: " + (s.eveningGatherings() ? "ON" : "OFF")), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "toggle_gathering", 0))
+        ).bounds(x + 10, y + 56, 106, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Serve Warmth"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WatchActionC2S(s.anchor(), s.entityId(), "serve_warmth", 0))
+        ).bounds(x + 10, y + 76, 198, 18).build());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.InnkeeperPayload s = this.menu.snapshot;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF9C521A);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF7F0E3);
+        graphics.fill(x, y, x + this.imageWidth, y + 18, 0xFF9C521A);
+        graphics.fill(x, y + 17, x + this.imageWidth, y + 19, 0xFFE3B14B);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF5A4633);
+
+        graphics.text(this.font, "Tavern Innkeeper Pantry", x + 10, y + 5, 0xFFFFF8EC, false);
+        graphics.text(this.font, "Locals Nearby: " + s.warmedCount() + " villager" + (s.warmedCount() == 1 ? "" : "s"), x + 10, y + 24, 0xFF33261B, false);
+        graphics.text(this.font, "Stew Warmth:", x + 10, y + 40, 0xFF33261B, false);
+        graphics.text(this.font, s.stewWarmthSeconds() + "s", x + 158, y + 40, 0xFF9C521A, false);
+        graphics.text(this.font, s.caravanStatus(), x + 120, y + 60, 0xFF6B5A49, false);
+        graphics.text(this.font, "Pantry Ingredient Tray", x + 29, y + 98, 0xFF5A4E44, false);
+        graphics.text(this.font, "Inventory", x + 29, y + 128, 0xFF5A4E44, false);
+
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 107);
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                drawSlotFrame(graphics, x + 28 + col * 18, y + 137 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 195);
+        }
+    }
+
+    private void drawSlotFrame(GuiGraphicsExtractor graphics, int sx, int sy) {
+        graphics.fill(sx, sy, sx + 18, sy + 18, 0xFF8B8074);
+        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFFE9E0D2);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
     }
 }
 `,
@@ -651,6 +1275,17 @@ import net.minecraft.world.phys.AABB;
 public final class WatchPatrolService {
     private WatchPatrolService() {}
 
+    public static int countNearbyGuards(ServerLevel level, BlockPos center) {
+        AABB box = new AABB(center).inflate(VillageWatchMod.PATROL_RADIUS, 8, VillageWatchMod.PATROL_RADIUS);
+        int guards = 0;
+        for (Villager v : level.getEntitiesOfClass(Villager.class, box)) {
+            if (v.getVillagerData().profession().is(ModProfessions.WATCH_CAPTAIN_KEY)) {
+                guards++;
+            }
+        }
+        return guards;
+    }
+
     public static void rallyGuardsNear(ServerLevel level, BlockPos center, ServerPlayer player, boolean alertMode) {
         AABB box = new AABB(center).inflate(VillageWatchMod.PATROL_RADIUS, 8, VillageWatchMod.PATROL_RADIUS);
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
@@ -713,6 +1348,11 @@ import net.minecraft.world.phys.AABB;
 
 public final class TavernHearthService {
     private TavernHearthService() {}
+
+    public static int countNearbyVillagers(ServerLevel level, BlockPos kettlePos) {
+        AABB box = new AABB(kettlePos).inflate(10, 4, 10);
+        return level.getEntitiesOfClass(Villager.class, box).size();
+    }
 
     public static void serveWarmthAround(ServerLevel level, BlockPos kettlePos, ServerPlayer player) {
         if (VillageWatchMod.ENABLE_HEARTH_STEW_BUFFS && player != null) {

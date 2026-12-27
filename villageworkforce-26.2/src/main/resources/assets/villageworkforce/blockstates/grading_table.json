@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "villageworkforce:block/grading_table"
+    }
+  }
+}

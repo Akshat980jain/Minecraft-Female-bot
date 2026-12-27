@@ -47,13 +47,13 @@ export function makeMcCanvasTex(
 }
 
 export function makeMcMat(
-  tex: THREE.CanvasTexture,
+  tex: THREE.Texture,
   options: {
     roughness?: number;
     metalness?: number;
     emissive?: number;
     emissiveIntensity?: number;
-    emissiveMap?: THREE.CanvasTexture;
+    emissiveMap?: THREE.Texture;
     transparent?: boolean;
     opacity?: number;
     color?: number;

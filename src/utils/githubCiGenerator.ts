@@ -308,6 +308,7 @@ export interface ExtraMonoRepoMod {
   targetMcVersion: string;
   fabricLoaderVersion: string;
   javaTarget: string;
+  gradleVersion?: string;
   folder: string;
   diagnosticTip?: string;
 }
@@ -484,7 +485,7 @@ ${
         jobId: `build-${m.jobKey}-mod`,
         modId: m.modId,
         javaTarget: m.javaTarget,
-        gradleVersion: resolveGradleVersion(m.targetMcVersion),
+        gradleVersion: m.gradleVersion ?? resolveGradleVersion(m.targetMcVersion),
         folder: m.folder,
         artifact: `${m.modId}-fabric-${m.mcVersion}-jar`,
       }),
@@ -827,7 +828,7 @@ export function buildMonoRepoReadme(params: {
   const extraSections = extraMods
     .map(
       (m) => `- **\`${m.folder}/\`** — **${m.modName}** (\`${m.modId}\`)
-  - Target: Minecraft \`${m.mcVersion}\`, Fabric Loader \`>=${m.fabricLoaderVersion}\`, Java \`${m.javaTarget}\`, Gradle \`${resolveGradleVersion(m.targetMcVersion)}\`
+  - Target: Minecraft \`${m.mcVersion}\`, Fabric Loader \`>=${m.fabricLoaderVersion}\`, Java \`${m.javaTarget}\`, Gradle \`${m.gradleVersion ?? resolveGradleVersion(m.targetMcVersion)}\`
   - Output: \`${m.modId}-${m.modVersion}.jar\`
 `,
     )

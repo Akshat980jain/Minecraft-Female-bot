@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PFP",
+    "DDD",
+    "OOO"
+  ],
+  "key": {
+    "P": "minecraft:flower_pot",
+    "F": "minecraft:bone_meal",
+    "D": "minecraft:dirt",
+    "O": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "villageworkforce:potting_bench",
+    "count": 1
+  }
+}

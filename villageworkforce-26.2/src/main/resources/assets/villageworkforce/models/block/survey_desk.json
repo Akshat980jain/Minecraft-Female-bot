@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/survey_desk_top",
+    "side": "villageworkforce:block/survey_desk_side"
+  }
+}

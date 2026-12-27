@@ -1,0 +1,10 @@
+{
+  "wedding_bell_chime": {
+    "sounds": ["minecraft:block/bell/bell_use01"],
+    "subtitle": "Wedding bell chimes"
+  },
+  "mourning_wisp": {
+    "sounds": ["minecraft:ambient/soul_sand_valley/mood1"],
+    "subtitle": "Quiet mourning wisp"
+  }
+}

@@ -170,7 +170,7 @@ test('bundles GitHub Actions cloud build workflow, Gradle 9.5.0 wrapper, .gitign
 test('all generated Java files use unobfuscated Minecraft 26.2 Mojang and Fabric API 0.161.2+26.2 APIs (zero Yarn imports)', () => {
   const files = getAllModFiles(DEFAULT_MOD_OPTIONS);
   const javaFiles = files.filter((f) => f.language === 'java');
-  assert.equal(javaFiles.length, 27, `expected 27 Java files, got ${javaFiles.length}`);
+  assert.equal(javaFiles.length, 29, `expected 29 Java files, got ${javaFiles.length}`);
 
   const yarnPattern =
     /\b(net\.minecraft\.(block|entity\.(passive|player|damage|ai\.goal)|inventory|item\.(Item|Items|BlockItem|ItemGroup)|nbt|registry|screen|sound|text|util\.(Identifier|ActionResult|Hand|BlockRotation|math)|village|world\.(World|poi))|DrawContext|HandledScreen|ItemGroupEvents|PointOfInterestHelper|ExtendedScreenHandlerType|NbtCompound|NbtList|BlockSoundGroup|PacketCodec|RegistryByteBuf|playC2S|shouldPause)\b/;

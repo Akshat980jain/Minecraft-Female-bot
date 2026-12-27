@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "LAL",
+    "BEB",
+    "OOO"
+  ],
+  "key": {
+    "L": "minecraft:lapis_lazuli",
+    "A": "minecraft:amethyst_shard",
+    "B": "minecraft:book",
+    "E": "minecraft:obsidian",
+    "O": "minecraft:deepslate_tiles"
+  },
+  "result": {
+    "id": "villageworkforce:arcane_lectern",
+    "count": 1
+  }
+}

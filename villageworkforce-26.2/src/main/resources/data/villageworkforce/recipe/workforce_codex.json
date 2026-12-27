@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " E ",
+    "PBC",
+    " G "
+  ],
+  "key": {
+    "E": "minecraft:emerald",
+    "P": "minecraft:paper",
+    "B": "minecraft:book",
+    "C": "minecraft:compass",
+    "G": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "villageworkforce:workforce_codex",
+    "count": 1
+  }
+}

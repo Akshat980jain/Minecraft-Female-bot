@@ -1,0 +1,20 @@
+# Gradle & Minecraft run outputs
+.gradle/
+build/
+run/
+bin/
+out/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs & OS files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+*.log

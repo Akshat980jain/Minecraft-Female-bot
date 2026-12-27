@@ -41,6 +41,30 @@ import {
   exportBuilderKitZip,
   exportTrailKitZip,
 } from './utils/toolkitZipExporter';
+import {
+  DEFAULT_GRAND_ARCHITECT_CONFIG,
+  type GrandArchitectConfig,
+} from './types/grandArchitect';
+import {
+  buildGrandArchitectZipManifest,
+  exportGrandArchitectZip,
+} from './utils/grandArchitectZipExporter';
+import {
+  DEFAULT_WORKFORCE_MOD_CONFIG,
+  type WorkforceModConfig,
+} from './types/workforceMod';
+import {
+  buildWorkforceZipManifest,
+  exportWorkforceModZip,
+} from './utils/workforceZipExporter';
+import {
+  DEFAULT_RELATIONS_MOD_CONFIG,
+  type RelationsModConfig,
+} from './types/relationsMod';
+import {
+  buildRelationsZipManifest,
+  exportRelationsModZip,
+} from './utils/relationsZipExporter';
 import { exportBundleModZip } from './utils/bundleZipExporter';
 import {
   DEFAULT_GITHUB_CI_PREFS,
@@ -49,7 +73,6 @@ import {
 import {
   resolveStudioTarget,
   STUDIO_SUB_TABS,
-  TOP_NAV_ITEMS,
 } from './utils/navigation';
 import { OverviewView } from './components/OverviewView';
 import { VillagerOverviewTab } from './components/VillagerOverviewTab';
@@ -61,11 +84,15 @@ import { SimulatorView } from './components/SimulatorView';
 import { GolemModView } from './components/GolemModView';
 import { CharterModView, WatchModView, WorldModView } from './components/ExpansionModView';
 import { BuilderKitModView, TrailKitModView } from './components/ToolkitModView';
+import { GrandArchitectView } from './components/GrandArchitectView';
+import { WorkforceModView } from './components/WorkforceModView';
+import { RelationsModView } from './components/RelationsModView';
 import { BuilderModWorkspace } from './builder/BuilderModWorkspace';
 import { downloadModZip as downloadBuilderModZip } from './builder/modgen/projectBuilder';
 import { DEFAULT_MOD_OPTIONS as DEFAULT_BUILDER_MOD_OPTIONS } from './builder/modgen/types';
 import { ExportMenu } from './components/ExportMenu';
-import { ModSpaceHeader, SpecialtyEmblem } from './components/ModSpaceHeader';
+import { StudioHeaderNav } from './components/StudioHeaderNav';
+import { ModSpaceHeader } from './components/ModSpaceHeader';
 import { SubTabBar } from './components/SubTabBar';
 import { BuildGuideModal } from './components/BuildGuideModal';
 import { ZipPreviewDrawer } from './components/ZipPreviewDrawer';
@@ -85,6 +112,9 @@ const STORAGE_KEYS = {
   watchConfig: 'village-watch-studio.config.v1',
   builderKitConfig: 'builder-field-kit.config.v1',
   trailKitConfig: 'trail-camp-kit.config.v1',
+  architectConfig: 'grand-architect.config.v1',
+  workforceConfig: 'village-workforce.config.v1',
+  relationsConfig: 'villager-relations.config.v1',
   githubCi: 'villager-gender-studio.github-ci.v1',
   steps: 'villager-gender-studio.steps.v1',
   theme: 'villager-gender-studio.theme.v1',
@@ -154,6 +184,7 @@ export default function App() {
   const [isExportingWatch, setIsExportingWatch] = useState(false);
   const [isExportingBuilderKit, setIsExportingBuilderKit] = useState(false);
   const [isExportingTrailKit, setIsExportingTrailKit] = useState(false);
+  const [isExportingArchitect, setIsExportingArchitect] = useState(false);
   const [isExportingBundle, setIsExportingBundle] = useState(false);
   const [buildGuideOpen, setBuildGuideOpen] = useState(false);
   const [zipPreviewOpen, setZipPreviewOpen] = useState(false);
@@ -163,6 +194,11 @@ export default function App() {
   const [watchZipPreviewOpen, setWatchZipPreviewOpen] = useState(false);
   const [builderKitZipPreviewOpen, setBuilderKitZipPreviewOpen] = useState(false);
   const [trailKitZipPreviewOpen, setTrailKitZipPreviewOpen] = useState(false);
+  const [architectZipPreviewOpen, setArchitectZipPreviewOpen] = useState(false);
+  const [workforceZipPreviewOpen, setWorkforceZipPreviewOpen] = useState(false);
+  const [isExportingWorkforce, setIsExportingWorkforce] = useState(false);
+  const [relationsZipPreviewOpen, setRelationsZipPreviewOpen] = useState(false);
+  const [isExportingRelations, setIsExportingRelations] = useState(false);
   const [toast, setToast] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
 
   const [config, setConfig] = useState<ModConfig>(() => {
@@ -520,6 +556,42 @@ export default function App() {
     return DEFAULT_TRAIL_KIT_CONFIG;
   });
 
+  const [architectConfig, setArchitectConfig] = useState<GrandArchitectConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.architectConfig);
+      if (raw) {
+        return { ...DEFAULT_GRAND_ARCHITECT_CONFIG, ...JSON.parse(raw) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_GRAND_ARCHITECT_CONFIG;
+  });
+
+  const [workforceConfig, setWorkforceConfig] = useState<WorkforceModConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.workforceConfig);
+      if (raw) {
+        return { ...DEFAULT_WORKFORCE_MOD_CONFIG, ...JSON.parse(raw) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_WORKFORCE_MOD_CONFIG;
+  });
+
+  const [relationsConfig, setRelationsConfig] = useState<RelationsModConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.relationsConfig);
+      if (raw) {
+        return { ...DEFAULT_RELATIONS_MOD_CONFIG, ...JSON.parse(raw) };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_RELATIONS_MOD_CONFIG;
+  });
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.charterConfig, JSON.stringify(charterConfig));
@@ -667,6 +739,45 @@ export default function App() {
     [trailKitConfig],
   );
 
+  const architectManifestLoader = useCallback(
+    () => buildGrandArchitectZipManifest(architectConfig),
+    [architectConfig],
+  );
+
+  const workforceManifestLoader = useCallback(
+    () => buildWorkforceZipManifest(workforceConfig),
+    [workforceConfig],
+  );
+
+  const relationsManifestLoader = useCallback(
+    () => buildRelationsZipManifest(relationsConfig),
+    [relationsConfig],
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.architectConfig, JSON.stringify(architectConfig));
+    } catch {
+      // ignore
+    }
+  }, [architectConfig]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.workforceConfig, JSON.stringify(workforceConfig));
+    } catch {
+      // ignore
+    }
+  }, [workforceConfig]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.relationsConfig, JSON.stringify(relationsConfig));
+    } catch {
+      // ignore
+    }
+  }, [relationsConfig]);
+
   const handleExportCharterZip = async () => {
     try {
       setIsExportingCharter(true);
@@ -746,6 +857,51 @@ export default function App() {
     }
   };
 
+  const handleExportArchitectZip = async () => {
+    try {
+      setIsExportingArchitect(true);
+      const { filename, fileCount } = await exportGrandArchitectZip(architectConfig);
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to build Grand Architect ZIP archive.',
+      );
+    } finally {
+      setIsExportingArchitect(false);
+    }
+  };
+
+  const handleExportWorkforceZip = async () => {
+    try {
+      setIsExportingWorkforce(true);
+      const { filename, fileCount } = await exportWorkforceModZip(workforceConfig);
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to build Village Workforce ZIP archive.',
+      );
+    } finally {
+      setIsExportingWorkforce(false);
+    }
+  };
+
+  const handleExportRelationsZip = async () => {
+    try {
+      setIsExportingRelations(true);
+      const { filename, fileCount } = await exportRelationsModZip(relationsConfig);
+      showToast('success', `Downloaded separate ${filename} (${fileCount} files).`);
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to build Villager Relations ZIP archive.',
+      );
+    } finally {
+      setIsExportingRelations(false);
+    }
+  };
+
   const handleExportZip = async () => {
     try {
       setIsExporting(true);
@@ -791,10 +947,13 @@ export default function App() {
         customInnkeeperSkinUrl,
         builderKitConfig,
         trailKitConfig,
+        architectConfig,
+        workforceConfig,
+        relationsConfig,
       );
       showToast(
         'success',
-        `Downloaded ${filename} (${fileCount} files — eight separate mod folders).`,
+        `Downloaded ${filename} (${fileCount} files — eleven separate mod folders).`,
       );
     } catch (err) {
       showToast(
@@ -806,85 +965,34 @@ export default function App() {
     }
   };
 
-  const tileTone = (id: TopLevelTab, active: boolean) => {
-    if (active) {
-      if (id === 'studio') {
-        return 'bg-[#e9f4ec] dark:bg-[#192b21] border-[#15803d] dark:border-[#34d399] text-[#15803d] dark:text-[#34d399] shadow-xs';
-      }
-      if (id === 'golem') {
-        return 'bg-[#f8ecea] dark:bg-[#2b1f22] border-[#b43c35] dark:border-[#f08b84] text-[#9b302b] dark:text-[#f08b84] shadow-xs';
-      }
-      if (id === 'builder') {
-        return 'bg-[#f9f0e1] dark:bg-[#2d2417] border-[#c2781a] dark:border-[#e6a23c] text-[#a56110] dark:text-[#f0b44e] shadow-xs';
-      }
-      if (id === 'charter') {
-        return 'bg-[#e8f0f8] dark:bg-[#172433] border-[#24527a] dark:border-[#86bce8] text-[#1d4466] dark:text-[#86bce8] shadow-xs';
-      }
-      if (id === 'world') {
-        return 'bg-[#e6f3f1] dark:bg-[#152926] border-[#1f6f65] dark:border-[#6fd3c6] text-[#195a52] dark:text-[#6fd3c6] shadow-xs';
-      }
-      if (id === 'watch') {
-        return 'bg-[#f7eaed] dark:bg-[#2c1a1f] border-[#7f2f3c] dark:border-[#e68e9c] text-[#6d2632] dark:text-[#e68e9c] shadow-xs';
-      }
-      if (id === 'builderkit') {
-        return 'bg-[#e9f2f7] dark:bg-[#172630] border-[#2e6076] dark:border-[#7dc0de] text-[#244c5e] dark:text-[#7dc0de] shadow-xs';
-      }
-      if (id === 'trailkit') {
-        return 'bg-[#eef4e7] dark:bg-[#1c2817] border-[#4d692c] dark:border-[#b6d87e] text-[#3d5422] dark:text-[#b6d87e] shadow-xs';
-      }
-      return 'bg-morning-muted dark:bg-dusk-muted border-morning-ink/40 dark:border-dusk-ink/40 text-morning-ink dark:text-dusk-ink shadow-xs';
-    }
-    return 'bg-morning-surface dark:bg-dusk-surface border-morning-border dark:border-dusk-border text-morning-sub dark:text-dusk-sub hover:border-amber-gold/60 dark:hover:border-lantern/60 hover:text-morning-ink dark:hover:text-dusk-ink';
-  };
-
   return (
     <div className="min-h-screen flex flex-col bg-morning-canvas dark:bg-dusk-canvas text-morning-ink dark:text-dusk-ink">
-      {/* Golden-hour Top Bar with Square Specialty Navigation Boxes */}
+      {/* Compact 3-zone Top Bar: Brand · Grouped Nav Dropdowns · Single Export Menu */}
       <header className="sticky top-0 z-30 border-b border-morning-border dark:border-dusk-border bg-morning-surface/96 dark:bg-dusk-surface/96">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[74px] flex items-center justify-between gap-4 sm:gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">
           {/* Zone 1: Brand Wordmark */}
           <button
             type="button"
             onClick={() => handleSelectTopTab('overview')}
-            className="font-display text-lg font-bold tracking-tight text-morning-ink dark:text-dusk-ink whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-base sm:text-lg font-bold tracking-tight text-morning-ink dark:text-dusk-ink whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
           >
             VillagerMod Studio
           </button>
 
-          {/* Zone 2: 9 Compact Square Specialty Boxes */}
-          <nav
-            aria-label="Mod workspaces"
-            className="hidden md:flex items-center gap-1 lg:gap-1.5"
-          >
-            {TOP_NAV_ITEMS.map((item) => {
-              const active = activeTopTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectTopTab(item.id)}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={`${item.label} — ${item.specialty}`}
-                  title={`${item.label} · ${item.specialty}`}
-                  className={`w-[56px] lg:w-[64px] xl:w-[72px] h-[52px] rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 ${tileTone(
-                    item.id,
-                    active,
-                  )}`}
-                >
-                  <SpecialtyEmblem variant={item.id} size="sm" />
-                  <span className="text-[10px] font-semibold leading-none tracking-tight whitespace-nowrap">
-                    {item.shortLabel}
-                  </span>
-                </button>
-              );
-            })}
-          </nav>
+          {/* Zone 2: Clean grouped navigation (Home + 3 dropdown menus on desktop, single Mods button on mobile) */}
+          <StudioHeaderNav
+            activeTopTab={activeTopTab}
+            onSelectTab={handleSelectTopTab}
+          />
 
           {/* Zone 3: Single Export Dropdown */}
           <ExportMenu
             onExportVillager={handleExportZip}
             onExportGolem={handleExportGolemZip}
             onExportBuilder={handleExportBuilderZip}
+            onExportArchitect={handleExportArchitectZip}
+            onExportWorkforce={handleExportWorkforceZip}
+            onExportRelations={handleExportRelationsZip}
             onExportCharter={handleExportCharterZip}
             onExportWorld={handleExportWorldZip}
             onExportWatch={handleExportWatchZip}
@@ -894,6 +1002,9 @@ export default function App() {
             onPreviewVillager={() => setZipPreviewOpen(true)}
             onPreviewGolem={() => setGolemZipPreviewOpen(true)}
             onPreviewBuilder={() => handleOpenBuilder('overview', { openZip: 'preview' })}
+            onPreviewArchitect={() => setArchitectZipPreviewOpen(true)}
+            onPreviewWorkforce={() => setWorkforceZipPreviewOpen(true)}
+            onPreviewRelations={() => setRelationsZipPreviewOpen(true)}
             onPreviewCharter={() => setCharterZipPreviewOpen(true)}
             onPreviewWorld={() => setWorldZipPreviewOpen(true)}
             onPreviewWatch={() => setWatchZipPreviewOpen(true)}
@@ -903,6 +1014,9 @@ export default function App() {
             isExportingVillager={isExporting}
             isExportingGolem={isExportingGolem}
             isExportingBuilder={isExportingBuilder}
+            isExportingArchitect={isExportingArchitect}
+            isExportingWorkforce={isExportingWorkforce}
+            isExportingRelations={isExportingRelations}
             isExportingCharter={isExportingCharter}
             isExportingWorld={isExportingWorld}
             isExportingWatch={isExportingWatch}
@@ -911,34 +1025,6 @@ export default function App() {
             isExportingBundle={isExportingBundle}
           />
         </div>
-
-        {/* Mobile Square Specialty Grid (balanced 3×3 layout, zero overflow at 390px) */}
-        <nav
-          aria-label="Mobile mod workspaces"
-          className="md:hidden grid grid-cols-3 gap-1.5 px-3 pb-2.5 pt-1.5 border-t border-morning-border/70 dark:border-dusk-border/70"
-        >
-          {TOP_NAV_ITEMS.map((item) => {
-            const active = activeTopTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTopTab(item.id)}
-                aria-current={active ? 'page' : undefined}
-                aria-label={`${item.label} — ${item.specialty}`}
-                className={`h-[46px] rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${tileTone(
-                  item.id,
-                  active,
-                )}`}
-              >
-                <SpecialtyEmblem variant={item.id} size="sm" />
-                <span className="text-[10px] font-semibold leading-none whitespace-nowrap">
-                  {item.shortLabel}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
       </header>
 
       {/* Main Content */}
@@ -1073,6 +1159,40 @@ export default function App() {
             onChangeZipModalMode={setBuilderZipMode}
             onShowToast={showToast}
             darkMode={darkMode}
+          />
+        )}
+
+        {activeTopTab === 'architect' && (
+          <GrandArchitectView
+            config={architectConfig}
+            onChange={setArchitectConfig}
+            onOpenZipPreview={() => setArchitectZipPreviewOpen(true)}
+            onExportZip={handleExportArchitectZip}
+            isExporting={isExportingArchitect}
+          />
+        )}
+
+        {activeTopTab === 'workforce' && (
+          <WorkforceModView
+            config={workforceConfig}
+            onChange={setWorkforceConfig}
+            onOpenZipPreview={() => setWorkforceZipPreviewOpen(true)}
+            onExportZip={handleExportWorkforceZip}
+            isExporting={isExportingWorkforce}
+          />
+        )}
+
+        {activeTopTab === 'relations' && (
+          <RelationsModView
+            config={relationsConfig}
+            onChange={setRelationsConfig}
+            onOpenZipPreview={() => setRelationsZipPreviewOpen(true)}
+            onExportZip={handleExportRelationsZip}
+            isExporting={isExportingRelations}
+            onNavigate={(tab) => {
+              setActiveTopTab(tab);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
         )}
 
@@ -1236,6 +1356,42 @@ export default function App() {
         footerNote="Standalone trailkit Fabric 26.2 project — Toolbelt, Timber Saw, Leaf Rake, Pocket Satchel, Deposit Lectern, Picnic Blanket, Roasting Stick, Thermos Flask, and GitHub Actions workflow."
         defaultPngName="toolbelt.png"
         manifestLoader={trailKitManifestLoader}
+      />
+
+      <ZipPreviewDrawer
+        open={architectZipPreviewOpen}
+        onClose={() => setArchitectZipPreviewOpen(false)}
+        config={config}
+        onExportZip={handleExportArchitectZip}
+        isExporting={isExportingArchitect}
+        title="Standalone Grand Architect ZIP Preview"
+        footerNote="Standalone grandarchitect Fabric 26.2 project — 11 monuments across 4 categories, validated JSON blueprint importer, phased Mason crew scheduler, Supply Depot scanner, and GitHub Actions workflow."
+        defaultPngName="icon.png"
+        manifestLoader={architectManifestLoader}
+      />
+
+      <ZipPreviewDrawer
+        open={workforceZipPreviewOpen}
+        onClose={() => setWorkforceZipPreviewOpen(false)}
+        config={config}
+        onExportZip={handleExportWorkforceZip}
+        isExporting={isExportingWorkforce}
+        title="Standalone Village Workforce ZIP Preview"
+        footerNote="Standalone villageworkforce Fabric 26.2 project — 18 specialist villager professions across 4 guilds, 56 pixel PNG assets, 19 crafting recipes, GUI panels for every workstation and villager, 8-page Workforce Codex, and GitHub Actions .jar workflow."
+        defaultPngName="icon.png"
+        manifestLoader={workforceManifestLoader}
+      />
+
+      <ZipPreviewDrawer
+        open={relationsZipPreviewOpen}
+        onClose={() => setRelationsZipPreviewOpen(false)}
+        config={config}
+        onExportZip={handleExportRelationsZip}
+        isExporting={isExportingRelations}
+        title="Standalone Villager Relations ZIP Preview"
+        footerNote="Standalone villagerrelations Fabric 26.2 project extracted from Akshat980jain/New-18-mods — 62 source files, 18 real Faithful-style PNG assets, 3 GUIs, 7-page Guide Book, 9 GameTests, and GitHub Actions .jar workflow."
+        defaultPngName="icon.png"
+        manifestLoader={relationsManifestLoader}
       />
 
       {/* Clean Footer with Golden Morning / Lantern Dusk Theme Switch */}

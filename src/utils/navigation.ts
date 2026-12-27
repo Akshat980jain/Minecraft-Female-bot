@@ -18,11 +18,44 @@ export const TOP_NAV_ITEMS: { id: TopLevelTab; label: string; shortLabel: string
   { id: 'studio', label: 'Villager Gender', shortLabel: 'Villagers', specialty: '♂/♀ Models & UV' },
   { id: 'golem', label: 'Golem Family', shortLabel: 'Golems', specialty: '3-Golem Trio' },
   { id: 'builder', label: 'Builder Villager', shortLabel: 'Builders', specialty: 'Crew & Blueprints' },
+  { id: 'architect', label: 'Grand Architect', shortLabel: 'Architect', specialty: 'Megastructures' },
+  { id: 'workforce', label: 'Village Workforce', shortLabel: 'Workforce', specialty: '18 Guild Jobs' },
+  { id: 'relations', label: 'Villager Relations', shortLabel: 'Relations', specialty: 'Marriage & Mayor' },
   { id: 'charter', label: 'Village Charter & Life', shortLabel: 'Charter', specialty: 'Town Hall & Festivals' },
   { id: 'world', label: 'Village World & Weather', shortLabel: 'World', specialty: 'Roads, Pets & Weather' },
   { id: 'watch', label: 'Village Watch & Hearth', shortLabel: 'Watch', specialty: 'Guards & Tavern' },
   { id: 'builderkit', label: "Builder's Field Kit", shortLabel: 'FieldKit', specialty: 'Measure & Lights' },
   { id: 'trailkit', label: 'Trail & Camp Kit', shortLabel: 'TrailKit', specialty: 'Tools & Camp' },
+];
+
+export interface NavGroup {
+  id: 'villagers' | 'building' | 'world';
+  label: string;
+  items: { id: TopLevelTab; label: string; shortLabel: string; specialty: string }[];
+}
+
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'villagers',
+    label: 'Villagers',
+    items: TOP_NAV_ITEMS.filter((i) =>
+      i.id === 'studio' || i.id === 'golem' || i.id === 'relations' || i.id === 'charter' || i.id === 'watch',
+    ),
+  },
+  {
+    id: 'building',
+    label: 'Work & Build',
+    items: TOP_NAV_ITEMS.filter((i) =>
+      i.id === 'builder' || i.id === 'architect' || i.id === 'workforce',
+    ),
+  },
+  {
+    id: 'world',
+    label: 'World & Kits',
+    items: TOP_NAV_ITEMS.filter((i) =>
+      i.id === 'world' || i.id === 'builderkit' || i.id === 'trailkit',
+    ),
+  },
 ];
 
 export const STUDIO_SUB_TABS: { id: StudioSubTab; label: string }[] = [
@@ -68,6 +101,12 @@ export function resolveStudioTarget(target: StudioTab): ResolvedNavigation {
       return { topTab: 'golem' };
     case 'builder':
       return { topTab: 'builder', builderSubTab: 'overview' };
+    case 'architect':
+      return { topTab: 'architect' };
+    case 'workforce':
+      return { topTab: 'workforce' };
+    case 'relations':
+      return { topTab: 'relations' };
     case 'charter':
       return { topTab: 'charter' };
     case 'world':
@@ -100,6 +139,12 @@ export function getTabActionLabel(target: StudioTab, targetFile?: string): strin
       return 'Open Golem Mod';
     case 'builder':
       return 'Open Builder Mod';
+    case 'architect':
+      return 'Open Grand Architect';
+    case 'workforce':
+      return 'Open Village Workforce';
+    case 'relations':
+      return 'Open Villager Relations';
     case 'charter':
       return 'Open Charter Mod';
     case 'world':

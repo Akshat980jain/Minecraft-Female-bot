@@ -38,6 +38,24 @@ import {
   buildBuilderKitZipManifest,
   buildTrailKitZipManifest,
 } from './toolkitZipExporter';
+import {
+  DEFAULT_GRAND_ARCHITECT_CONFIG,
+  sanitizeGrandArchitectModId,
+  type GrandArchitectConfig,
+} from '../types/grandArchitect';
+import { buildGrandArchitectZipManifest } from './grandArchitectZipExporter';
+import {
+  DEFAULT_WORKFORCE_MOD_CONFIG,
+  sanitizeWorkforceModId,
+  type WorkforceModConfig,
+} from '../types/workforceMod';
+import { buildWorkforceZipManifest } from './workforceZipExporter';
+import {
+  DEFAULT_RELATIONS_MOD_CONFIG,
+  sanitizeRelationsModId,
+  type RelationsModConfig,
+} from '../types/relationsMod';
+import { buildRelationsZipManifest } from './relationsZipExporter';
 import { buildBuilderZipManifest } from '../builder/modgen/projectBuilder';
 import { DEFAULT_MOD_OPTIONS as DEFAULT_BUILDER_MOD_OPTIONS, type ModBundleOptions } from '../builder/modgen/types';
 
@@ -53,6 +71,9 @@ export interface BundleMeta {
   watchFolder: string;
   builderKitFolder: string;
   trailKitFolder: string;
+  architectFolder: string;
+  workforceFolder: string;
+  relationsFolder: string;
   readme: string;
   workflowYaml: string;
   gitignore: string;
@@ -75,6 +96,9 @@ export function buildBundleMeta(
   watchConfig: WatchModConfig = DEFAULT_WATCH_MOD_CONFIG,
   builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
   trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
+  architectConfig: GrandArchitectConfig = DEFAULT_GRAND_ARCHITECT_CONFIG,
+  workforceConfig: WorkforceModConfig = DEFAULT_WORKFORCE_MOD_CONFIG,
+  relationsConfig: RelationsModConfig = DEFAULT_RELATIONS_MOD_CONFIG,
 ): BundleMeta {
   const villagerModId = sanitizeModId(villagerConfig.modId);
   const golemModId = sanitizeGolemModId(golemConfig.modId);
@@ -84,6 +108,9 @@ export function buildBundleMeta(
   const watchModId = sanitizeExpansionModId(watchConfig.modId, 'villagewatch');
   const builderKitModId = sanitizeExpansionModId(builderKitConfig.modId, 'builderkit');
   const trailKitModId = sanitizeExpansionModId(trailKitConfig.modId, 'trailkit');
+  const architectModId = sanitizeGrandArchitectModId(architectConfig.modId);
+  const workforceModId = sanitizeWorkforceModId(workforceConfig.modId);
+  const relationsModId = sanitizeRelationsModId(relationsConfig.modId);
 
   const usedFolders = new Set<string>();
   const villagerFolder = uniqueFolder(`${villagerModId}-${villagerConfig.minecraftVersion}`, 'villager', usedFolders);
@@ -94,6 +121,9 @@ export function buildBundleMeta(
   const watchFolder = uniqueFolder(`${watchModId}-${watchConfig.minecraftVersion}`, 'watch', usedFolders);
   const builderKitFolder = uniqueFolder(`${builderKitModId}-${builderKitConfig.minecraftVersion}`, 'builderkit', usedFolders);
   const trailKitFolder = uniqueFolder(`${trailKitModId}-${trailKitConfig.minecraftVersion}`, 'trailkit', usedFolders);
+  const architectFolder = uniqueFolder(`${architectModId}-${architectConfig.minecraftVersion}`, 'architect', usedFolders);
+  const workforceFolder = uniqueFolder(`${workforceModId}-${workforceConfig.minecraftVersion}`, 'workforce', usedFolders);
+  const relationsFolder = uniqueFolder(`${relationsModId}-${relationsConfig.minecraftVersion}`, 'relations', usedFolders);
 
   const uniqueMcVersions = Array.from(
     new Set([
@@ -105,10 +135,13 @@ export function buildBundleMeta(
       watchConfig.minecraftVersion,
       builderKitConfig.minecraftVersion,
       trailKitConfig.minecraftVersion,
+      architectConfig.minecraftVersion,
+      workforceConfig.minecraftVersion,
+      relationsConfig.minecraftVersion,
     ]),
   );
   const mcTag = uniqueMcVersions.join('-');
-  const filename = `all-eight-mods-bundle-${mcTag}.zip`;
+  const filename = `all-11-mods-bundle-${mcTag}.zip`;
 
   const extraMods: ExtraMonoRepoMod[] = [
     {
@@ -171,6 +204,43 @@ export function buildBundleMeta(
       folder: trailKitFolder,
       diagnosticTip: `- **Trail & Camp Kit (\`${trailKitModId}\`):** Carry a **Toolbelt**, **Timber Saw**, **Leaf Rake**, and **Pocket Satchel**, place a **Deposit Lectern** or **Picnic Blanket**, and run \`/${trailKitModId} status\`.`,
     },
+    {
+      jobKey: 'architect',
+      modId: architectModId,
+      modName: architectConfig.modName,
+      modVersion: architectConfig.modVersion,
+      mcVersion: architectConfig.minecraftVersion,
+      targetMcVersion: architectConfig.targetMcVersion,
+      fabricLoaderVersion: architectConfig.fabricLoaderVersion,
+      javaTarget: architectConfig.javaTarget,
+      folder: architectFolder,
+      diagnosticTip: `- **Grand Architect (\`${architectModId}\`):** Place a **Drafting Table** and nearby **Supply Depot** chests, recruit **Mason** workers, or drop JSON blueprints into \`config/${architectModId}/blueprints/\` and run \`/architect reload\`.`,
+    },
+    {
+      jobKey: 'workforce',
+      modId: workforceModId,
+      modName: workforceConfig.modName,
+      modVersion: workforceConfig.modVersion,
+      mcVersion: workforceConfig.minecraftVersion,
+      targetMcVersion: workforceConfig.targetMcVersion,
+      fabricLoaderVersion: workforceConfig.fabricLoaderVersion,
+      javaTarget: workforceConfig.javaTarget,
+      folder: workforceFolder,
+      diagnosticTip: `- **Village Workforce (\`${workforceModId}\`):** Craft the **Workforce Codex** or any of the 18 guild workstations to recruit specialists with interactive GUI panels, and run \`/workforce status\`.`,
+    },
+    {
+      jobKey: 'relations',
+      modId: relationsModId,
+      modName: relationsConfig.modName,
+      modVersion: relationsConfig.modVersion,
+      mcVersion: relationsConfig.minecraftVersion,
+      targetMcVersion: relationsConfig.targetMcVersion,
+      fabricLoaderVersion: relationsConfig.fabricLoaderVersion,
+      javaTarget: relationsConfig.javaTarget,
+      gradleVersion: relationsConfig.gradleVersion,
+      folder: relationsFolder,
+      diagnosticTip: `- **Villager Relations (\`${relationsModId}\`):** Craft an **Altar Stand** for an **Officiant**, a **Registry Board** for Mayor elections & housing map, **Double Beds** + **Nursery Cradles**, and run \`/vrelations info\`.`,
+    },
   ];
 
   const readme = buildMonoRepoReadme({
@@ -225,6 +295,9 @@ export function buildBundleMeta(
     watchFolder,
     builderKitFolder,
     trailKitFolder,
+    architectFolder,
+    workforceFolder,
+    relationsFolder,
     readme,
     workflowYaml,
     gitignore: buildRootGitIgnore(),
@@ -248,6 +321,9 @@ export async function buildBundleZipManifest(
   customInnkeeperSkinUrl?: string | null,
   builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
   trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
+  architectConfig: GrandArchitectConfig = DEFAULT_GRAND_ARCHITECT_CONFIG,
+  workforceConfig: WorkforceModConfig = DEFAULT_WORKFORCE_MOD_CONFIG,
+  relationsConfig: RelationsModConfig = DEFAULT_RELATIONS_MOD_CONFIG,
 ): Promise<ModZipManifest> {
   const [
     villagerManifest,
@@ -258,6 +334,9 @@ export async function buildBundleZipManifest(
     watchManifest,
     builderKitManifest,
     trailKitManifest,
+    architectManifest,
+    workforceManifest,
+    relationsManifest,
   ] = await Promise.all([
     buildModZipManifest(villagerConfig, customTextureUrl, babyTextureOverrides),
     buildGolemZipManifest(golemConfig),
@@ -267,6 +346,9 @@ export async function buildBundleZipManifest(
     buildWatchZipManifest(watchConfig, customCaptainSkinUrl, customInnkeeperSkinUrl),
     buildBuilderKitZipManifest(builderKitConfig),
     buildTrailKitZipManifest(trailKitConfig),
+    buildGrandArchitectZipManifest(architectConfig),
+    buildWorkforceZipManifest(workforceConfig),
+    buildRelationsZipManifest(relationsConfig),
   ]);
   const meta = buildBundleMeta(
     villagerConfig,
@@ -278,6 +360,9 @@ export async function buildBundleZipManifest(
     watchConfig,
     builderKitConfig,
     trailKitConfig,
+    architectConfig,
+    workforceConfig,
+    relationsConfig,
   );
 
   const entries: ZipManifestEntry[] = [
@@ -287,7 +372,7 @@ export async function buildBundleZipManifest(
       group: 'docs',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.readme).byteLength,
-      description: 'Mono-repo guide explaining all eight separate mod folders, Actions builds, Releases, and quick diagnostics.',
+      description: 'Mono-repo guide explaining all eleven separate mod folders, Actions builds, Releases, and quick diagnostics.',
       textContent: meta.readme,
     },
     {
@@ -314,7 +399,7 @@ export async function buildBundleZipManifest(
       group: 'config',
       kind: 'text',
       sizeBytes: textEncoder.encode(meta.workflowYaml).byteLength,
-      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 8 standalone JARs, and publishing Artifacts & GitHub Releases.',
+      description: 'GitHub Actions workflow bootstrapping Gradle wrappers, compiling ALL 11 standalone JARs, and publishing Artifacts & GitHub Releases.',
       textContent: meta.workflowYaml,
     },
   ];
@@ -342,6 +427,15 @@ export async function buildBundleZipManifest(
   }
   for (const entry of trailKitManifest.entries) {
     entries.push({ ...entry, path: `${meta.trailKitFolder}/${entry.path}` });
+  }
+  for (const entry of architectManifest.entries) {
+    entries.push({ ...entry, path: `${meta.architectFolder}/${entry.path}` });
+  }
+  for (const entry of workforceManifest.entries) {
+    entries.push({ ...entry, path: `${meta.workforceFolder}/${entry.path}` });
+  }
+  for (const entry of relationsManifest.entries) {
+    entries.push({ ...entry, path: `${meta.relationsFolder}/${entry.path}` });
   }
 
   const totalBytes = entries.reduce((sum, e) => sum + e.sizeBytes, 0);
@@ -375,6 +469,9 @@ export async function exportBundleModZip(
   customInnkeeperSkinUrl?: string | null,
   builderKitConfig: BuilderKitConfig = DEFAULT_BUILDER_KIT_CONFIG,
   trailKitConfig: TrailKitConfig = DEFAULT_TRAIL_KIT_CONFIG,
+  architectConfig: GrandArchitectConfig = DEFAULT_GRAND_ARCHITECT_CONFIG,
+  workforceConfig: WorkforceModConfig = DEFAULT_WORKFORCE_MOD_CONFIG,
+  relationsConfig: RelationsModConfig = DEFAULT_RELATIONS_MOD_CONFIG,
 ): Promise<{ filename: string; fileCount: number }> {
   const manifest = await buildBundleZipManifest(
     villagerConfig,
@@ -392,6 +489,9 @@ export async function exportBundleModZip(
     customInnkeeperSkinUrl,
     builderKitConfig,
     trailKitConfig,
+    architectConfig,
+    workforceConfig,
+    relationsConfig,
   );
   const zip = new JSZip();
 

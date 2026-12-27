@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "grandarchitect:block/drafting_table_top",
+    "side": "grandarchitect:block/drafting_table_side"
+  }
+}

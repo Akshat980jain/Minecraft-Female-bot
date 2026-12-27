@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/scriptorium_desk_top",
+    "side": "villageworkforce:block/scriptorium_desk_side"
+  }
+}

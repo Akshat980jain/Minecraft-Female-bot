@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ADA",
+    "ICI",
+    "BBB"
+  ],
+  "key": {
+    "A": "minecraft:arrow",
+    "D": "minecraft:dispenser",
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:crossbow",
+    "B": "minecraft:polished_deepslate"
+  },
+  "result": {
+    "id": "villageworkforce:ballista_anvil",
+    "count": 1
+  }
+}

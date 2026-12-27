@@ -71,9 +71,30 @@ public final class BuilderVillagerMod implements ModInitializer {
             }
             if (isBuilder) {
                 if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.sendSystemMessage(Component.literal(
-                        "Builders take orders from a Foreman. Right-click a Foreman to manage builds and materials."
-                    ));
+                    String msg = "Builders take orders from a Foreman. Right-click a Foreman to manage builds and materials.";
+                    serverPlayer.sendOverlayMessage(Component.literal(msg));
+                    int builderId = villager.getId();
+                    String builderName = villager.getName().getString();
+                    serverPlayer.openMenu(new ExtendedMenuProvider<ModScreenHandlers.BuilderStatusPayload>() {
+                        @Override
+                        public ModScreenHandlers.BuilderStatusPayload getScreenOpeningData(ServerPlayer sp) {
+                            return new ModScreenHandlers.BuilderStatusPayload(builderId, builderName, msg);
+                        }
+
+                        @Override
+                        public Component getDisplayName() {
+                            return Component.literal("Builder Status Panel");
+                        }
+
+                        @Override
+                        public AbstractContainerMenu createMenu(int syncId, Inventory playerInv, Player p) {
+                            return new net.buildermod.villager.gui.BuilderStatusScreenHandler(
+                                syncId,
+                                playerInv,
+                                new ModScreenHandlers.BuilderStatusPayload(builderId, builderName, msg)
+                            );
+                        }
+                    });
                 }
                 return InteractionResult.SUCCESS;
             }

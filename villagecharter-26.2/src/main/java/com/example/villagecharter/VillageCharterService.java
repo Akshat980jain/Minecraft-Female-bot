@@ -89,6 +89,45 @@ public final class VillageCharterService {
         ));
     }
 
+    public static void openCharterDashboard(ServerLevel level, ServerPlayer player, BlockPos center) {
+        int scan = 48;
+        AABB box = new AABB(center).inflate(scan, 16, scan);
+        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+        int population = villagers.size();
+        int jobs = 0;
+        int babies = 0;
+        for (Villager v : villagers) {
+            if (v.isBaby()) babies++;
+            if (!v.getVillagerData().profession().is(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE)) {
+                jobs++;
+            }
+        }
+        int beds = countNearbyBeds(level, center, 24);
+        String tier = evaluateTierName(population, beds);
+        int border = computeBorderRadius(population, beds);
+        int claims = DOOR_CLAIMS.getOrDefault(level.dimension(), Map.of()).size();
+        int happiness = Math.min(100, 45 + (beds >= population ? 25 : 0) + (jobs * 4) + (babies * 3));
+        ModScreenHandlers.DashboardPayload payload = new ModScreenHandlers.DashboardPayload(
+            center.immutable(), tier, population, babies, jobs, beds, happiness, border, claims
+        );
+        player.openMenu(new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<ModScreenHandlers.DashboardPayload>() {
+            @Override
+            public ModScreenHandlers.DashboardPayload getScreenOpeningData(ServerPlayer sp) {
+                return payload;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.literal("Town Charter Dashboard");
+            }
+
+            @Override
+            public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int syncId, net.minecraft.world.entity.player.Inventory playerInv, net.minecraft.world.entity.player.Player p) {
+                return new CharterDashboardScreenHandler(syncId, playerInv, payload);
+            }
+        });
+    }
+
     public static void toggleDoorClaim(ServerLevel level, ServerPlayer player, BlockPos pos) {
         Map<BlockPos, String> claims = DOOR_CLAIMS.computeIfAbsent(level.dimension(), k -> new ConcurrentHashMap<>());
         BlockPos key = pos.immutable();

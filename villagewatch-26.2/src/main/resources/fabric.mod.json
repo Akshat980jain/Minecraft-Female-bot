@@ -13,6 +13,9 @@
   "entrypoints": {
     "main": [
       "com.example.villagewatch.VillageWatchMod"
+    ],
+    "client": [
+      "com.example.villagewatch.WatchClient"
     ]
   },
   "mixins": [

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/grading_table_top",
+    "side": "villageworkforce:block/grading_table_side"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "G G",
+    " G "
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" }
+  },
+  "result": { "id": "villagerrelations:wedding_ring_gold", "count": 1 }
+}

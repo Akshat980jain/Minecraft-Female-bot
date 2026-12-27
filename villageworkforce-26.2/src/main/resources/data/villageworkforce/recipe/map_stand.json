@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CMC",
+    "SLS",
+    "OOO"
+  ],
+  "key": {
+    "C": "minecraft:compass",
+    "M": "minecraft:map",
+    "S": "minecraft:stick",
+    "L": "minecraft:spyglass",
+    "O": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "villageworkforce:map_stand",
+    "count": 1
+  }
+}

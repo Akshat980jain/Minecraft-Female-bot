@@ -83,9 +83,30 @@ public final class BuilderVillagerMod implements ModInitializer {
             }
             if (isBuilder) {
                 if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
-                    serverPlayer.sendSystemMessage(Component.literal(
-                        "Builders take orders from a Foreman. Right-click a Foreman to manage builds and materials."
-                    ));
+                    String msg = "Builders take orders from a Foreman. Right-click a Foreman to manage builds and materials.";
+                    serverPlayer.sendOverlayMessage(Component.literal(msg));
+                    int builderId = villager.getId();
+                    String builderName = villager.getName().getString();
+                    serverPlayer.openMenu(new ExtendedMenuProvider<ModScreenHandlers.BuilderStatusPayload>() {
+                        @Override
+                        public ModScreenHandlers.BuilderStatusPayload getScreenOpeningData(ServerPlayer sp) {
+                            return new ModScreenHandlers.BuilderStatusPayload(builderId, builderName, msg);
+                        }
+
+                        @Override
+                        public Component getDisplayName() {
+                            return Component.literal("Builder Status Panel");
+                        }
+
+                        @Override
+                        public AbstractContainerMenu createMenu(int syncId, Inventory playerInv, Player p) {
+                            return new net.buildermod.villager.gui.BuilderStatusScreenHandler(
+                                syncId,
+                                playerInv,
+                                new ModScreenHandlers.BuilderStatusPayload(builderId, builderName, msg)
+                            );
+                        }
+                    });
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -129,6 +150,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import ${PKG}.gui.BuildOrderScreen;
 import ${PKG}.gui.BuilderGuideScreen;
+import ${PKG}.gui.BuilderStatusScreen;
 import ${PKG}.item.BuilderGuideItem;
 import ${PKG}.net.ModPayloads;
 import ${PKG}.registry.ModScreenHandlers;
@@ -137,6 +159,7 @@ public final class BuilderVillagerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuScreens.register(ModScreenHandlers.BUILD_ORDER_HANDLER, BuildOrderScreen::new);
+        MenuScreens.register(ModScreenHandlers.BUILDER_STATUS_HANDLER, BuilderStatusScreen::new);
         BuilderGuideItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new BuilderGuideScreen());
         ModPayloads.registerClient();
     }
@@ -345,6 +368,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.inventory.MenuType;
 import ${PKG}.BuilderVillagerMod;
 import ${PKG}.gui.BuildOrderScreenHandler;
+import ${PKG}.gui.BuilderStatusScreenHandler;
 
 public final class ModScreenHandlers {
     public record OpenPayload(int entityId, boolean isLeader) {
@@ -355,7 +379,20 @@ public final class ModScreenHandlers {
         );
     }
 
+    public record BuilderStatusPayload(int entityId, String builderName, String statusNote) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, BuilderStatusPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeInt(p.entityId);
+                    buf.writeUtf(p.builderName, 64);
+                    buf.writeUtf(p.statusNote, 160);
+                },
+                buf -> new BuilderStatusPayload(buf.readInt(), buf.readUtf(64), buf.readUtf(160))
+            );
+    }
+
     public static MenuType<BuildOrderScreenHandler> BUILD_ORDER_HANDLER;
+    public static MenuType<BuilderStatusScreenHandler> BUILDER_STATUS_HANDLER;
 
     public static void register() {
         BUILD_ORDER_HANDLER = Registry.register(
@@ -363,6 +400,111 @@ public final class ModScreenHandlers {
             BuilderVillagerMod.id("build_order"),
             new ExtendedMenuType<>(BuildOrderScreenHandler::new, OpenPayload.STREAM_CODEC)
         );
+        BUILDER_STATUS_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            BuilderVillagerMod.id("builder_status"),
+            new ExtendedMenuType<>(BuilderStatusScreenHandler::new, BuilderStatusPayload.STREAM_CODEC)
+        );
+    }
+}
+`,
+    },
+    {
+      path: `${BASE}/gui/BuilderStatusScreenHandler.java`,
+      language: 'java',
+      category: 'GUI & Networking',
+      description: 'Container menu syncing an individual Builder worker status snapshot.',
+      content: `package ${PKG}.gui;
+
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import ${PKG}.registry.ModScreenHandlers;
+
+public final class BuilderStatusScreenHandler extends AbstractContainerMenu {
+    public final ModScreenHandlers.BuilderStatusPayload snapshot;
+
+    public BuilderStatusScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.BuilderStatusPayload payload) {
+        super(ModScreenHandlers.BUILDER_STATUS_HANDLER, syncId);
+        this.snapshot = payload;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return true;
+    }
+}
+`,
+    },
+    {
+      path: `${BASE}/gui/BuilderStatusScreen.java`,
+      language: 'java',
+      category: 'GUI & Networking',
+      description: 'Parchment & Blueprint Blue status panel opened when right-clicking a Builder worker.',
+      content: `package ${PKG}.gui;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import ${PKG}.registry.ModScreenHandlers;
+
+public final class BuilderStatusScreen extends AbstractContainerScreen<BuilderStatusScreenHandler> {
+    public BuilderStatusScreen(BuilderStatusScreenHandler handler, Inventory inventory, Component title) {
+        super(handler, inventory, title, 198, 128);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int x = this.leftPos;
+        int y = this.topPos;
+
+        this.addRenderableWidget(
+            Button.builder(Component.literal("Open Guide Book"), btn -> {
+                if (this.minecraft != null) {
+                    this.minecraft.gui.setScreen(new BuilderGuideScreen());
+                }
+            }).bounds(x + 8, y + 92, 108, 18).build()
+        );
+
+        this.addRenderableWidget(
+            Button.builder(Component.literal("Close"), btn -> this.onClose())
+                .bounds(x + 122, y + 92, 68, 18).build()
+        );
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.BuilderStatusPayload s = this.menu.snapshot;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF245075);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
+        graphics.fill(x, y, x + this.imageWidth, y + 16, 0xFF245075);
+        graphics.fill(x, y + 15, x + this.imageWidth, y + 17, 0xFFDFB252);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF8B7E68);
+
+        graphics.text(this.font, s.builderName() + " (Builder)", x + 8, y + 4, 0xFFF4F1EA, false);
+        graphics.text(this.font, "Role: Construction Crew Worker", x + 8, y + 28, 0xFF2C261E, false);
+        graphics.text(this.font, "Right-click a Foreman to assign", x + 8, y + 44, 0xFF245075, false);
+        graphics.text(this.font, "blueprints, coordinates & supplies.", x + 8, y + 56, 0xFF245075, false);
+        graphics.text(this.font, "Tip: Check Guide Book for recipes.", x + 8, y + 74, 0xFF5E5649, false);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
     }
 }
 `,

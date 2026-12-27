@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "villageworkforce",
+  "version": "${version}",
+  "name": "Village Workforce",
+  "description": "18 standalone specialist villager professions across Engineering, Logistics, Nature, and Defense & Lore with interactive GUIs, workstations, textures, and an 8-page Workforce Codex for Minecraft 26.2.",
+  "authors": [
+    "VillagerMod Studio"
+  ],
+  "license": "MIT",
+  "icon": "assets/villageworkforce/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.example.villageworkforce.VillageWorkforceMod"
+    ],
+    "client": [
+      "com.example.villageworkforce.VillageWorkforceClient"
+    ]
+  },
+  "mixins": [
+    "villageworkforce.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "block.villagerrelations.altar_stand": "Altar Stand",
+  "block.villagerrelations.cradle": "Nursery Cradle",
+  "block.villagerrelations.registry_board": "Village Registry Board",
+  "block.villagerrelations.red_double_bed": "Red Double Bed",
+  "block.villagerrelations.white_double_bed": "White Double Bed",
+  "item.villagerrelations.wedding_ring_iron": "Iron Wedding Ring",
+  "item.villagerrelations.wedding_ring_gold": "Gold Wedding Ring",
+  "item.villagerrelations.wedding_ring_diamond": "Diamond Wedding Ring",
+  "item.villagerrelations.divorce_scroll": "Divorce Scroll",
+  "item.villagerrelations.guide_book": "Villager Relations Guide Book",
+  "entity.minecraft.villager.officiant": "Officiant",
+  "screen.villagerrelations.gift_exchange": "Courtship & Affection",
+  "advancements.villagerrelations.first_wedding.title": "Until Death Do Us Part",
+  "advancements.villagerrelations.first_wedding.description": "Hold your first villager wedding ceremony at an Altar Stand.",
+  "advancements.villagerrelations.first_child_raised.title": "Growing Family",
+  "advancements.villagerrelations.first_child_raised.description": "Raise a villager child from a Nursery Cradle to adulthood.",
+  "advancements.villagerrelations.village_mayor_elected.title": "Voice of the Square",
+  "advancements.villagerrelations.village_mayor_elected.description": "Elect a Village Mayor through the Registry Board."
+}

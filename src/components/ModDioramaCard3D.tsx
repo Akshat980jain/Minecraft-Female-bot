@@ -14,12 +14,14 @@ import {
   applyGoldenHourMood,
   createAfterDrawPacer,
   createGoldenHourLighting,
+  createLanternHead,
   createVoxelLantern,
   createVoxelPoppy,
   detectSoftwareGl,
   getGoldenHourPalette,
   type GoldenHourLightRefs,
 } from '../three/goldenHourRig';
+import { renderWorkforceTextureCanvas } from '../utils/workforceTextures';
 import {
   BUILDER_SKIN_URL,
   LEADER_SKIN_URL,
@@ -58,6 +60,7 @@ import {
   createConvertedVillagerDataUrl,
   createMaleVillagerTextureCanvas,
   createRecoloredSkinCanvas,
+  drawCompositedVillagerOverlay,
   extractRgbaFromImage,
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
@@ -90,6 +93,9 @@ export type DioramaKind =
   | 'villager'
   | 'golem'
   | 'builder'
+  | 'architect'
+  | 'workforce'
+  | 'relations'
   | 'charter'
   | 'world'
   | 'watch'
@@ -198,6 +204,9 @@ export function ModDioramaCard3D({
     } else if (kind === 'builder') {
       camera.position.set(1.8, 3.1, 8.6);
       camera.lookAt(0, 1.0, -0.35);
+    } else if (kind === 'relations') {
+      camera.position.set(0.35, 2.75, 7.65);
+      camera.lookAt(0, 0.92, 0.05);
     } else {
       camera.position.set(1.4, 2.5, 7.0);
       camera.lookAt(0, 1.05, 0);
@@ -729,6 +738,452 @@ export function ModDioramaCard3D({
       picnic.group.rotation.y = 0.18;
       flickerLanterns.push(picnic.emberMat);
       stage.add(picnic.group);
+    } else if (kind === 'architect') {
+      const stoneMat = makeMcMat(mcStoneBrickTex());
+      const cobbleMat = makeMcMat(mcCobbleTex());
+      const oakMat = makeMcMat(mcOakPlankTex());
+      const brassMat = makeMcMat(mcBrassTex());
+      const blueMat = new THREE.MeshStandardMaterial({ color: 0x1f3f5b, roughness: 0.7 });
+
+      // Miniature Stone Keep
+      const keep = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.0, 1.5), stoneMat);
+      base.position.set(0, 0.5, -0.35);
+      base.castShadow = true;
+      base.receiveShadow = true;
+      keep.add(base);
+
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.12), blueMat);
+      arch.position.set(0, 0.28, 0.37);
+      keep.add(arch);
+
+      const corners = [
+        [-0.7, -1.05],
+        [0.7, -1.05],
+        [-0.7, 0.35],
+        [0.7, 0.35],
+      ];
+      corners.forEach(([cx, cz]) => {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.55, 0.42), cobbleMat);
+        tower.position.set(cx, 0.775, cz);
+        tower.castShadow = true;
+        keep.add(tower);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.48), stoneMat);
+        cap.position.set(cx, 1.6, cz);
+        keep.add(cap);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.5), brassMat);
+        trim.position.set(cx, 1.48, cz);
+        keep.add(trim);
+      });
+      stage.add(keep);
+
+      // Drafting table & Supply Depot side by side in foreground
+      const table = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.46, 0.56), oakMat);
+      table.position.set(-0.62, 0.23, 0.92);
+      table.castShadow = true;
+      stage.add(table);
+      const sheet = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.04, 0.42), blueMat);
+      sheet.position.set(-0.62, 0.48, 0.92);
+      stage.add(sheet);
+
+      const depot = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.44, 0.52), cobbleMat);
+      depot.position.set(0.68, 0.22, 0.92);
+      depot.castShadow = true;
+      stage.add(depot);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 0.55), brassMat);
+      band.position.set(0.68, 0.32, 0.92);
+      stage.add(band);
+
+      const keepLantern = createLanternHead(darkRef.current, 0.85);
+      keepLantern.group.position.set(0, 1.0, -0.35);
+      flickerLanterns.push(keepLantern.glassMat);
+      stage.add(keepLantern.group);
+    } else if (kind === 'workforce') {
+      const makeTex = (id: string) => {
+        const tex = new THREE.CanvasTexture(renderWorkforceTextureCanvas(id));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        disposables.push(tex);
+        return tex;
+      };
+
+      const stoneMat = makeMcMat(mcStoneBrickTex(41), { roughness: 0.9 });
+      const cobbleMat = makeMcMat(mcCobbleTex(43), { roughness: 0.92 });
+      const darkOakMat = makeMcMat(mcDarkOakTex(47), { roughness: 0.88 });
+      const oakMat = makeMcMat(mcOakPlankTex(49), { roughness: 0.86 });
+      const brassMat = makeMcMat(mcBrassTex(51), { roughness: 0.3, metalness: 0.78 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d0, roughness: 0.28, metalness: 0.8 });
+      const ironMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.42, metalness: 0.65 });
+      const creamMat = makeMcMat(mcWoolTex(61), { roughness: 0.9 });
+
+      // Two-stepped stone guild plaza plinth sitting flush on y = 0
+      const plinthOuter = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.12, 2.55), cobbleMat);
+      plinthOuter.position.set(0, 0.06, 0.08);
+      plinthOuter.receiveShadow = true;
+      stage.add(plinthOuter);
+
+      const plinthInner = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.08, 2.25), stoneMat);
+      plinthInner.position.set(0, 0.16, 0.08);
+      plinthInner.receiveShadow = true;
+      stage.add(plinthInner);
+
+      // Subtle meadow poppies framing the stone plaza corners
+      const flowerSpots: Array<[number, number]> = [
+        [-1.48, 0.96],
+        [1.46, 0.88],
+        [-1.44, -0.78],
+      ];
+      flowerSpots.forEach(([fx, fz]) => {
+        const poppy = createVoxelPoppy();
+        poppy.position.set(fx, 0, fz);
+        stage.add(poppy);
+      });
+
+      // Four real pixel-textured Village Workforce workstations (top + side from actual mod textures!)
+      const stations: Array<{
+        x: number;
+        z: number;
+        topId: string;
+        sideId: string;
+        metal: 'iron' | 'brass';
+        prop: 'pick' | 'emerald' | 'honey' | 'codex';
+      }> = [
+        { x: -0.68, z: -0.52, topId: 'ws_quarry_bench_top', sideId: 'ws_quarry_bench_side', metal: 'iron', prop: 'pick' },
+        { x: 0.68, z: -0.52, topId: 'ws_ledger_chest_top', sideId: 'ws_ledger_chest_side', metal: 'brass', prop: 'emerald' },
+        { x: -0.68, z: 0.68, topId: 'ws_apiary_rack_top', sideId: 'ws_apiary_rack_side', metal: 'brass', prop: 'honey' },
+        { x: 0.68, z: 0.68, topId: 'ws_arcane_lectern_top', sideId: 'ws_arcane_lectern_side', metal: 'brass', prop: 'codex' },
+      ];
+
+      stations.forEach(({ x, z, topId, sideId, metal, prop }) => {
+        const wsGroup = new THREE.Group();
+        wsGroup.position.set(x, 0.2, z);
+
+        const sideMat = makeMcMat(makeTex(sideId), { roughness: 0.84 });
+        const topMat = makeMcMat(makeTex(topId), { roughness: 0.72 });
+        const bottomMat = darkOakMat;
+
+        // Multi-face Minecraft block (right, left, top, bottom, front, back)
+        const block = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.64, 0.68),
+          [sideMat, sideMat, topMat, bottomMat, sideMat, sideMat],
+        );
+        block.position.y = 0.32;
+        block.castShadow = true;
+        block.receiveShadow = true;
+        wsGroup.add(block);
+
+        // Dark-oak corner feet / plinth lip for silhouette depth
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.06, 0.71), darkOakMat);
+        foot.position.y = 0.03;
+        foot.castShadow = true;
+        wsGroup.add(foot);
+
+        // Sleek low-profile riveted corner studs matching each workstation's metal
+        const capMat = metal === 'iron' ? ironMat : brassMat;
+        const rivetCoords: Array<[number, number]> = [
+          [-0.315, -0.315],
+          [0.315, -0.315],
+          [-0.315, 0.315],
+          [0.315, 0.315],
+        ];
+        rivetCoords.forEach(([rx, rz]) => {
+          const rivet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), capMat);
+          rivet.position.set(rx, 0.64, rz);
+          wsGroup.add(rivet);
+        });
+
+        // Distinct multi-part miniature 3D prop on top of each workstation
+        if (prop === 'pick') {
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.34), oakMat);
+          handle.position.set(0.01, 0.663, 0.03);
+          handle.rotation.y = 0.55;
+          const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.065), steelMat);
+          head.position.set(-0.075, 0.668, -0.1);
+          head.rotation.y = 0.55;
+          const ore = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.1), cobbleMat);
+          ore.position.set(0.16, 0.68, 0.14);
+          wsGroup.add(handle, head, ore);
+        } else if (prop === 'emerald') {
+          const emMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.22, metalness: 0.18 });
+          const bar1 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.1), emMat);
+          bar1.position.set(-0.1, 0.69, 0.05);
+          const bar2 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.09), brassMat);
+          bar2.position.set(0.1, 0.675, -0.05);
+          const scroll = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.07), creamMat);
+          scroll.position.set(0.02, 0.66, 0.15);
+          scroll.rotation.y = -0.22;
+          wsGroup.add(bar1, bar2, scroll);
+        } else if (prop === 'honey') {
+          const jarMat = new THREE.MeshStandardMaterial({ color: 0xd98a16, roughness: 0.2, metalness: 0.06 });
+          const jar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.19, 0.16), jarMat);
+          jar.position.set(-0.04, 0.735, 0.01);
+          const label = new THREE.Mesh(new THREE.BoxGeometry(0.168, 0.065, 0.168), creamMat);
+          label.position.set(-0.04, 0.725, 0.01);
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.18), darkOakMat);
+          lid.position.set(-0.04, 0.848, 0.01);
+          const comb = new THREE.Mesh(
+            new THREE.BoxGeometry(0.12, 0.07, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }),
+          );
+          comb.position.set(0.14, 0.675, 0.11);
+          comb.rotation.y = 0.35;
+          wsGroup.add(jar, label, lid, comb);
+        } else {
+          const crystalMat = new THREE.MeshStandardMaterial({
+            color: 0xa855f7,
+            emissive: 0x6b21a8,
+            emissiveIntensity: 0.52,
+            roughness: 0.18,
+          });
+          const cover = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.24), darkOakMat);
+          cover.position.set(0, 0.665, 0);
+          cover.rotation.x = -0.14;
+          const pages = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.035, 0.2), creamMat);
+          pages.position.set(0, 0.688, 0);
+          pages.rotation.x = -0.14;
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), crystalMat);
+          gem.position.set(0, 0.83, -0.02);
+          wsGroup.add(cover, pages, gem);
+        }
+
+        stage.add(wsGroup);
+      });
+
+      // Central Guild Monument: stone pedestal + timber post + textured navy/gold guild crest banner + flush lantern head
+      const centerBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.2, 0.56), stoneMat);
+      centerBase.position.set(0, 0.3, 0.06);
+      centerBase.castShadow = true;
+      stage.add(centerBase);
+
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.38, 0.2), darkOakMat);
+      post.position.set(0, 1.09, 0.06);
+      post.castShadow = true;
+      stage.add(post);
+
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.09, 0.1), brassMat);
+      crossbar.position.set(0, 1.54, 0.16);
+      stage.add(crossbar);
+
+      const bannerTex = makeTex('icon');
+      const bannerCloth = makeMcMat(bannerTex, { roughness: 0.72 });
+      const bannerBack = makeMcMat(mcFabricTex('#182a42', '#0f1c2e', '#243c5c', 77), { roughness: 0.84 });
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.54, 0.6, 0.06),
+        [bannerBack, bannerBack, bannerBack, bannerBack, bannerCloth, bannerBack],
+      );
+      banner.position.set(0, 1.21, 0.18);
+      banner.castShadow = true;
+      stage.add(banner);
+
+      const capPlate = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.32), stoneMat);
+      capPlate.position.set(0, 1.82, 0.06);
+      stage.add(capPlate);
+
+      const guildLantern = createLanternHead(darkRef.current, 0.88);
+      guildLantern.group.position.set(0, 1.86, 0.06);
+      flickerLanterns.push(guildLantern.glassMat);
+      stage.add(guildLantern.group);
+    } else if (kind === 'relations') {
+      const loadPngTex = (url: string, fallbackHex: string | null = '#8c6a43', size = 32) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx && fallbackHex) {
+          ctx.fillStyle = fallbackHex;
+          ctx.fillRect(0, 0, size, size);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        disposables.push(tex);
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          if (disposed || !ctx) return;
+          ctx.imageSmoothingEnabled = false;
+          ctx.clearRect(0, 0, size, size);
+          ctx.drawImage(img, 0, 0, size, size);
+          tex.needsUpdate = true;
+          renderer.render(scene, camera);
+        };
+        img.src = url;
+        return tex;
+      };
+
+      const maleBaseCanvas = createMaleVillagerTextureCanvas();
+      const loadCompSkinTex = (url: string) => {
+        const size = 128;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(maleBaseCanvas, 0, 0, size, size);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.NearestFilter;
+        tex.generateMipmaps = false;
+        disposables.push(tex);
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          if (disposed || !ctx) return;
+          drawCompositedVillagerOverlay(ctx, img, maleBaseCanvas, size);
+          tex.needsUpdate = true;
+          renderer.render(scene, camera);
+        };
+        img.src = url;
+        return tex;
+      };
+
+      const stoneMat = makeMcMat(mcStoneBrickTex(101), { roughness: 0.9 });
+      const cobbleMat = makeMcMat(mcCobbleTex(103), { roughness: 0.92 });
+      const darkOakMat = makeMcMat(mcDarkOakTex(107), { roughness: 0.88 });
+      const oakMat = makeMcMat(mcOakPlankTex(109), { roughness: 0.86 });
+      const brassMat = makeMcMat(mcBrassTex(113), { roughness: 0.25, metalness: 0.82 });
+      const creamMat = makeMcMat(mcWoolTex(127), { roughness: 0.92 });
+      const roseMat = new THREE.MeshStandardMaterial({ color: 0xb93753, roughness: 0.72 });
+
+      // Wide stepped stone courtyard plinth with generous breathing room
+      const outer = new THREE.Mesh(new THREE.BoxGeometry(3.65, 0.12, 3.0), cobbleMat);
+      outer.position.set(0, 0.06, 0.05);
+      outer.receiveShadow = true;
+      stage.add(outer);
+
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.08, 2.65), stoneMat);
+      inner.position.set(0, 0.16, 0.05);
+      inner.receiveShadow = true;
+      stage.add(inner);
+
+      // Altar Stand (center-back, fully unobstructed from the couple)
+      const altarTop = makeMcMat(loadPngTex('/assets/relations/textures/block/altar_stand_top.png'), { roughness: 0.65 });
+      const altarSide = makeMcMat(loadPngTex('/assets/relations/textures/block/altar_stand_side.png'), { roughness: 0.82 });
+      const altar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.72, 0.56),
+        [altarSide, altarSide, altarTop, darkOakMat, altarSide, altarSide],
+      );
+      altar.position.set(0, 0.56, -0.34);
+      altar.castShadow = true;
+      altar.receiveShadow = true;
+      stage.add(altar);
+
+      // Compact floating gold wedding ring & ruby gem cleanly below Officiant's face
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.032, 8, 18), brassMat);
+      ring.position.set(0, 1.07, -0.34);
+      ring.rotation.y = 0.35;
+      ring.castShadow = true;
+      stage.add(ring);
+      const heartGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.052, 0),
+        new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.5, roughness: 0.2 }),
+      );
+      heartGem.position.set(0, 1.22, -0.34);
+      stage.add(heartGem);
+
+      // Framed real mod icon crest stand (back-left corner, symmetric to altar lantern)
+      const crestPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 0.12), darkOakMat);
+      crestPost.position.set(-1.22, 0.63, -0.92);
+      const crestBack = makeMcMat(mcFabricTex('#4c1c28', '#33121b', '#692737', 131), { roughness: 0.82 });
+      const crestFront = makeMcMat(loadPngTex('/assets/relations/icon.png', '#4c1c28', 128), { roughness: 0.65 });
+      const crest = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.5, 0.06),
+        [crestBack, crestBack, crestBack, crestBack, crestFront, crestBack],
+      );
+      crest.position.set(-1.22, 1.18, -0.84);
+      crest.castShadow = true;
+      stage.add(crestPost, crest);
+
+      // Symmetric warm lantern post (back-right corner)
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.15, 0.15), oakMat);
+      post.position.set(1.22, 0.77, -0.92);
+      post.castShadow = true;
+      const altarLantern = createLanternHead(darkRef.current, 0.82);
+      altarLantern.group.position.set(1.22, 1.35, -0.92);
+      flickerLanterns.push(altarLantern.glassMat);
+      stage.add(post, altarLantern.group);
+
+      // Registry Board (outer front-left edge, angled inward)
+      const boardTop = makeMcMat(loadPngTex('/assets/relations/textures/block/registry_board_top.png'), { roughness: 0.72 });
+      const boardSide = makeMcMat(loadPngTex('/assets/relations/textures/block/registry_board_side.png'), { roughness: 0.84 });
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.58, 0.52),
+        [boardSide, boardSide, boardTop, darkOakMat, boardSide, boardSide],
+      );
+      board.position.set(-1.26, 0.49, 0.56);
+      board.rotation.y = 0.22;
+      board.castShadow = true;
+      board.receiveShadow = true;
+      stage.add(board);
+
+      // Nursery Cradle (outer front-right edge, angled inward)
+      const cradleMat = makeMcMat(loadPngTex('/assets/relations/textures/block/cradle_wood.png'), { roughness: 0.84 });
+      const cradleGroup = new THREE.Group();
+      cradleGroup.position.set(1.24, 0.34, 0.62);
+      cradleGroup.rotation.y = -0.22;
+      const cradleBase = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.28, 0.48), cradleMat);
+      cradleBase.castShadow = true;
+      const blanket = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.36), roseMat);
+      blanket.position.set(0.02, 0.16, 0);
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.32), creamMat);
+      pillow.position.set(-0.18, 0.17, 0);
+      cradleGroup.add(cradleBase, blanket, pillow);
+      stage.add(cradleGroup);
+
+      // 3D Villager Relations characters with composited base skins (so Mayor keeps full head/eyes/nose!)
+      const officiantUrl = '/assets/relations/textures/entity/villager/profession/officiant.png';
+      const brideUrl = '/assets/relations/textures/entity/villager/overlay/bride_flower_crown.png';
+      const mayorUrl = '/assets/relations/textures/entity/villager/overlay/mayor_sash.png';
+
+      const officiant = buildVillagerModel(
+        loadCompSkinTex(officiantUrl),
+        loadPngTex(officiantUrl, null, 128),
+        false,
+      );
+      officiant.group.scale.setScalar(0.044);
+      officiant.group.position.set(0, 0.2, -0.96);
+
+      const bride = buildVillagerModel(
+        loadCompSkinTex(brideUrl),
+        loadPngTex(brideUrl, null, 128),
+        false,
+      );
+      bride.group.scale.setScalar(0.041);
+      bride.group.position.set(-0.46, 0.2, 0.68);
+      bride.group.rotation.y = 0.2;
+      npcHeadRef = bride.head;
+
+      const mayor = buildVillagerModel(
+        loadCompSkinTex(mayorUrl),
+        loadPngTex(mayorUrl, null, 128),
+        false,
+      );
+      mayor.group.scale.setScalar(0.041);
+      mayor.group.position.set(0.46, 0.2, 0.68);
+      mayor.group.rotation.y = -0.2;
+      npcHead2Ref = mayor.head;
+
+      stage.add(officiant.group, bride.group, mayor.group);
+
+      // Romantic meadow poppies cleanly outside the stone plinth
+      ([
+        [-2.08, 1.18],
+        [2.08, 1.12],
+        [-2.02, -0.98],
+        [2.02, -0.92],
+      ] as Array<[number, number]>).forEach(([fx, fz]) => {
+        const poppy = createVoxelPoppy();
+        poppy.position.set(fx, 0, fz);
+        stage.add(poppy);
+      });
     }
 
     const ro = new ResizeObserver(() => {

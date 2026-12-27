@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "PBI",
+    " G "
+  ],
+  "key": {
+    "S": "grandarchitect:blueprint_scroll",
+    "P": "minecraft:paper",
+    "B": "minecraft:book",
+    "I": "minecraft:ink_sac",
+    "G": "minecraft:gold_nugget"
+  },
+  "result": {
+    "id": "grandarchitect:architect_codex",
+    "count": 1
+  }
+}

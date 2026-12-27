@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  DEFAULT_RELATIONS_MOD_CONFIG,
+  RELATIONS_GUIDE_PAGES,
+  RELATIONS_TEXTURE_SPECS,
+  sanitizeRelationsModId,
+  sanitizeRelationsPackage,
+} from '../types/relationsMod';
+import { runAutomatedSpecTests } from './relationsEngine';
+import { generateRelationsModFiles } from './relationsModGenerator';
+
+test('Villager Relations automated specification GameTests all pass (9/9)', () => {
+  const results = runAutomatedSpecTests();
+  assert.equal(results.length, 9);
+  for (const r of results) {
+    assert.equal(r.passed, true, `Spec test failed: ${r.name} — ${r.detail}`);
+  }
+});
+
+test('RELATIONS_TEXTURE_SPECS defines 18 unique PNGs mirrored in public/ and villagerrelations-26.2/', () => {
+  assert.equal(RELATIONS_TEXTURE_SPECS.length, 18);
+  assert.equal(RELATIONS_GUIDE_PAGES.length, 7);
+
+  const relPaths = new Set(RELATIONS_TEXTURE_SPECS.map((t) => t.relPath));
+  assert.equal(relPaths.size, 18);
+
+  for (const spec of RELATIONS_TEXTURE_SPECS) {
+    const publicPath = `public${spec.url}`;
+    const modPath = `villagerrelations-26.2/src/main/resources/assets/villagerrelations/${spec.relPath}`;
+    assert.ok(fs.existsSync(publicPath), `Missing public texture: ${publicPath}`);
+    assert.ok(fs.existsSync(modPath), `Missing mod resource texture: ${modPath}`);
+  }
+});
+
+test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json, and config overrides', () => {
+  assert.equal(sanitizeRelationsModId('Villager Relations!'), 'villagerrelations');
+  assert.equal(sanitizeRelationsPackage('Com.Example.My-Mod'), 'com.example.mymod');
+
+  const files = generateRelationsModFiles({
+    ...DEFAULT_RELATIONS_MOD_CONFIG,
+    modName: 'Villager Relations Custom',
+    modVersion: '1.2.3',
+    giveGuideBookOnJoin: false,
+  });
+
+  assert.equal(files.length, 62);
+  const byPath = new Map(files.map((f) => [f.path, f.content]));
+
+  const gradleProps = byPath.get('gradle.properties') ?? '';
+  assert.ok(gradleProps.includes('mod_version=1.2.3'));
+  assert.ok(gradleProps.includes('minecraft_version=26.2'));
+  assert.ok(gradleProps.includes('java_version=25'));
+  assert.ok(gradleProps.includes('loom_version=1.20.2'));
+
+  const modJson = JSON.parse(byPath.get('src/main/resources/fabric.mod.json') ?? '{}');
+  assert.equal(modJson.id, 'villagerrelations');
+  assert.equal(modJson.name, 'Villager Relations Custom');
+
+  const configJson = JSON.parse(byPath.get('config/villagerrelations.json') ?? '{}');
+  assert.equal(configJson.guideBook?.giveOnFirstJoin, false);
+
+  const workflow = byPath.get('.github/workflows/build.yml') ?? '';
+  assert.ok(workflow.includes("java-version: '25'") || workflow.includes('java-version: 25') || workflow.includes('25'));
+});
+
+test('on-disk villagerrelations-26.2 directory includes build.gradle, fabric.mod.json, and CI workflow', () => {
+  assert.ok(fs.existsSync('villagerrelations-26.2/build.gradle'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/settings.gradle'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/gradle.properties'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/fabric.mod.json'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/.github/workflows/build.yml'));
+});
+
+test('RELATIONS catalog accurately covers all 14 modules, 6 suggested mod hooks, and 16 professions/roles', async () => {
+  const {
+    RELATIONS_COMPAT_MODS,
+    RELATIONS_INCLUDED_MODULES,
+    RELATIONS_PROFESSIONS,
+  } = await import('../types/relationsMod');
+
+  // 14 unique modules whose primaryFile exists in generated files
+  assert.equal(RELATIONS_INCLUDED_MODULES.length, 14);
+  assert.equal(new Set(RELATIONS_INCLUDED_MODULES.map((m) => m.id)).size, 14);
+  const generatedPaths = new Set(generateRelationsModFiles(DEFAULT_RELATIONS_MOD_CONFIG).map((f) => f.path));
+  for (const mod of RELATIONS_INCLUDED_MODULES) {
+    assert.ok(generatedPaths.has(mod.primaryFile), `Missing primaryFile for module ${mod.id}: ${mod.primaryFile}`);
+  }
+
+  // 6 companion mods match fabric.mod.json "suggests" keys exactly
+  const fabricMod = JSON.parse(fs.readFileSync('villagerrelations-26.2/src/main/resources/fabric.mod.json', 'utf8'));
+  const suggestedIds = Object.keys(fabricMod.suggests ?? {}).sort();
+  const catalogIds = RELATIONS_COMPAT_MODS.map((m) => m.modId).sort();
+  assert.deepEqual(catalogIds, suggestedIds);
+
+  // 16 professions/roles: 1 custom (Officiant), 4 overlays, 8 vanilla, 3 companion hooks
+  assert.equal(RELATIONS_PROFESSIONS.length, 16);
+  assert.equal(RELATIONS_PROFESSIONS.filter((p) => p.group === 'custom').length, 1);
+  assert.equal(RELATIONS_PROFESSIONS.filter((p) => p.group === 'overlay').length, 4);
+  assert.equal(RELATIONS_PROFESSIONS.filter((p) => p.group === 'vanilla').length, 8);
+  assert.equal(RELATIONS_PROFESSIONS.filter((p) => p.group === 'companion').length, 3);
+  for (const prof of RELATIONS_PROFESSIONS) {
+    if (prof.textureUrl) {
+      assert.ok(fs.existsSync(`public${prof.textureUrl}`), `Missing profession texture: public${prof.textureUrl}`);
+    }
+  }
+});

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/ledger_chest_top",
+    "side": "villageworkforce:block/ledger_chest_side"
+  }
+}

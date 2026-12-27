@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/wiring_bench_top",
+    "side": "villageworkforce:block/wiring_bench_side"
+  }
+}

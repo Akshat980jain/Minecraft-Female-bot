@@ -217,6 +217,7 @@ Run \`./gradlew build\` (Java ${config.javaTarget} / Gradle 9.5.0) or push to Gi
         environment: '*',
         entrypoints: {
           main: [`${pkg}.VillageWorldMod`],
+          client: [`${pkg}.WorldClient`],
         },
         mixins: [`${modId}.mixins.json`],
         depends: {
@@ -280,12 +281,19 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -299,8 +307,8 @@ public final class VillageWorldMod implements ModInitializer {
     public static final int LANTERN_SPACING = ${config.lanternSpacing};
     public static final boolean ENABLE_BARNKEEPER = ${config.enableBarnkeeperProfession};
     public static final boolean ENABLE_ANIMAL_HERDING = ${config.enableAnimalHerding};
-    public static final boolean ENABLE_NAMED_PETS = ${config.enableNamedVillagePets};
-    public static final int HERD_RADIUS = ${config.herdRadius};
+    public static boolean ENABLE_NAMED_PETS = ${config.enableNamedVillagePets};
+    public static int HERD_RADIUS = ${config.herdRadius};
     public static final boolean ENABLE_WEATHER_OUTFITS = ${config.enableWeatherOutfits};
     public static final boolean ENABLE_STORM_UMBRELLAS = ${config.enableStormUmbrellas};
     public static final boolean ENABLE_DUSK_LANTERNS = ${config.enableDuskLanterns};
@@ -310,6 +318,36 @@ public final class VillageWorldMod implements ModInitializer {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
+    public static void openBarnkeeperPanel(ServerLevel level, ServerPlayer sp, BlockPos anchor, int entityId) {
+        int animals = BarnkeeperService.countNearbyLivestock(level, anchor);
+        String weather = level.isThundering() ? "Thunderstorm" : (level.isRaining() ? "Rain" : "Clear");
+        String umbrella = ENABLE_STORM_UMBRELLAS ? "Umbrella ON" : "Umbrella OFF";
+        var payload = new ModScreenHandlers.BarnkeeperPayload(
+            anchor,
+            entityId,
+            animals,
+            HERD_RADIUS,
+            ENABLE_NAMED_PETS,
+            weather + " / " + umbrella
+        );
+        sp.openMenu(new ExtendedMenuProvider<ModScreenHandlers.BarnkeeperPayload>() {
+            @Override
+            public ModScreenHandlers.BarnkeeperPayload getScreenOpeningData(ServerPlayer player) {
+                return payload;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.literal("Barnkeeper Field Desk");
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int syncId, Inventory inv, Player player) {
+                return new BarnkeeperScreenHandler(syncId, inv, payload);
+            }
+        });
+    }
+
     @Override
     public void onInitialize() {
         LOGGER.info("Initializing {} ({} / MC ${config.minecraftVersion})", "${config.modName}", MOD_ID);
@@ -317,6 +355,20 @@ public final class VillageWorldMod implements ModInitializer {
         if (ENABLE_BARNKEEPER) {
             ModProfessions.register();
         }
+        ModScreenHandlers.register();
+        ModPayloads.registerServer();
+
+        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
+            if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+            if (!(entity instanceof Villager villager)) return InteractionResult.PASS;
+            if (villager.getVillagerData().profession().is(ModProfessions.BARNKEEPER_KEY)) {
+                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    openBarnkeeperPanel(serverLevel, sp, villager.blockPosition(), villager.getId());
+                }
+                return InteractionResult.SUCCESS;
+            }
+            return InteractionResult.PASS;
+        });
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -329,7 +381,7 @@ public final class VillageWorldMod implements ModInitializer {
             }
             if (ENABLE_ANIMAL_HERDING && level.getBlockState(pos).is(ModBlocks.FEED_TROUGH)) {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-                    BarnkeeperService.herdAnimalsToward(serverLevel, pos, sp);
+                    openBarnkeeperPanel(serverLevel, sp, pos, -1);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -348,6 +400,321 @@ public final class VillageWorldMod implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             VillageWorldCommand.register(dispatcher)
         );
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/WorldClient.java`,
+    'java',
+    'client',
+    'Client entrypoint registering the Barnkeeper Field Desk screen.',
+    `package ${pkg};
+
+import net.fabricmc.api.ClientModInitializer;
+import net.minecraft.client.gui.screens.MenuScreens;
+
+public final class WorldClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        MenuScreens.register(ModScreenHandlers.BARNKEEPER_HANDLER, BarnkeeperScreen::new);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModScreenHandlers.java`,
+    'java',
+    'common',
+    'Registers ExtendedMenuType for Barnkeeper Field Desk panel.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.inventory.MenuType;
+
+public final class ModScreenHandlers {
+    public static MenuType<BarnkeeperScreenHandler> BARNKEEPER_HANDLER;
+
+    private ModScreenHandlers() {}
+
+    public static void register() {
+        BARNKEEPER_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            VillageWorldMod.id("barnkeeper_panel"),
+            new ExtendedMenuType<>(BarnkeeperScreenHandler::new, BarnkeeperPayload.STREAM_CODEC)
+        );
+    }
+
+    public record BarnkeeperPayload(
+        BlockPos anchor,
+        int entityId,
+        int animalCount,
+        int herdRadius,
+        boolean namedPetsEnabled,
+        String weatherStatus
+    ) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, BarnkeeperPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.anchor);
+                    buf.writeInt(p.entityId);
+                    buf.writeInt(p.animalCount);
+                    buf.writeInt(p.herdRadius);
+                    buf.writeBoolean(p.namedPetsEnabled);
+                    buf.writeUtf(p.weatherStatus, 64);
+                },
+                buf -> new BarnkeeperPayload(
+                    buf.readBlockPos(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readBoolean(),
+                    buf.readUtf(64)
+                )
+            );
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModPayloads.java`,
+    'java',
+    'common',
+    'Serverbound payloads for Barnkeeper herding, pet naming, and Road & Bridge survey actions.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class ModPayloads {
+    private ModPayloads() {}
+
+    public record WorldActionC2S(BlockPos anchor, int entityId, String action, int value) implements CustomPacketPayload {
+        public static final Type<WorldActionC2S> TYPE = new Type<>(VillageWorldMod.id("world_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WorldActionC2S> CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.anchor);
+                    buf.writeInt(p.entityId);
+                    buf.writeUtf(p.action, 32);
+                    buf.writeInt(p.value);
+                },
+                buf -> new WorldActionC2S(buf.readBlockPos(), buf.readInt(), buf.readUtf(32), buf.readInt())
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void registerServer() {
+        PayloadTypeRegistry.serverboundPlay().register(WorldActionC2S.TYPE, WorldActionC2S.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(WorldActionC2S.TYPE, (pkt, context) -> {
+            ServerPlayer player = context.player();
+            if (!(player.level() instanceof ServerLevel level)) return;
+            context.server().execute(() -> {
+                switch (pkt.action()) {
+                    case "herd" -> {
+                        BarnkeeperService.herdAnimalsToward(level, pkt.anchor(), player);
+                        VillageWorldMod.openBarnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "herd_radius" -> {
+                        VillageWorldMod.HERD_RADIUS = Math.max(10, Math.min(36, VillageWorldMod.HERD_RADIUS + pkt.value()));
+                        VillageWorldMod.openBarnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "toggle_pets" -> {
+                        VillageWorldMod.ENABLE_NAMED_PETS = !VillageWorldMod.ENABLE_NAMED_PETS;
+                        VillageWorldMod.openBarnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    case "survey_roads" -> {
+                        RoadPlannerService.planRoadsAround(level, pkt.anchor(), player);
+                        VillageWorldMod.openBarnkeeperPanel(level, player, pkt.anchor(), pkt.entityId());
+                    }
+                    default -> {}
+                }
+            });
+        });
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/BarnkeeperScreenHandler.java`,
+    'java',
+    'common',
+    'Container menu backing Barnkeeper Field Desk and 9-slot Feed & Lead tray.',
+    `package ${pkg};
+
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class BarnkeeperScreenHandler extends AbstractContainerMenu {
+    public final ModScreenHandlers.BarnkeeperPayload snapshot;
+    public final Container feedTray = new SimpleContainer(9);
+
+    public BarnkeeperScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.BarnkeeperPayload payload) {
+        super(ModScreenHandlers.BARNKEEPER_HANDLER, syncId);
+        this.snapshot = payload;
+
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(this.feedTray, col, 29 + col * 18, 108));
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 29 + col * 18, 138 + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(playerInv, col, 29 + col * 18, 196));
+        }
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        ItemStack copy = ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        if (slot != null && slot.hasItem()) {
+            ItemStack stack = slot.getItem();
+            copy = stack.copy();
+            if (index < 9) {
+                if (!this.moveItemStackTo(stack, 9, this.slots.size(), true)) {
+                    return ItemStack.EMPTY;
+                }
+            } else if (!this.moveItemStackTo(stack, 0, 9, false)) {
+                return ItemStack.EMPTY;
+            }
+            if (stack.isEmpty()) {
+                slot.setByPlayer(ItemStack.EMPTY);
+            } else {
+                slot.setChanged();
+            }
+        }
+        return copy;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return true;
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        this.clearContainer(player, this.feedTray);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/BarnkeeperScreen.java`,
+    'java',
+    'client',
+    'Forest Green & Parchment Barnkeeper Field Desk GUI with herding, survey trigger, and 9-slot Feed & Lead tray.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class BarnkeeperScreen extends AbstractContainerScreen<BarnkeeperScreenHandler> {
+    public BarnkeeperScreen(BarnkeeperScreenHandler handler, Inventory inv, Component title) {
+        super(handler, inv, title, 220, 220);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.BarnkeeperPayload s = this.menu.snapshot;
+
+        this.addRenderableWidget(Button.builder(Component.literal("-"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WorldActionC2S(s.anchor(), s.entityId(), "herd_radius", -2))
+        ).bounds(x + 128, y + 36, 20, 16).build());
+        this.addRenderableWidget(Button.builder(Component.literal("+"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WorldActionC2S(s.anchor(), s.entityId(), "herd_radius", 2))
+        ).bounds(x + 190, y + 36, 20, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Named Pets: " + (s.namedPetsEnabled() ? "ON" : "OFF")), b ->
+            ClientPlayNetworking.send(new ModPayloads.WorldActionC2S(s.anchor(), s.entityId(), "toggle_pets", 0))
+        ).bounds(x + 10, y + 56, 102, 16).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Herd Animals"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WorldActionC2S(s.anchor(), s.entityId(), "herd", 0))
+        ).bounds(x + 10, y + 76, 98, 18).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Survey Roads"), b ->
+            ClientPlayNetworking.send(new ModPayloads.WorldActionC2S(s.anchor(), s.entityId(), "survey_roads", 0))
+        ).bounds(x + 112, y + 76, 98, 18).build());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.BarnkeeperPayload s = this.menu.snapshot;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF2B6F4B);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF2F0E8);
+        graphics.fill(x, y, x + this.imageWidth, y + 18, 0xFF2B6F4B);
+        graphics.fill(x, y + 17, x + this.imageWidth, y + 19, 0xFFC59B3B);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF475248);
+
+        graphics.text(this.font, "Barnkeeper Field Desk", x + 10, y + 5, 0xFFF4F7F2, false);
+        graphics.text(this.font, "Livestock Nearby: " + s.animalCount(), x + 10, y + 24, 0xFF243026, false);
+        graphics.text(this.font, "Herd Radius:", x + 10, y + 40, 0xFF243026, false);
+        graphics.text(this.font, s.herdRadius() + "m", x + 158, y + 40, 0xFF2B6F4B, false);
+        graphics.text(this.font, s.weatherStatus(), x + 116, y + 60, 0xFF4B6155, false);
+        graphics.text(this.font, "Feed & Lead Tray", x + 29, y + 98, 0xFF4E5B50, false);
+        graphics.text(this.font, "Inventory", x + 29, y + 128, 0xFF4E5B50, false);
+
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 107);
+        }
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                drawSlotFrame(graphics, x + 28 + col * 18, y + 137 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 28 + col * 18, y + 195);
+        }
+    }
+
+    private void drawSlotFrame(GuiGraphicsExtractor graphics, int sx, int sy) {
+        graphics.fill(sx, sy, sx + 18, sy + 18, 0xFF7B857C);
+        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFFE2E6DD);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
     }
 }
 `,
@@ -629,6 +996,15 @@ public final class BarnkeeperService {
     };
 
     private BarnkeeperService() {}
+
+    public static int countNearbyLivestock(ServerLevel level, BlockPos target) {
+        AABB box = new AABB(target).inflate(VillageWorldMod.HERD_RADIUS, 8, VillageWorldMod.HERD_RADIUS);
+        int count = 0;
+        for (Animal animal : level.getEntitiesOfClass(Animal.class, box)) {
+            if (isFarmLivestock(animal)) count++;
+        }
+        return count;
+    }
 
     public static void herdAnimalsToward(ServerLevel level, BlockPos target, ServerPlayer player) {
         AABB box = new AABB(target).inflate(VillageWorldMod.HERD_RADIUS, 8, VillageWorldMod.HERD_RADIUS);

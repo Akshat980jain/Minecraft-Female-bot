@@ -12,6 +12,17 @@ import net.minecraft.world.phys.AABB;
 public final class WatchPatrolService {
     private WatchPatrolService() {}
 
+    public static int countNearbyGuards(ServerLevel level, BlockPos center) {
+        AABB box = new AABB(center).inflate(VillageWatchMod.PATROL_RADIUS, 8, VillageWatchMod.PATROL_RADIUS);
+        int guards = 0;
+        for (Villager v : level.getEntitiesOfClass(Villager.class, box)) {
+            if (v.getVillagerData().profession().is(ModProfessions.WATCH_CAPTAIN_KEY)) {
+                guards++;
+            }
+        }
+        return guards;
+    }
+
     public static void rallyGuardsNear(ServerLevel level, BlockPos center, ServerPlayer player, boolean alertMode) {
         AABB box = new AABB(center).inflate(VillageWatchMod.PATROL_RADIUS, 8, VillageWatchMod.PATROL_RADIUS);
         List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);

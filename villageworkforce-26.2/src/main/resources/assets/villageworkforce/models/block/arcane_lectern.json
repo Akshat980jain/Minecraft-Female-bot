@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/arcane_lectern_top",
+    "side": "villageworkforce:block/arcane_lectern_side"
+  }
+}

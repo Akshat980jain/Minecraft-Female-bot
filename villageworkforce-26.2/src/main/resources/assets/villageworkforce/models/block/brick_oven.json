@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "villageworkforce:block/brick_oven_top",
+    "side": "villageworkforce:block/brick_oven_side"
+  }
+}

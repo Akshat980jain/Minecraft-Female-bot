@@ -325,3 +325,21 @@ export function createBlockbenchVillagerGuideCanvas(): HTMLCanvasElement {
 
   return canvas;
 }
+
+/**
+ * Composites a 128x128 (or 64x64) villager overlay PNG on top of a complete
+ * vanilla villager base canvas so transparent regions (head, nose, legs, shoes)
+ * never erase geometry under alphaTest.
+ */
+export function drawCompositedVillagerOverlay(
+  ctx: CanvasRenderingContext2D,
+  overlayImg: HTMLImageElement,
+  baseCanvas: HTMLCanvasElement,
+  size = 128,
+): void {
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(baseCanvas, 0, 0, size, size);
+  ctx.drawImage(overlayImg, 0, 0, size, size);
+}
+

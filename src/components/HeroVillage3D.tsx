@@ -15,6 +15,7 @@ import {
   applyGoldenHourMood,
   createAfterDrawPacer,
   createGoldenHourLighting,
+  createLanternHead,
   createSkyGradientTexture,
   createVoxelDandelion,
   createVoxelLantern,
@@ -23,6 +24,7 @@ import {
   getGoldenHourPalette,
   type GoldenHourLightRefs,
 } from '../three/goldenHourRig';
+import { renderWorkforceTextureCanvas } from '../utils/workforceTextures';
 import {
   BUILDER_SKIN_URL,
   LEADER_SKIN_URL,
@@ -62,6 +64,7 @@ import {
   createConvertedVillagerDataUrl,
   createMaleVillagerTextureCanvas,
   createRecoloredSkinCanvas,
+  drawCompositedVillagerOverlay,
   extractRgbaFromImage,
   loadImageFromUrl,
 } from '../utils/proceduralTextures';
@@ -82,7 +85,7 @@ import {
   mcWoolTex,
 } from '../three/mcPixelTextures';
 
-export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders' | 'charter' | 'world' | 'watch';
+export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders' | 'charter' | 'world' | 'watch' | 'workforce' | 'relations';
 
 export const HERALD_SKIN_URL = '/assets/skins/charter_herald.png';
 export const BARNKEEPER_SKIN_URL = '/assets/skins/barnkeeper.png';
@@ -100,17 +103,19 @@ interface HeroVillage3DProps {
   customBarnkeeperSkinUrl?: string | null;
   customCaptainSkinUrl?: string | null;
   customInnkeeperSkinUrl?: string | null;
-  onSelectMod?: (mod: 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch') => void;
+  onSelectMod?: (mod: 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch' | 'workforce' | 'relations') => void;
 }
 
 const CAMERA_PRESETS: Record<HeroFocus, { pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { pos: [0.6, 8.6, 23.6], target: [0, 1.45, -0.4] },
+  overview: { pos: [0.2, 8.9, 25.0], target: [0.0, 1.45, -0.3] },
   villagers: { pos: [-7.4, 3.0, 8.2], target: [-4.8, 1.25, 2.4] },
   golems: { pos: [7.8, 3.4, 8.4], target: [4.8, 1.45, 2.4] },
   builders: { pos: [2.2, 4.0, 1.8], target: [0, 1.4, -5.2] },
   charter: { pos: [-11.8, 3.4, 2.4], target: [-8.2, 1.35, -2.5] },
   world: { pos: [12.0, 3.5, 2.4], target: [8.4, 1.3, -2.4] },
   watch: { pos: [1.8, 3.1, 10.6], target: [0, 1.25, 4.6] },
+  workforce: { pos: [8.6, 3.6, 8.2], target: [9.95, 1.0, 2.45] },
+  relations: { pos: [-9.25, 4.15, 9.25], target: [-9.85, 0.95, 2.35] },
 };
 
 const _goalPos = new THREE.Vector3();
@@ -307,6 +312,12 @@ export function HeroVillage3D({
     textures: THREE.Texture[];
     head: THREE.Group | null;
   } | null>(null);
+  const relationsActorsRef = useRef<{
+    group: THREE.Group;
+    textures: THREE.Texture[];
+    heads: THREE.Group[];
+  } | null>(null);
+  const renderNowRef = useRef<(() => void) | null>(null);
 
   const handleSelectFocus = (next: HeroFocus) => {
     setFocus(next);
@@ -470,8 +481,8 @@ export function HeroVillage3D({
     const treePositions: Array<[number, number, number]> = [
       [-11.2, -6.8, 1.05],
       [11.2, -6.6, 1.0],
-      [-11.4, 5.8, 0.72],
-      [11.5, 5.6, 0.72],
+      [-11.9, 6.4, 0.64],
+      [11.9, 6.4, 0.64],
     ];
     for (const [tx, tz, sc] of treePositions) {
       const tree = createVoxelOakTree(sc);
@@ -728,6 +739,268 @@ export function HeroVillage3D({
     scene.add(innkeeperGroup);
     innkeeperActorRef.current = { group: innkeeperGroup, textures: [], head: null };
 
+    // --- DISTRICT 7: Village Workforce Guild Plaza (east foreground) ---
+    const workforceConnector = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.055, 1.35), pathMat);
+    workforceConnector.position.set(7.9, 0.028, 2.5);
+    workforceConnector.receiveShadow = true;
+    scene.add(workforceConnector);
+
+    const workforceZone = new THREE.Group();
+    workforceZone.position.set(9.9, 0, 2.5);
+    const makeWfTex = (id: string) => {
+      const tex = new THREE.CanvasTexture(renderWorkforceTextureCanvas(id));
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return tex;
+    };
+    const wfCobbleMat = makeMcMat(mcCobbleTex(83), { roughness: 0.92 });
+    const wfStoneMat = makeMcMat(mcStoneBrickTex(87), { roughness: 0.9 });
+    const wfDarkOakMat = makeMcMat(mcDarkOakTex(89), { roughness: 0.88 });
+    const wfBrassMat = makeMcMat(mcBrassTex(91), { roughness: 0.3, metalness: 0.78 });
+    const wfSteelMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d0, roughness: 0.28, metalness: 0.8 });
+
+    const wfOuter = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.12, 3.05), wfCobbleMat);
+    wfOuter.position.set(0, 0.06, 0);
+    wfOuter.receiveShadow = true;
+    workforceZone.add(wfOuter);
+
+    const wfInner = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.08, 2.65), wfStoneMat);
+    wfInner.position.set(0, 0.16, 0);
+    wfInner.receiveShadow = true;
+    workforceZone.add(wfInner);
+
+    const wfOakMat = makeMcMat(mcOakPlankTex(93), { roughness: 0.86 });
+    const wfCreamMat = makeMcMat(mcWoolTex(97), { roughness: 0.9 });
+    const wfIronMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.42, metalness: 0.65 });
+    const wfStations: Array<{
+      x: number;
+      z: number;
+      topId: string;
+      sideId: string;
+      metal: 'iron' | 'brass';
+      prop: 'pick' | 'emerald' | 'honey' | 'codex';
+    }> = [
+      { x: -0.78, z: -0.62, topId: 'ws_quarry_bench_top', sideId: 'ws_quarry_bench_side', metal: 'iron', prop: 'pick' },
+      { x: 0.78, z: -0.62, topId: 'ws_ledger_chest_top', sideId: 'ws_ledger_chest_side', metal: 'brass', prop: 'emerald' },
+      { x: -0.78, z: 0.68, topId: 'ws_apiary_rack_top', sideId: 'ws_apiary_rack_side', metal: 'brass', prop: 'honey' },
+      { x: 0.78, z: 0.68, topId: 'ws_arcane_lectern_top', sideId: 'ws_arcane_lectern_side', metal: 'brass', prop: 'codex' },
+    ];
+    wfStations.forEach(({ x, z, topId, sideId, metal, prop }) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0.2, z);
+      const sideM = makeMcMat(makeWfTex(sideId), { roughness: 0.84 });
+      const topM = makeMcMat(makeWfTex(topId), { roughness: 0.72 });
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.64, 0.68), [sideM, sideM, topM, wfDarkOakMat, sideM, sideM]);
+      cube.position.y = 0.32;
+      cube.castShadow = true;
+      cube.receiveShadow = true;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.71, 0.06, 0.71), wfDarkOakMat);
+      foot.position.y = 0.03;
+      g.add(cube, foot);
+
+      const capMat = metal === 'iron' ? wfIronMat : wfBrassMat;
+      ([
+        [-0.315, -0.315],
+        [0.315, -0.315],
+        [-0.315, 0.315],
+        [0.315, 0.315],
+      ] as Array<[number, number]>).forEach(([rx, rz]) => {
+        const rivet = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.06), capMat);
+        rivet.position.set(rx, 0.64, rz);
+        g.add(rivet);
+      });
+
+      if (prop === 'pick') {
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.045, 0.34), wfOakMat);
+        handle.position.set(0.01, 0.663, 0.03);
+        handle.rotation.y = 0.55;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.065), wfSteelMat);
+        head.position.set(-0.075, 0.668, -0.1);
+        head.rotation.y = 0.55;
+        const ore = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.1), wfCobbleMat);
+        ore.position.set(0.16, 0.68, 0.14);
+        g.add(handle, head, ore);
+      } else if (prop === 'emerald') {
+        const em = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.22, metalness: 0.18 }));
+        em.position.set(-0.1, 0.69, 0.05);
+        const au = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.07, 0.09), wfBrassMat);
+        au.position.set(0.1, 0.675, -0.05);
+        const scroll = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.07), wfCreamMat);
+        scroll.position.set(0.02, 0.66, 0.15);
+        scroll.rotation.y = -0.22;
+        g.add(em, au, scroll);
+      } else if (prop === 'honey') {
+        const jar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.19, 0.16), new THREE.MeshStandardMaterial({ color: 0xd98a16, roughness: 0.2, metalness: 0.06 }));
+        jar.position.set(-0.04, 0.735, 0.01);
+        const label = new THREE.Mesh(new THREE.BoxGeometry(0.168, 0.065, 0.168), wfCreamMat);
+        label.position.set(-0.04, 0.725, 0.01);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.18), wfDarkOakMat);
+        lid.position.set(-0.04, 0.848, 0.01);
+        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }));
+        comb.position.set(0.14, 0.675, 0.11);
+        comb.rotation.y = 0.35;
+        g.add(jar, label, lid, comb);
+      } else {
+        const cover = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.045, 0.24), wfDarkOakMat);
+        cover.position.set(0, 0.665, 0);
+        cover.rotation.x = -0.14;
+        const pages = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.035, 0.2), wfCreamMat);
+        pages.position.set(0, 0.688, 0);
+        pages.rotation.x = -0.14;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x6b21a8, emissiveIntensity: 0.52, roughness: 0.18 }));
+        gem.position.set(0, 0.83, -0.02);
+        g.add(cover, pages, gem);
+      }
+      workforceZone.add(g);
+    });
+
+    const wfPedestal = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.2, 0.54), wfStoneMat);
+    wfPedestal.position.set(0, 0.3, 0);
+    wfPedestal.castShadow = true;
+    const wfPost = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.42, 0.2), wfDarkOakMat);
+    wfPost.position.set(0, 1.11, 0);
+    wfPost.castShadow = true;
+    const wfCrossbar = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.09, 0.1), wfBrassMat);
+    wfCrossbar.position.set(0, 1.56, 0.1);
+    const wfBannerTex = makeWfTex('icon');
+    const wfBannerBack = makeMcMat(mcFabricTex('#182a42', '#0f1c2e', '#243c5c', 99), { roughness: 0.84 });
+    const wfBanner = new THREE.Mesh(
+      new THREE.BoxGeometry(0.54, 0.6, 0.06),
+      [wfBannerBack, wfBannerBack, wfBannerBack, wfBannerBack, makeMcMat(wfBannerTex, { roughness: 0.72 }), wfBannerBack],
+    );
+    wfBanner.position.set(0, 1.23, 0.12);
+    wfBanner.castShadow = true;
+    const wfCap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.32), wfStoneMat);
+    wfCap.position.set(0, 1.84, 0);
+    const wfLantern = createLanternHead(darkModeRef.current, 0.88);
+    wfLantern.group.position.set(0, 1.88, 0);
+    lanternMats.push(wfLantern.glassMat);
+    workforceZone.add(wfPedestal, wfPost, wfCrossbar, wfBanner, wfCap, wfLantern.group);
+    scene.add(workforceZone);
+
+    // --- DISTRICT 8: Villager Relations Wedding Altar (west foreground, symmetric with Workforce) ---
+    const relConnector = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.055, 1.35), pathMat);
+    relConnector.position.set(-7.9, 0.028, 2.5);
+    relConnector.receiveShadow = true;
+    scene.add(relConnector);
+
+    const relZone = new THREE.Group();
+    relZone.position.set(-9.85, 0, 2.5);
+    const loadRelPng = (url: string, fallbackHex = '#8c6a43', size = 32) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = fallbackHex;
+        ctx.fillRect(0, 0, size, size);
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      tex.userData.disposeWithTree = true;
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => {
+        if (!ctx || !renderer.domElement.isConnected) return;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        tex.needsUpdate = true;
+        renderer.render(scene, camera);
+      };
+      img.src = url;
+      return tex;
+    };
+    const relOuter = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 3.35), wfCobbleMat);
+    relOuter.position.set(0, 0.06, 0);
+    relOuter.receiveShadow = true;
+    const relInner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 2.95), wfStoneMat);
+    relInner.position.set(0, 0.16, 0);
+    relInner.receiveShadow = true;
+    relZone.add(relOuter, relInner);
+
+    // Altar Stand with compact floating wedding ring (center-back, unobstructed)
+    const relAltarTop = makeMcMat(loadRelPng('/assets/relations/textures/block/altar_stand_top.png'), { roughness: 0.65 });
+    const relAltarSide = makeMcMat(loadRelPng('/assets/relations/textures/block/altar_stand_side.png'), { roughness: 0.82 });
+    const relAltar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.72, 0.72, 0.56),
+      [relAltarSide, relAltarSide, relAltarTop, wfDarkOakMat, relAltarSide, relAltarSide],
+    );
+    relAltar.position.set(0, 0.56, -0.44);
+    relAltar.castShadow = true;
+    relAltar.receiveShadow = true;
+    const relRing = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.032, 8, 18), wfBrassMat);
+    relRing.position.set(0, 1.07, -0.44);
+    relRing.rotation.y = 0.35;
+    const relHeart = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.055, 0),
+      new THREE.MeshStandardMaterial({ color: 0xe11d48, emissive: 0x9f1239, emissiveIntensity: 0.5, roughness: 0.2 }),
+    );
+    relHeart.position.set(0, 1.22, -0.44);
+    relZone.add(relAltar, relRing, relHeart);
+
+    // Framed icon crest stand (back-left corner)
+    const relCrestPost = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.86, 0.12), wfDarkOakMat);
+    relCrestPost.position.set(-1.24, 0.63, -0.96);
+    const relCrestBack = makeMcMat(mcFabricTex('#4c1c28', '#33121b', '#692737', 131), { roughness: 0.82 });
+    const relCrestFront = makeMcMat(loadRelPng('/assets/relations/icon.png', '#4c1c28', 128), { roughness: 0.65 });
+    const relCrest = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.5, 0.06),
+      [relCrestBack, relCrestBack, relCrestBack, relCrestBack, relCrestFront, relCrestBack],
+    );
+    relCrest.position.set(-1.24, 1.18, -0.88);
+    relZone.add(relCrestPost, relCrest);
+
+    // Symmetric altar corner lantern (back-right corner)
+    const relPost = new THREE.Mesh(new THREE.BoxGeometry(0.15, 1.15, 0.15), wfOakMat);
+    relPost.position.set(1.24, 0.77, -0.96);
+    const relLantern = createLanternHead(darkModeRef.current, 0.82);
+    relLantern.group.position.set(1.24, 1.35, -0.96);
+    lanternMats.push(relLantern.glassMat);
+    relZone.add(relPost, relLantern.group);
+
+    // Registry Board (left flank, clear of Elder)
+    const relBoardTop = makeMcMat(loadRelPng('/assets/relations/textures/block/registry_board_top.png'), { roughness: 0.72 });
+    const relBoardSide = makeMcMat(loadRelPng('/assets/relations/textures/block/registry_board_side.png'), { roughness: 0.84 });
+    const relBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.56, 0.58, 0.52),
+      [relBoardSide, relBoardSide, relBoardTop, wfDarkOakMat, relBoardSide, relBoardSide],
+    );
+    relBoard.position.set(-1.2, 0.49, 0.04);
+    relBoard.rotation.y = 0.18;
+    relBoard.castShadow = true;
+    relZone.add(relBoard);
+
+    // Nursery Cradle (right flank, clear of Child)
+    const relCradleMat = makeMcMat(loadRelPng('/assets/relations/textures/block/cradle_wood.png'), { roughness: 0.84 });
+    const relCradleGroup = new THREE.Group();
+    relCradleGroup.position.set(1.18, 0.34, 0.04);
+    relCradleGroup.rotation.y = -0.18;
+    const relCradle = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.28, 0.48), relCradleMat);
+    relCradle.castShadow = true;
+    const relBlanket = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.09, 0.36),
+      new THREE.MeshStandardMaterial({ color: 0xb93753, roughness: 0.72 }),
+    );
+    relBlanket.position.set(0.02, 0.16, 0);
+    const relPillow = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.09, 0.32), wfCreamMat);
+    relPillow.position.set(-0.18, 0.17, 0);
+    relCradleGroup.add(relCradle, relBlanket, relPillow);
+    relZone.add(relCradleGroup);
+
+    // Dedicated container for the 5 real 3D Villager Relations characters
+    const relationsGroup = new THREE.Group();
+    relZone.add(relationsGroup);
+    relationsActorsRef.current = { group: relationsGroup, textures: [], heads: [] };
+
+    scene.add(relZone);
+
     // Floating golden dust motes
     const moteCount = isSoftwareGl ? 18 : 42;
     const motePositions = new Float32Array(moteCount * 3);
@@ -918,6 +1191,11 @@ export function HeroVillage3D({
       if (innkeeperActorRef.current?.head) {
         innkeeperActorRef.current.head.rotation.y = Math.cos(t * 0.8 + 1.1) * 0.18;
       }
+      if (relationsActorsRef.current?.heads.length) {
+        relationsActorsRef.current.heads.forEach((h, idx) => {
+          h.rotation.y = Math.sin(t * 0.75 + idx * 1.1) * 0.16;
+        });
+      }
       heroSteamPuffs.forEach((puff, idx) => {
         const phase = (t * 0.52 + idx * 0.34) % 1;
         puff.position.y = 1.06 + phase * 0.82;
@@ -937,10 +1215,15 @@ export function HeroVillage3D({
       }
     };
 
+    renderNowRef.current = () => {
+      if (!disposed) renderer.render(scene, camera);
+    };
+
     tick();
 
     return () => {
       disposed = true;
+      renderNowRef.current = null;
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
       ro.disconnect();
@@ -962,6 +1245,9 @@ export function HeroVillage3D({
       disposeObjectTree(innkeeperGroup);
       innkeeperActorRef.current?.textures.forEach((tx) => tx.dispose());
       innkeeperActorRef.current = null;
+      disposeObjectTree(relationsGroup);
+      relationsActorsRef.current?.textures.forEach((tx) => tx.dispose());
+      relationsActorsRef.current = null;
       disposeObjectTree(charterZone);
       disposeObjectTree(worldZone);
       disposeObjectTree(watchZone);
@@ -1154,6 +1440,103 @@ export function HeroVillage3D({
     };
   }, [customHeraldSkinUrl, customBarnkeeperSkinUrl, customCaptainSkinUrl, customInnkeeperSkinUrl]);
 
+  // Populate the 5 Villager Relations 3D characters (Officiant, Bride, Mayor, Elder, Child)
+  useEffect(() => {
+    let cancelled = false;
+    const relRef = relationsActorsRef.current;
+    if (!relRef) return;
+
+    Promise.all([
+      loadImageFromUrl('/assets/relations/textures/entity/villager/profession/officiant.png'),
+      loadImageFromUrl('/assets/relations/textures/entity/villager/overlay/bride_flower_crown.png'),
+      loadImageFromUrl('/assets/relations/textures/entity/villager/overlay/mayor_sash.png'),
+      loadImageFromUrl('/assets/relations/textures/entity/villager/overlay/elder_overlay.png'),
+      loadImageFromUrl('/assets/relations/textures/entity/villager/overlay/baby_boy_outfit.png'),
+    ])
+      .then(([officiantImg, brideImg, mayorImg, elderImg, babyImg]) => {
+        if (cancelled || !relationsActorsRef.current) return;
+        const target = relationsActorsRef.current;
+        disposeObjectTree(target.group);
+        target.group.clear();
+        target.textures.forEach((tx) => tx.dispose());
+        target.textures = [];
+        target.heads = [];
+
+        const maleBase = createMaleVillagerTextureCanvas();
+        const makeCompositedTex = (img: HTMLImageElement) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 128;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          if (ctx) drawCompositedVillagerOverlay(ctx, img, maleBase, 128);
+          return makeNearestTexture(canvas);
+        };
+
+        const officCompTex = makeCompositedTex(officiantImg);
+        const officOvTex = makeNearestTexture(officiantImg);
+        const brideCompTex = makeCompositedTex(brideImg);
+        const brideOvTex = makeNearestTexture(brideImg);
+        const mayorCompTex = makeCompositedTex(mayorImg);
+        const mayorOvTex = makeNearestTexture(mayorImg);
+        const elderCompTex = makeCompositedTex(elderImg);
+        const elderOvTex = makeNearestTexture(elderImg);
+        const babyCompTex = makeCompositedTex(babyImg);
+
+        target.textures.push(
+          officCompTex,
+          officOvTex,
+          brideCompTex,
+          brideOvTex,
+          mayorCompTex,
+          mayorOvTex,
+          elderCompTex,
+          elderOvTex,
+          babyCompTex,
+        );
+
+        // Officiant standing tall behind the Altar Stand
+        const officiant = buildVillagerModel(officCompTex, officOvTex, false);
+        officiant.group.scale.setScalar(0.046);
+        officiant.group.position.set(0, 0.2, -1.04);
+
+        // Bride & Mayor wedding couple clearly spaced before the Altar (Mayor keeps full head & nose!)
+        const bride = buildVillagerModel(brideCompTex, brideOvTex, false);
+        bride.group.scale.setScalar(0.043);
+        bride.group.position.set(-0.42, 0.2, 0.72);
+        bride.group.rotation.y = 0.2;
+
+        const mayor = buildVillagerModel(mayorCompTex, mayorOvTex, false);
+        mayor.group.scale.setScalar(0.043);
+        mayor.group.position.set(0.42, 0.2, 0.72);
+        mayor.group.rotation.y = -0.2;
+
+        // Village Elder on front-left beside Registry Board
+        const elder = buildVillagerModel(elderCompTex, elderOvTex, false);
+        elder.group.scale.setScalar(0.042);
+        elder.group.position.set(-1.18, 0.2, 0.94);
+        elder.group.rotation.y = 0.28;
+
+        // Child villager (baby_boy_outfit.png uses 128x128 adult villager UV, so render upright at child scale)
+        const child = buildVillagerModel(babyCompTex, null, false);
+        child.group.scale.setScalar(0.031);
+        child.group.position.set(1.14, 0.2, 0.94);
+        child.group.rotation.y = -0.24;
+
+        if (officiant.head) target.heads.push(officiant.head);
+        if (bride.head) target.heads.push(bride.head);
+        if (mayor.head) target.heads.push(mayor.head);
+        if (elder.head) target.heads.push(elder.head);
+        if (child.head) target.heads.push(child.head);
+        target.group.add(officiant.group, bride.group, mayor.group, elder.group, child.group);
+        renderNowRef.current?.();
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <section
       aria-label="Golden-hour Minecraft village showcase"
@@ -1169,10 +1552,10 @@ export function HeroVillage3D({
       <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-start justify-between gap-4">
         <div className="bg-morning-surface/92 dark:bg-dusk-surface/92 border border-morning-border dark:border-dusk-border rounded-xl px-4 py-2.5 shadow-sm max-w-md">
           <h1 className="text-lg sm:text-xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink leading-tight">
-            Eight Standalone Fabric Mods
+            Eleven Standalone Fabric Mods
           </h1>
           <p className="text-xs text-morning-sub dark:text-dusk-sub mt-0.5">
-            Villagers · Golems · Builders · Charter · World · Watch · Field Kit · Trail Kit
+            Villagers · Golems · Builders · Architect · Workforce · Relations · Charter · World · Watch · Field Kit · Trail Kit
           </p>
         </div>
 
@@ -1203,7 +1586,11 @@ export function HeroVillage3D({
                     ? 'Charter & Life'
                     : focus === 'world'
                       ? 'World & Weather'
-                      : 'Watch & Hearth'}
+                      : focus === 'workforce'
+                        ? 'Village Workforce'
+                        : focus === 'relations'
+                          ? 'Villager Relations'
+                          : 'Watch & Hearth'}
           </button>
         )}
       </div>
@@ -1231,6 +1618,8 @@ export function HeroVillage3D({
                 ['charter', 'Charter'],
                 ['world', 'World'],
                 ['watch', 'Watch'],
+                ['workforce', 'Workforce'],
+                ['relations', 'Relations'],
               ] as const
             ).map(([id, label]) => (
               <button

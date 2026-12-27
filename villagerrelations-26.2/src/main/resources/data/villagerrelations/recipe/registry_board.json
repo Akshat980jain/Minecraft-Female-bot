@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "PPP",
+    " S "
+  ],
+  "key": {
+    "B": { "item": "minecraft:book" },
+    "P": { "tag": "minecraft:planks" },
+    "S": { "item": "minecraft:stick" }
+  },
+  "result": { "id": "villagerrelations:registry_board", "count": 1 }
+}

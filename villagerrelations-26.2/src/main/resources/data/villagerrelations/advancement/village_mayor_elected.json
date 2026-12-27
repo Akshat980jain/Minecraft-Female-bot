@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": { "id": "villagerrelations:registry_board" },
+    "title": { "translate": "advancements.villagerrelations.village_mayor_elected.title" },
+    "description": { "translate": "advancements.villagerrelations.village_mayor_elected.description" },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "elected": { "trigger": "villagerrelations:village_mayor_elected" }
+  }
+}

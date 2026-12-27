@@ -14,6 +14,11 @@ import net.minecraft.world.phys.AABB;
 public final class TavernHearthService {
     private TavernHearthService() {}
 
+    public static int countNearbyVillagers(ServerLevel level, BlockPos kettlePos) {
+        AABB box = new AABB(kettlePos).inflate(10, 4, 10);
+        return level.getEntitiesOfClass(Villager.class, box).size();
+    }
+
     public static void serveWarmthAround(ServerLevel level, BlockPos kettlePos, ServerPlayer player) {
         if (VillageWatchMod.ENABLE_HEARTH_STEW_BUFFS && player != null) {
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, Math.min(VillageWatchMod.STEW_WARMTH_SECONDS * 20, 200), 0, true, false));

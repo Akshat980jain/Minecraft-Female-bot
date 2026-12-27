@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SGS",
+    "OCO",
+    "DDD"
+  ],
+  "key": {
+    "S": "minecraft:iron_shovel",
+    "G": "minecraft:moss_block",
+    "O": "minecraft:oak_planks",
+    "C": "minecraft:crafting_table",
+    "D": "minecraft:dirt"
+  },
+  "result": {
+    "id": "villageworkforce:grading_table",
+    "count": 1
+  }
+}

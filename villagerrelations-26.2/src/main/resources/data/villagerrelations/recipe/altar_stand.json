@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    "WWW",
+    " P "
+  ],
+  "key": {
+    "C": { "item": "minecraft:white_candle" },
+    "W": { "item": "minecraft:white_wool" },
+    "P": { "tag": "minecraft:planks" }
+  },
+  "result": { "id": "villagerrelations:altar_stand", "count": 1 }
+}

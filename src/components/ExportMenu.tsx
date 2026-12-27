@@ -5,6 +5,9 @@ interface ExportMenuProps {
   onExportVillager: () => void;
   onExportGolem: () => void;
   onExportBuilder: () => void;
+  onExportArchitect: () => void;
+  onExportWorkforce: () => void;
+  onExportRelations: () => void;
   onExportCharter: () => void;
   onExportWorld: () => void;
   onExportWatch: () => void;
@@ -14,6 +17,9 @@ interface ExportMenuProps {
   onPreviewVillager: () => void;
   onPreviewGolem: () => void;
   onPreviewBuilder: () => void;
+  onPreviewArchitect: () => void;
+  onPreviewWorkforce: () => void;
+  onPreviewRelations: () => void;
   onPreviewCharter: () => void;
   onPreviewWorld: () => void;
   onPreviewWatch: () => void;
@@ -23,6 +29,9 @@ interface ExportMenuProps {
   isExportingVillager: boolean;
   isExportingGolem: boolean;
   isExportingBuilder: boolean;
+  isExportingArchitect: boolean;
+  isExportingWorkforce: boolean;
+  isExportingRelations: boolean;
   isExportingCharter: boolean;
   isExportingWorld: boolean;
   isExportingWatch: boolean;
@@ -35,6 +44,9 @@ export function ExportMenu({
   onExportVillager,
   onExportGolem,
   onExportBuilder,
+  onExportArchitect,
+  onExportWorkforce,
+  onExportRelations,
   onExportCharter,
   onExportWorld,
   onExportWatch,
@@ -44,6 +56,9 @@ export function ExportMenu({
   onPreviewVillager,
   onPreviewGolem,
   onPreviewBuilder,
+  onPreviewArchitect,
+  onPreviewWorkforce,
+  onPreviewRelations,
   onPreviewCharter,
   onPreviewWorld,
   onPreviewWatch,
@@ -53,6 +68,9 @@ export function ExportMenu({
   isExportingVillager,
   isExportingGolem,
   isExportingBuilder,
+  isExportingArchitect,
+  isExportingWorkforce,
+  isExportingRelations,
   isExportingCharter,
   isExportingWorld,
   isExportingWatch,
@@ -67,6 +85,9 @@ export function ExportMenu({
     isExportingVillager ||
     isExportingGolem ||
     isExportingBuilder ||
+    isExportingArchitect ||
+    isExportingWorkforce ||
+    isExportingRelations ||
     isExportingCharter ||
     isExportingWorld ||
     isExportingWatch ||
@@ -117,7 +138,7 @@ export function ExportMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-pine-700 hover:bg-pine-800 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
+        className="inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1.5 sm:py-2 text-xs font-medium rounded-lg bg-pine-700 hover:bg-pine-800 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400"
       >
         <Download className="w-3.5 h-3.5" aria-hidden="true" />
         <span>{triggerLabel}</span>
@@ -141,6 +162,9 @@ export function ExportMenu({
             { busy: isExportingVillager, title: 'Download Villager Mod (.zip)', sub: 'Standalone villagergender mod', fn: onExportVillager },
             { busy: isExportingGolem, title: 'Download Golem Mod (.zip)', sub: 'Standalone golemfamily mod', fn: onExportGolem },
             { busy: isExportingBuilder, title: 'Download Builder Mod (.zip)', sub: 'Standalone builder_villager mod', fn: onExportBuilder },
+            { busy: isExportingArchitect, title: 'Download Grand Architect (.zip)', sub: 'Standalone grandarchitect mod', fn: onExportArchitect },
+            { busy: isExportingWorkforce, title: 'Download Village Workforce (.zip)', sub: 'Standalone villageworkforce mod', fn: onExportWorkforce },
+            { busy: isExportingRelations, title: 'Download Villager Relations (.zip)', sub: 'Standalone villagerrelations mod', fn: onExportRelations },
             { busy: isExportingCharter, title: 'Download Charter Mod (.zip)', sub: 'Standalone villagecharter mod', fn: onExportCharter },
             { busy: isExportingWorld, title: 'Download World Mod (.zip)', sub: 'Standalone villageworld mod', fn: onExportWorld },
             { busy: isExportingWatch, title: 'Download Watch Mod (.zip)', sub: 'Standalone villagewatch mod', fn: onExportWatch },
@@ -175,10 +199,10 @@ export function ExportMenu({
             <Layers className="w-4 h-4 mt-0.5 text-pine-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
-                {isExportingBundle ? 'Bundling All 8 ZIPs…' : 'Download All 8 Mods (.zip)'}
+                {isExportingBundle ? 'Bundling All 11 ZIPs…' : 'Download All 11 Mods (.zip)'}
               </span>
               <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Eight separate folders in one archive
+                Eleven separate folders in one archive
               </span>
             </span>
           </button>
@@ -193,6 +217,9 @@ export function ExportMenu({
             { label: 'Preview Villager ZIP', fn: onPreviewVillager },
             { label: 'Preview Golem ZIP', fn: onPreviewGolem },
             { label: 'Preview Builder ZIP', fn: onPreviewBuilder },
+            { label: 'Preview Architect ZIP', fn: onPreviewArchitect },
+            { label: 'Preview Workforce ZIP', fn: onPreviewWorkforce },
+            { label: 'Preview Relations ZIP', fn: onPreviewRelations },
             { label: 'Preview Charter ZIP', fn: onPreviewCharter },
             { label: 'Preview World ZIP', fn: onPreviewWorld },
             { label: 'Preview Watch ZIP', fn: onPreviewWatch },

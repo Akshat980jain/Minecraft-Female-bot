@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "RSR",
+    "CBC",
+    "OOO"
+  ],
+  "key": {
+    "R": "minecraft:fishing_rod",
+    "S": "minecraft:string",
+    "C": "minecraft:cod",
+    "B": "minecraft:barrel",
+    "O": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "villageworkforce:tackle_bench",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "HCH",
+    "OBO",
+    "OSO"
+  ],
+  "key": {
+    "H": "minecraft:honeycomb",
+    "C": "minecraft:campfire",
+    "O": "minecraft:oak_planks",
+    "B": "minecraft:glass_bottle",
+    "S": "minecraft:shears"
+  },
+  "result": {
+    "id": "villageworkforce:apiary_rack",
+    "count": 1
+  }
+}

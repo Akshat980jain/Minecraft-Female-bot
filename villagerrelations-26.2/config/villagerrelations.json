@@ -1,0 +1,40 @@
+{
+  "affection": {
+    "courtingThreshold": 60,
+    "engagementThreshold": 85,
+    "decayPerDayIfInactive": 1,
+    "inactivityDaysBeforeDecay": 3
+  },
+  "gifts": {
+    "minecraft:poppy": 8,
+    "minecraft:cake": 15,
+    "minecraft:emerald": 5,
+    "minecraft:enchanted_book": 20,
+    "minecraft:netherite_scrap": 30
+  },
+  "divorce": {
+    "lowAffectionThreshold": 10,
+    "daysBeforeAutoDivorce": 7,
+    "standingPenalty": 5
+  },
+  "mourning": {
+    "durationTicks": 24000,
+    "workSpeedDebuffPercent": 20
+  },
+  "standing": {
+    "workDailyGain": 1,
+    "marriageBonus": 10,
+    "childRaisedBonus": 15,
+    "idleDailyPenalty": 1,
+    "minStandingToCourt": 0
+  },
+  "elections": {
+    "minStandingToRun": 20,
+    "votingWindowTicks": 200,
+    "mayorDecreeCooldownTicks": 24000
+  },
+  "client": {
+    "showRelationshipIcons": true,
+    "showAffectionTooltip": false
+  }
+}

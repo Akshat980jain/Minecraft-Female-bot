@@ -1,4 +1,4 @@
-export type TopLevelTab = 'overview' | 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch' | 'builderkit' | 'trailkit';
+export type TopLevelTab = 'overview' | 'studio' | 'golem' | 'builder' | 'architect' | 'workforce' | 'relations' | 'charter' | 'world' | 'watch' | 'builderkit' | 'trailkit';
 
 export type StudioSubTab =
   | 'overview'
@@ -28,6 +28,9 @@ export type StudioTab =
   | 'simulator'
   | 'golem'
   | 'builder'
+  | 'architect'
+  | 'workforce'
+  | 'relations'
   | 'charter'
   | 'world'
   | 'watch'

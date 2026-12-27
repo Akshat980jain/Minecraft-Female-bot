@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:paper",
+    "minecraft:blue_dye"
+  ],
+  "result": {
+    "id": "grandarchitect:blueprint_scroll",
+    "count": 2
+  }
+}

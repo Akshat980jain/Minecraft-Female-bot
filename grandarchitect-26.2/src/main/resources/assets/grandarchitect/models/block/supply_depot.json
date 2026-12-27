@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_top",
+  "textures": {
+    "top": "grandarchitect:block/supply_depot_top",
+    "side": "grandarchitect:block/supply_depot_side"
+  }
+}

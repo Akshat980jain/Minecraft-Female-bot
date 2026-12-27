@@ -279,6 +279,8 @@ public final class VillageCharterMod implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("Initializing {} ({} / MC ${config.minecraftVersion})", "${config.modName}", MOD_ID);
         ModBlocks.register();
+        ModScreenHandlers.register();
+        ModPayloads.registerServer();
 
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
@@ -287,7 +289,7 @@ public final class VillageCharterMod implements ModInitializer {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
                     ModBlocks.grantCharterBookOnce(sp);
                     VillageCharterService.registerTownHall(serverLevel, pos);
-                    VillageCharterService.sendCharterReport(serverLevel, sp, pos);
+                    VillageCharterService.openCharterDashboard(serverLevel, sp, pos);
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -336,11 +338,234 @@ public final class VillageCharterMod implements ModInitializer {
 
 import net.fabricmc.api.ClientModInitializer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 
 public final class VillageCharterClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CharterBookItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new CharterScreen());
+        MenuScreens.register(ModScreenHandlers.DASHBOARD_HANDLER, CharterDashboardScreen::new);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModScreenHandlers.java`,
+    'java',
+    'common',
+    'Registers Charter Dashboard ExtendedMenuType.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.inventory.MenuType;
+
+public final class ModScreenHandlers {
+    public static MenuType<CharterDashboardScreenHandler> DASHBOARD_HANDLER;
+
+    private ModScreenHandlers() {}
+
+    public static void register() {
+        DASHBOARD_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            VillageCharterMod.id("charter_dashboard"),
+            new ExtendedMenuType<>(CharterDashboardScreenHandler::new, DashboardPayload.STREAM_CODEC)
+        );
+    }
+
+    public record DashboardPayload(
+        BlockPos lecternPos,
+        String tier,
+        int population,
+        int babies,
+        int jobs,
+        int beds,
+        int happiness,
+        int borderRadius,
+        int claimedHomes
+    ) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, DashboardPayload> STREAM_CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.lecternPos);
+                    buf.writeUtf(p.tier, 32);
+                    buf.writeInt(p.population);
+                    buf.writeInt(p.babies);
+                    buf.writeInt(p.jobs);
+                    buf.writeInt(p.beds);
+                    buf.writeInt(p.happiness);
+                    buf.writeInt(p.borderRadius);
+                    buf.writeInt(p.claimedHomes);
+                },
+                buf -> new DashboardPayload(
+                    buf.readBlockPos(),
+                    buf.readUtf(32),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt(),
+                    buf.readInt()
+                )
+            );
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ModPayloads.java`,
+    'java',
+    'common',
+    'Handles Charter Dashboard actions from client GUI.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+public final class ModPayloads {
+    private ModPayloads() {}
+
+    public record CharterActionC2S(BlockPos pos, String action) implements CustomPacketPayload {
+        public static final Type<CharterActionC2S> TYPE = new Type<>(VillageCharterMod.id("charter_action"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CharterActionC2S> CODEC =
+            StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeBlockPos(p.pos);
+                    buf.writeUtf(p.action, 32);
+                },
+                buf -> new CharterActionC2S(buf.readBlockPos(), buf.readUtf(32))
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public static void registerServer() {
+        PayloadTypeRegistry.serverboundPlay().register(CharterActionC2S.TYPE, CharterActionC2S.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(CharterActionC2S.TYPE, (pkt, context) -> {
+            ServerPlayer player = context.player();
+            if (!(player.level() instanceof ServerLevel level)) return;
+            context.server().execute(() -> {
+                if ("festival".equals(pkt.action())) {
+                    VillageFestivalService.triggerFestival(level, pkt.pos(), player);
+                }
+                VillageCharterService.openCharterDashboard(level, player, pkt.pos());
+            });
+        });
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/CharterDashboardScreenHandler.java`,
+    'java',
+    'common',
+    'Container menu backing the Town Charter Dashboard panel.',
+    `package ${pkg};
+
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+
+public final class CharterDashboardScreenHandler extends AbstractContainerMenu {
+    public final ModScreenHandlers.DashboardPayload snapshot;
+
+    public CharterDashboardScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.DashboardPayload payload) {
+        super(ModScreenHandlers.DASHBOARD_HANDLER, syncId);
+        this.snapshot = payload;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    @Override
+    public boolean stillValid(Player player) { return true; }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/CharterDashboardScreen.java`,
+    'java',
+    'client',
+    'Royal Indigo & Gold Town Charter Dashboard GUI opened from the Charter Lectern.',
+    `package ${pkg};
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class CharterDashboardScreen extends AbstractContainerScreen<CharterDashboardScreenHandler> {
+    public CharterDashboardScreen(CharterDashboardScreenHandler handler, Inventory inv, Component title) {
+        super(handler, inv, title, 212, 148);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.DashboardPayload s = this.menu.snapshot;
+
+        this.addRenderableWidget(Button.builder(Component.literal("Trigger Festival"), b ->
+            ClientPlayNetworking.send(new ModPayloads.CharterActionC2S(s.lecternPos(), "festival"))
+        ).bounds(x + 8, y + 114, 94, 18).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("Guide Book"), b -> {
+            if (this.minecraft != null) {
+                this.minecraft.gui.setScreen(new CharterScreen());
+            }
+        }).bounds(x + 108, y + 114, 62, 18).build());
+
+        this.addRenderableWidget(Button.builder(Component.literal("OK"), b -> this.onClose())
+            .bounds(x + 174, y + 114, 30, 18).build());
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractBackground(graphics, mouseX, mouseY, delta);
+        int x = this.leftPos;
+        int y = this.topPos;
+        ModScreenHandlers.DashboardPayload s = this.menu.snapshot;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF264587);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
+        graphics.fill(x, y, x + this.imageWidth, y + 16, 0xFF264587);
+        graphics.fill(x, y + 15, x + this.imageWidth, y + 17, 0xFFD9AE43);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF8B7E68);
+
+        graphics.text(this.font, "Town Charter — " + s.tier(), x + 8, y + 4, 0xFFF4F1EA, false);
+        graphics.text(this.font, "Population: " + s.population() + " (" + s.babies() + " babies)", x + 8, y + 28, 0xFF2C261E, false);
+        graphics.text(this.font, "Assigned Jobs: " + s.jobs() + "  |  Beds: " + s.beds(), x + 8, y + 44, 0xFF2C261E, false);
+        graphics.text(this.font, "Happiness: " + s.happiness() + "%", x + 8, y + 60, 0xFF2B6F4B, false);
+        graphics.text(this.font, "Border Radius: " + s.borderRadius() + "m", x + 8, y + 76, 0xFF264587, false);
+        graphics.text(this.font, "Claimed Homes: " + s.claimedHomes(), x + 8, y + 92, 0xFF2C261E, false);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
     }
 }
 `,
@@ -924,6 +1149,45 @@ public final class VillageCharterService {
                 + " §7| Border: §6" + border + "m"
                 + " §7| Claimed Homes: §f" + claims
         ));
+    }
+
+    public static void openCharterDashboard(ServerLevel level, ServerPlayer player, BlockPos center) {
+        int scan = 48;
+        AABB box = new AABB(center).inflate(scan, 16, scan);
+        List<Villager> villagers = level.getEntitiesOfClass(Villager.class, box);
+        int population = villagers.size();
+        int jobs = 0;
+        int babies = 0;
+        for (Villager v : villagers) {
+            if (v.isBaby()) babies++;
+            if (!v.getVillagerData().profession().is(net.minecraft.world.entity.npc.villager.VillagerProfession.NONE)) {
+                jobs++;
+            }
+        }
+        int beds = countNearbyBeds(level, center, 24);
+        String tier = evaluateTierName(population, beds);
+        int border = computeBorderRadius(population, beds);
+        int claims = DOOR_CLAIMS.getOrDefault(level.dimension(), Map.of()).size();
+        int happiness = Math.min(100, 45 + (beds >= population ? 25 : 0) + (jobs * 4) + (babies * 3));
+        ModScreenHandlers.DashboardPayload payload = new ModScreenHandlers.DashboardPayload(
+            center.immutable(), tier, population, babies, jobs, beds, happiness, border, claims
+        );
+        player.openMenu(new net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider<ModScreenHandlers.DashboardPayload>() {
+            @Override
+            public ModScreenHandlers.DashboardPayload getScreenOpeningData(ServerPlayer sp) {
+                return payload;
+            }
+
+            @Override
+            public Component getDisplayName() {
+                return Component.literal("Town Charter Dashboard");
+            }
+
+            @Override
+            public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int syncId, net.minecraft.world.entity.player.Inventory playerInv, net.minecraft.world.entity.player.Player p) {
+                return new CharterDashboardScreenHandler(syncId, playerInv, payload);
+            }
+        });
     }
 
     public static void toggleDoorClaim(ServerLevel level, ServerPlayer player, BlockPos pos) {

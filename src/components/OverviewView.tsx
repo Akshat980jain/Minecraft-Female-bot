@@ -1,4 +1,6 @@
+import { ArrowRight } from 'lucide-react';
 import type { BuilderSubTab, ModConfig, StudioTab } from '../types/mod';
+import { SPECIALIST_SPECS, WORKFORCE_GUILDS } from '../types/workforceMod';
 import { HeroVillage3D } from './HeroVillage3D';
 import { ModDioramaCard3D } from './ModDioramaCard3D';
 
@@ -52,6 +54,8 @@ export function OverviewView({
           else if (mod === 'charter') onNavigate('charter');
           else if (mod === 'world') onNavigate('world');
           else if (mod === 'watch') onNavigate('watch');
+          else if (mod === 'workforce') onNavigate('workforce');
+          else if (mod === 'relations') onNavigate('relations');
           else onOpenBuilder('overview');
         }}
       />
@@ -68,11 +72,11 @@ export function OverviewView({
             </p>
           </div>
           <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub whitespace-nowrap shrink-0">
-            8 mods · MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
+            11 mods · MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
           <ModDioramaCard3D
             kind="villager"
             title="Villager Gender"
@@ -118,6 +122,48 @@ export function OverviewView({
             ]}
             darkMode={darkMode}
             onOpen={() => onOpenBuilder('overview')}
+          />
+
+          <ModDioramaCard3D
+            kind="architect"
+            title="Grand Architect"
+            subtitle="grandarchitect · Keeps, Cathedrals & Megabuilds"
+            summary="Builds huge landmarks—castles, cathedrals, bridges, aqueducts, lighthouses, market plazas, and custom JSON blueprints—with phased crews pulling from staged Supply Depot chests."
+            bullets={[
+              '11 built-in monuments across 4 architectural categories',
+              'Validated custom JSON blueprint importer',
+              '4-phase crew scheduler & linked Supply Depot chests',
+            ]}
+            darkMode={darkMode}
+            onOpen={() => onNavigate('architect')}
+          />
+
+          <ModDioramaCard3D
+            kind="workforce"
+            title="Village Workforce"
+            subtitle="villageworkforce · 18 Specialist Guild Jobs"
+            summary="Adds 18 specialist villager professions across Engineering, Logistics, Nature, and Defense & Lore—each with its own workstation block, pixel texture, robe overlay, recipe, GUI panel, and 8-page Codex."
+            bullets={[
+              '18 custom workstations, recipes & worker robe overlays',
+              'Dedicated GUI panels for every workstation & villager',
+              '8-page Workforce Codex & standalone GitHub .jar CI/CD',
+            ]}
+            darkMode={darkMode}
+            onOpen={() => onNavigate('workforce')}
+          />
+
+          <ModDioramaCard3D
+            kind="relations"
+            title="Villager Relations"
+            subtitle="villagerrelations · 14 Systems, 6 Hooks & Officiant"
+            summary="Adds the custom Officiant profession, 4 civic overlays (Mayor, Elder, Bride, Child), 14 relationship systems, and soft-detects 6 companion mods including Villager Gender, Golem Family, and Builder Villager."
+            bullets={[
+              'Officiant profession + Mayor, Elder, Bride & Child overlays',
+              '6 soft mod hooks: Gender, Golem, Builder, Banker, Tinker & Festival',
+              'Registry Board GUI, 16 Double Beds, 18 PNGs & 9 GameTests',
+            ]}
+            darkMode={darkMode}
+            onOpen={() => onNavigate('relations')}
           />
           <ModDioramaCard3D
             kind="charter"
@@ -192,6 +238,83 @@ export function OverviewView({
             darkMode={darkMode}
             onOpen={() => onNavigate('trailkit')}
           />
+        </div>
+      </section>
+
+      {/* Village Workforce live mod data overview */}
+      <section
+        aria-label="Village Workforce Directory"
+        className="rounded-2xl border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-surface p-6 sm:p-8 space-y-6"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-morning-border/70 dark:border-dusk-border/70 pb-5">
+          <div className="space-y-1.5">
+            <div className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
+              villageworkforce · 18 jobs · 4 guilds · 56 textures · 19 recipes
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink">
+              Village Workforce Directory
+            </h2>
+            <p className="text-sm text-morning-sub dark:text-dusk-sub max-w-2xl">
+              Every specialist ships with a crafted workstation, pixel-art top and side textures, a custom villager robe overlay, interactive GUI panels, and an 8-page Workforce Codex.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('workforce')}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] dark:bg-[#dfb252] dark:hover:bg-[#ecc46c] dark:text-[#111923] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
+          >
+            <span>Open Workforce Mod</span>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {WORKFORCE_GUILDS.map((guild) => {
+            const members = SPECIALIST_SPECS.filter((s) => s.guild === guild.id);
+            return (
+              <div key={guild.id} className="space-y-3 min-w-0">
+                <div className="flex items-baseline justify-between gap-2 border-b border-morning-border/60 dark:border-dusk-border/60 pb-1.5">
+                  <h3 className="text-sm font-bold text-morning-ink dark:text-dusk-ink">
+                    {guild.shortLabel}
+                  </h3>
+                  <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
+                    {members.length} jobs
+                  </span>
+                </div>
+                <ul className="space-y-2">
+                  {members.map((m) => (
+                    <li key={m.id}>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('workforce')}
+                        className="w-full text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 rounded-md"
+                      >
+                        <div className="text-xs font-semibold text-morning-ink dark:text-dusk-ink group-hover:text-pine-700 dark:group-hover:text-emerald-400 transition-colors">
+                          {m.name}
+                        </div>
+                        <div className="text-[11px] text-morning-sub dark:text-dusk-sub">
+                          {m.workstationName} · {m.subtitle}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-morning-border/70 dark:border-dusk-border/70 text-xs text-morning-sub dark:text-dusk-sub">
+          <span className="tabular-nums">
+            Workstation &amp; villager right-click GUIs · Persistent JSON treasury &amp; job state · Standalone GitHub Actions .jar build
+          </span>
+          <button
+            type="button"
+            onClick={() => onNavigate('workforce')}
+            className="font-medium text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
+          >
+            Inspect textures, recipes &amp; GUIs →
+          </button>
         </div>
       </section>
     </div>

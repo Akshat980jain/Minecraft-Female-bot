@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.buildermod.villager.gui.BuildOrderScreen;
 import net.buildermod.villager.gui.BuilderGuideScreen;
+import net.buildermod.villager.gui.BuilderStatusScreen;
 import net.buildermod.villager.item.BuilderGuideItem;
 import net.buildermod.villager.net.ModPayloads;
 import net.buildermod.villager.registry.ModScreenHandlers;
@@ -13,6 +14,7 @@ public final class BuilderVillagerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MenuScreens.register(ModScreenHandlers.BUILD_ORDER_HANDLER, BuildOrderScreen::new);
+        MenuScreens.register(ModScreenHandlers.BUILDER_STATUS_HANDLER, BuilderStatusScreen::new);
         BuilderGuideItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new BuilderGuideScreen());
         ModPayloads.registerClient();
     }

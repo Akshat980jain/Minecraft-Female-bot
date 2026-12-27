@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PIF",
+    "PTP",
+    "PCP"
+  ],
+  "key": {
+    "P": "minecraft:paper",
+    "I": "minecraft:ink_sac",
+    "F": "minecraft:feather",
+    "T": "minecraft:crafting_table",
+    "C": "minecraft:chest"
+  },
+  "result": {
+    "id": "grandarchitect:drafting_table",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "IFP",
+    "BKB",
+    "OOO"
+  ],
+  "key": {
+    "I": "minecraft:ink_sac",
+    "F": "minecraft:feather",
+    "P": "minecraft:paper",
+    "B": "minecraft:book",
+    "K": "minecraft:lectern",
+    "O": "minecraft:dark_oak_planks"
+  },
+  "result": {
+    "id": "villageworkforce:scriptorium_desk",
+    "count": 1
+  }
+}

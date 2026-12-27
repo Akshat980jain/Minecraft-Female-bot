@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": { "id": "villagerrelations:wedding_ring_gold" },
+    "title": { "translate": "advancements.villagerrelations.first_wedding.title" },
+    "description": { "translate": "advancements.villagerrelations.first_wedding.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "wed": { "trigger": "villagerrelations:first_wedding" }
+  }
+}

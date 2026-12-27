@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "BPB",
+    "ICI",
+    "OOO"
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "P": "minecraft:paper",
+    "I": "minecraft:iron_nugget",
+    "C": "minecraft:chest",
+    "O": "minecraft:oak_planks"
+  },
+  "result": {
+    "id": "villageworkforce:ledger_chest",
+    "count": 1
+  }
+}

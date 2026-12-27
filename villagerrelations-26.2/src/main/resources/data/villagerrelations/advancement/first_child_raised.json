@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": { "id": "villagerrelations:cradle" },
+    "title": { "translate": "advancements.villagerrelations.first_child_raised.title" },
+    "description": { "translate": "advancements.villagerrelations.first_child_raised.description" },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "raised": { "trigger": "villagerrelations:first_child_raised" }
+  }
+}
