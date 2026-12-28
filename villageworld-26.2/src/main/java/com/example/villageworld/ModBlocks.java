@@ -1,13 +1,17 @@
 package com.example.villageworld;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -69,7 +73,24 @@ public final class ModBlocks {
         );
     }
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            VillageWorldMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + VillageWorldMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(SURVEYORS_POST_ITEM))
+                .displayItems((parameters, output) -> {
+                    output.accept(SURVEYORS_POST_ITEM);
+                    output.accept(ROAD_LANTERN_ITEM);
+                    output.accept(DIRECTIONAL_SIGNPOST_ITEM);
+                    output.accept(FEED_TROUGH_ITEM);
+                    output.accept(UMBRELLA);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> {
             out.accept(SURVEYORS_POST_ITEM);
             out.accept(ROAD_LANTERN_ITEM);

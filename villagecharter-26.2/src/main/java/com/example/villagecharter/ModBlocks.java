@@ -1,14 +1,17 @@
 package com.example.villagecharter;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -107,7 +110,26 @@ public final class ModBlocks {
         }
     }
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            VillageCharterMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + VillageCharterMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(CHARTER_LECTERN_ITEM))
+                .displayItems((parameters, output) -> {
+                    output.accept(CHARTER_LECTERN_ITEM);
+                    output.accept(HOUSE_SIGNPOST_ITEM);
+                    output.accept(FESTIVAL_POLE_ITEM);
+                    output.accept(OAK_TABLE_ITEM);
+                    output.accept(CHARTER_BOOK);
+                    output.accept(BORDER_BANNER);
+                    output.accept(CLAIM_KEY);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> {
             out.accept(CHARTER_LECTERN_ITEM);
             out.accept(HOUSE_SIGNPOST_ITEM);

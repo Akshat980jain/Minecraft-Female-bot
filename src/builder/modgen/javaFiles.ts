@@ -174,14 +174,17 @@ public final class BuilderVillagerClient implements ClientModInitializer {
       content: `package ${PKG}.registry;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -259,7 +262,22 @@ public final class ModBlocks {
         }
     }
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            BuilderVillagerMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + BuilderVillagerMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(FOREMANS_DESK_ITEM))
+                .displayItems((parameters, output) -> {
+                    output.accept(BUILDERS_WORKBENCH_ITEM);
+                    output.accept(FOREMANS_DESK_ITEM);
+                    output.accept(BUILDER_GUIDE_BOOK);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(output -> {
             output.accept(BUILDERS_WORKBENCH_ITEM);
             output.accept(FOREMANS_DESK_ITEM);

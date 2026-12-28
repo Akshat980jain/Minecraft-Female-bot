@@ -2,6 +2,8 @@ package com.yourname.villagerrelations.block;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -59,5 +61,72 @@ public class CradleBlock extends BaseEntityBlock {
             }
         }
         return false;
+    }
+
+    /**
+     * Finds the first unclaimed CradleBlock within an 8x8x4 family-home box around centerPos.
+     */
+    public static BlockPos findUnclaimedCradleInHome(ServerLevel level, BlockPos centerPos) {
+        AABB box = new AABB(centerPos).inflate(4.0, 2.0, 4.0);
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int x = (int) box.minX; x <= (int) box.maxX; x++) {
+            for (int y = (int) box.minY; y <= (int) box.maxY; y++) {
+                for (int z = (int) box.minZ; z <= (int) box.maxZ; z++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (level.getBlockState(p).getBlock() instanceof CradleBlock
+                            && level.getBlockEntity(p) instanceof CradleBlockEntity be
+                            && be.isEmpty()) {
+                        double d = p.distSqr(centerPos);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = p;
+                        }
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Anchors a newly born baby villager to an unclaimed CradleBlock in the parents' home (Sec. 9.2).
+     */
+    public static boolean tryAnchorNewborn(ServerLevel level, Villager baby, Villager parentA, Villager parentB) {
+        BlockPos cradlePos = findUnclaimedCradleInHome(level, parentA.blockPosition());
+        if (cradlePos == null && parentB != null) {
+            cradlePos = findUnclaimedCradleInHome(level, parentB.blockPosition());
+        }
+        if (cradlePos == null) {
+            return false;
+        }
+        if (level.getBlockEntity(cradlePos) instanceof CradleBlockEntity be && be.isEmpty()) {
+            be.anchorBaby(baby.getUUID(), parentA.getUUID(), parentB != null ? parentB.getUUID() : null);
+            baby.snapTo(cradlePos.getX() + 0.5, cradlePos.getY() + 0.75, cradlePos.getZ() + 0.5, baby.getYRot(), 0.0f);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Clears any cradle occupancy linked to a villager once it grows up into an adult.
+     */
+    public static void releaseIfGrown(ServerLevel level, Villager villager) {
+        if (villager.isBaby()) {
+            return;
+        }
+        AABB box = new AABB(villager.blockPosition()).inflate(6.0, 3.0, 6.0);
+        for (int x = (int) box.minX; x <= (int) box.maxX; x++) {
+            for (int y = (int) box.minY; y <= (int) box.maxY; y++) {
+                for (int z = (int) box.minZ; z <= (int) box.maxZ; z++) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (level.getBlockEntity(p) instanceof CradleBlockEntity be
+                            && villager.getUUID().equals(be.babyUuid)) {
+                        be.clearBaby();
+                        return;
+                    }
+                }
+            }
+        }
     }
 }

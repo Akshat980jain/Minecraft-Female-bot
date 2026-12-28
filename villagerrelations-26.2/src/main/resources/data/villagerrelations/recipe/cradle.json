@@ -1,14 +1,18 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "misc",
   "pattern": [
     "P P",
     "PWP",
     "SSS"
   ],
   "key": {
-    "P": { "tag": "minecraft:planks" },
-    "W": { "item": "minecraft:white_wool" },
-    "S": { "tag": "minecraft:wooden_slabs" }
+    "P": "#minecraft:planks",
+    "W": "minecraft:white_wool",
+    "S": "#minecraft:wooden_slabs"
   },
-  "result": { "id": "villagerrelations:cradle", "count": 1 }
+  "result": {
+    "id": "villagerrelations:cradle",
+    "count": 1
+  }
 }

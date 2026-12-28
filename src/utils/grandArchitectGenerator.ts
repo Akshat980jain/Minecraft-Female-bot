@@ -412,6 +412,7 @@ public final class GrandArchitectClient implements ClientModInitializer {
     `package ${pkg};
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -419,6 +420,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -439,6 +441,8 @@ public final class ModBlocks {
     public static Item BLUEPRINT_SCROLL;
 
     private ModBlocks() {}
+
+    public static CreativeModeTab MOD_TAB;
 
     public static void register() {
         DRAFTING_TABLE = Registry.register(
@@ -475,6 +479,20 @@ public final class ModBlocks {
             new BlueprintScrollItem(new Item.Properties().setId(BLUEPRINT_SCROLL_KEY).stacksTo(16))
         );
 
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            GrandArchitectMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + GrandArchitectMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(DRAFTING_TABLE))
+                .displayItems((parameters, output) -> {
+                    output.accept(DRAFTING_TABLE);
+                    output.accept(SUPPLY_DEPOT);
+                    output.accept(ARCHITECT_CODEX);
+                    output.accept(BLUEPRINT_SCROLL);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(DRAFTING_TABLE);
             entries.accept(SUPPLY_DEPOT);
@@ -2867,6 +2885,7 @@ public abstract class ArchitectVillagerOverlayMixin {
     'Complete English translations including explicit item.* aliases for MC 26.2.',
     JSON.stringify(
       {
+        [`itemGroup.${modId}.main`]: 'Grand Architect',
         [`block.${modId}.drafting_table`]: 'Drafting Table',
         [`item.${modId}.drafting_table`]: 'Drafting Table',
         [`block.${modId}.supply_depot`]: 'Supply Depot',

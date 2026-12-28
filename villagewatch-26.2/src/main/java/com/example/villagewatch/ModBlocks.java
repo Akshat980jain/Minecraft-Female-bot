@@ -1,13 +1,17 @@
 package com.example.villagewatch;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -57,7 +61,25 @@ public final class ModBlocks {
 
     private ModBlocks() {}
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            VillageWatchMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + VillageWatchMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(GUARD_POST_ITEM))
+                .displayItems((parameters, output) -> {
+                    output.accept(GUARD_POST_ITEM);
+                    output.accept(TRAINING_DUMMY_ITEM);
+                    output.accept(HEARTH_KETTLE_ITEM);
+                    output.accept(NOTICE_BOARD_ITEM);
+                    output.accept(WATCH_HORN);
+                    output.accept(HEARTH_STEW);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(GUARD_POST_ITEM);
             entries.accept(TRAINING_DUMMY_ITEM);

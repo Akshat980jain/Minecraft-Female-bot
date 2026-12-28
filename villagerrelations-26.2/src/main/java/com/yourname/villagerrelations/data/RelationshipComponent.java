@@ -156,6 +156,12 @@ public class RelationshipComponent {
         return SERVER_CACHE.computeIfAbsent(villager.getUUID(), id -> new RelationshipComponent());
     }
 
+    public static void evict(UUID uuid) {
+        if (uuid != null) {
+            SERVER_CACHE.remove(uuid);
+        }
+    }
+
     public static void clearCache() {
         SERVER_CACHE.clear();
     }
@@ -428,7 +434,25 @@ public class RelationshipComponent {
     }
 
     private static boolean isFlaggedRelativeInGenderMod(Villager a, Villager b) {
-        return false;
+        try {
+            Class<?> accessClass = Class.forName("com.example.villagergender.VillagerGenderAccess");
+            if (!accessClass.isInstance(a) || !accessClass.isInstance(b)) {
+                return false;
+            }
+            var getFamily = accessClass.getMethod("villagergender$getFamilyData");
+            Object familyA = getFamily.invoke(a);
+            Object familyB = getFamily.invoke(b);
+            if (familyA == null || familyB == null) {
+                return false;
+            }
+            Class<?> familyClass = familyA.getClass();
+            var isClose = familyClass.getMethod("isCloseRelative", UUID.class, UUID.class, familyClass);
+            Object result = isClose.invoke(familyA, a.getUUID(), b.getUUID(), familyB);
+            return Boolean.TRUE.equals(result);
+        } catch (Throwable ignored) {
+            // Gracefully degrade if villagergender is absent or uses an incompatible API version.
+            return false;
+        }
     }
 
     // --- Codec Serialization (Sec. 2) ---

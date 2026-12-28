@@ -326,6 +326,7 @@ function buildResourceJsonFiles(opts: ModBundleOptions): ModFileEntry[] {
       description: 'English localization strings for blocks, professions, Guide Book item, and UI messages.',
       content: JSON.stringify(
         {
+          [`itemGroup.${id}.main`]: 'Builder Villager',
           [`block.${id}.builders_workbench`]: "Builder's Workbench",
           [`block.${id}.foremans_desk`]: "Foreman's Desk",
           [`item.${id}.builder_guide`]: "Builder's Guide",

@@ -353,13 +353,17 @@ public final class TrailKitMod implements ModInitializer {
     `package ${pkg};
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -426,7 +430,27 @@ public final class ModBlocks {
 
     private ModBlocks() {}
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            TrailKitMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + TrailKitMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(TOOLBELT))
+                .displayItems((parameters, output) -> {
+                    output.accept(DEPOSIT_LECTERN_ITEM);
+                    output.accept(PICNIC_BLANKET_ITEM);
+                    output.accept(TOOLBELT);
+                    output.accept(TIMBER_SAW);
+                    output.accept(LEAF_RAKE);
+                    output.accept(POCKET_SATCHEL);
+                    output.accept(ROASTING_STICK);
+                    output.accept(THERMOS_FLASK);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(DEPOSIT_LECTERN_ITEM);
             entries.accept(PICNIC_BLANKET_ITEM);
@@ -1017,6 +1041,7 @@ public final class TrailKitCommand {
     'English translations for Trail & Camp Kit blocks and items.',
     JSON.stringify(
       {
+        [`itemGroup.${modId}.main`]: 'Trail & Camp Kit',
         [`block.${modId}.deposit_lectern`]: 'Deposit Lectern',
         [`item.${modId}.deposit_lectern`]: 'Deposit Lectern',
         [`block.${modId}.picnic_blanket`]: 'Plaid Picnic Blanket',

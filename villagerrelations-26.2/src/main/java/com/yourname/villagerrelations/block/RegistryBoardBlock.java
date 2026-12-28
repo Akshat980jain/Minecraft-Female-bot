@@ -1,10 +1,12 @@
 package com.yourname.villagerrelations.block;
 
 import com.mojang.serialization.MapCodec;
+import com.yourname.villagerrelations.network.VRPayloads;
 import com.yourname.villagerrelations.screen.RegistryBoardScreenHandler;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,7 +47,7 @@ public class RegistryBoardBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
                                                  Player player, BlockHitResult hit) {
-        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>() {
                 @Override
                 public BlockPos getScreenOpeningData(ServerPlayer p) {
@@ -62,6 +64,7 @@ public class RegistryBoardBlock extends BaseEntityBlock {
                     return new RegistryBoardScreenHandler(containerId, inv, pos);
                 }
             });
+            VRPayloads.sendRegistrySync(serverPlayer, serverLevel, pos);
         }
         return InteractionResult.SUCCESS;
     }

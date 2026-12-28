@@ -45,7 +45,7 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
     giveGuideBookOnJoin: false,
   });
 
-  assert.equal(files.length, 118);
+  assert.equal(files.length, 140);
   const byPath = new Map(files.map((f) => [f.path, f.content]));
 
   const gradleProps = byPath.get('gradle.properties') ?? '';
@@ -78,8 +78,65 @@ test('on-disk villagerrelations-26.2 directory includes build.gradle, fabric.mod
   assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/assets/villagerrelations/items/altar_stand.json'));
   assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/assets/villagerrelations/items/wedding_ring_gold.json'));
   assert.ok(fs.existsSync('villagerrelations-26.2/.github/workflows/build.yml'));
+  assert.ok(fs.existsSync('villagerrelations-26.2/src/main/resources/data/villagerrelations/structures/wedding_hall.nbt'));
   const diskModJson = JSON.parse(fs.readFileSync('villagerrelations-26.2/src/main/resources/fabric.mod.json', 'utf8'));
   assert.equal(diskModJson.depends?.fabricloader, '>=0.18.4');
+});
+
+test('Villager Relations screens, recipes, gameplay hooks, render layers, and cache cleanup are wired', () => {
+  const byPath = new Map(generateRelationsModFiles(DEFAULT_RELATIONS_MOD_CONFIG).map((f) => [f.path, f.content]));
+
+  // Clientbound sync payloads & interactive screen wiring
+  const payloads = byPath.get('src/main/java/com/yourname/villagerrelations/network/VRPayloads.java') ?? '';
+  assert.ok(payloads.includes('OfficiantSyncPayload'));
+  assert.ok(payloads.includes('GiftSyncPayload'));
+  assert.ok(payloads.includes('RegistrySyncPayload'));
+  assert.ok(payloads.includes('clientboundPlay()'));
+
+  for (const screen of ['OfficiantScreen.java', 'GiftExchangeScreen.java', 'RegistryBoardScreen.java']) {
+    const src = byPath.get(`src/client/java/com/yourname/villagerrelations/screen/${screen}`) ?? '';
+    assert.ok(src.includes('ClientPlayNetworking.send('), `${screen} must send serverbound actions`);
+    assert.ok(src.includes('mouseScrolled('), `${screen} must support scrolling`);
+  }
+
+  // Survival recipes (rings, divorce scroll, and all 16 double beds) using MC 26.2 string syntax
+  for (const r of ['wedding_ring_iron', 'wedding_ring_gold', 'wedding_ring_diamond', 'divorce_scroll', 'white_double_bed', 'red_double_bed', 'black_double_bed']) {
+    const raw = byPath.get(`src/main/resources/data/villagerrelations/recipe/${r}.json`);
+    assert.ok(raw, `Missing recipe ${r}.json`);
+    const parsed = JSON.parse(raw);
+    if (parsed.key) {
+      for (const val of Object.values(parsed.key)) {
+        assert.equal(typeof val, 'string', `Recipe ${r}.json key must use MC 26.2 string syntax`);
+      }
+    }
+  }
+
+  // Gameplay hooks, cross-mod reflection, cache cleanup, and render layers
+  const mainSrc = byPath.get('src/main/java/com/yourname/villagerrelations/VillagerRelations.java') ?? '';
+  assert.ok(mainSrc.includes('ServerLifecycleEvents.SERVER_STOPPING'));
+  assert.ok(mainSrc.includes('ServerEntityEvents.ENTITY_UNLOAD'));
+  assert.ok(mainSrc.includes('VRPayloads.sendGiftSync'));
+
+  const relSrc = byPath.get('src/main/java/com/yourname/villagerrelations/data/RelationshipComponent.java') ?? '';
+  assert.ok(relSrc.includes('public static void evict('));
+  assert.ok(relSrc.includes('VillagerGenderAccess'));
+
+  const bpSrc = byPath.get('src/main/java/com/yourname/villagerrelations/structure/WeddingHallBlueprint.java') ?? '';
+  assert.ok(bpSrc.includes('net.buildermod.villager.blueprint.BlueprintRegistry'));
+
+  const brainSrc = byPath.get('src/main/java/com/yourname/villagerrelations/profession/OfficiantBrain.java') ?? '';
+  assert.ok(brainSrc.includes('tickOfficiant('));
+
+  const cradleSrc = byPath.get('src/main/java/com/yourname/villagerrelations/block/CradleBlock.java') ?? '';
+  assert.ok(cradleSrc.includes('tryAnchorNewborn('));
+
+  const bedSrc = byPath.get('src/main/java/com/yourname/villagerrelations/block/DoubleBedBlock.java') ?? '';
+  assert.ok(bedSrc.includes('tryProvisionalClaim('));
+
+  assert.ok(byPath.has('src/client/java/com/yourname/villagerrelations/client/VillagerRelationsOverlayLayer.java'));
+  assert.ok(byPath.has('src/client/java/com/yourname/villagerrelations/mixin/client/VillagerRenderStateMixin.java'));
+  const clientMixins = JSON.parse(byPath.get('src/client/resources/villagerrelations.client.mixins.json') ?? '{}');
+  assert.ok(clientMixins.client?.includes('VillagerRenderStateMixin'));
 });
 
 test('RELATIONS catalog accurately covers all 14 modules, 6 suggested mod hooks, and 16 professions/roles', async () => {

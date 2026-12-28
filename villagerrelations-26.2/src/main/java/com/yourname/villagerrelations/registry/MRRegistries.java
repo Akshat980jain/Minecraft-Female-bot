@@ -11,6 +11,7 @@ import com.yourname.villagerrelations.screen.OfficiantScreenHandler;
 import com.yourname.villagerrelations.screen.RegistryBoardScreenHandler;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.object.builder.v1.world.poi.PoiHelper;
@@ -28,9 +29,11 @@ import net.minecraft.world.entity.ai.village.poi.PoiType;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -157,6 +160,8 @@ public class MRRegistries {
         );
     }
 
+    public static CreativeModeTab MOD_TAB;
+
     private static void registerItems() {
         WEDDING_RING_IRON = registerItem("wedding_ring_iron",
                 props -> new WeddingRingItem(props.stacksTo(1), "Iron", 0));
@@ -169,6 +174,27 @@ public class MRRegistries {
         GUIDE_BOOK = registerItem("guide_book",
                 props -> new GuideBookItem(props.stacksTo(1)));
 
+        MOD_TAB = Registry.register(
+                BuiltInRegistries.CREATIVE_MODE_TAB,
+                id("main"),
+                FabricCreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup." + VillagerRelations.MOD_ID + ".main"))
+                        .icon(() -> new ItemStack(WEDDING_RING_GOLD))
+                        .displayItems((parameters, output) -> {
+                            output.accept(ALTAR_STAND);
+                            output.accept(CRADLE);
+                            output.accept(REGISTRY_BOARD);
+                            for (Block bed : DOUBLE_BEDS.values()) {
+                                output.accept(bed);
+                            }
+                            output.accept(WEDDING_RING_IRON);
+                            output.accept(WEDDING_RING_GOLD);
+                            output.accept(WEDDING_RING_DIAMOND);
+                            output.accept(DIVORCE_SCROLL);
+                            output.accept(GUIDE_BOOK);
+                        })
+                        .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(ALTAR_STAND);
             entries.accept(CRADLE);

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "villagerrelations_double_bed",
+  "pattern": [
+    "BB"
+  ],
+  "key": {
+    "B": "minecraft:cyan_bed"
+  },
+  "result": {
+    "id": "villagerrelations:cyan_double_bed",
+    "count": 1
+  }
+}

@@ -1,6 +1,7 @@
 package com.example.villageworkforce;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -8,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +24,8 @@ public final class ModBlocks {
     public static Item WORKFORCE_CODEX;
 
     private ModBlocks() {}
+
+    public static CreativeModeTab MOD_TAB;
 
     public static void registerAll() {
         for (SpecialistCatalog.SpecialistDef def : SpecialistCatalog.all()) {
@@ -53,6 +57,20 @@ public final class ModBlocks {
             new WorkforceCodexItem(new Item.Properties().setId(codexKey).stacksTo(1))
         );
 
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            VillageWorkforceMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + VillageWorkforceMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(WORKFORCE_CODEX))
+                .displayItems((parameters, output) -> {
+                    output.accept(WORKFORCE_CODEX);
+                    for (Block block : WORKSTATIONS.values()) {
+                        output.accept(block);
+                    }
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             for (Block block : WORKSTATIONS.values()) {
                 entries.accept(block);

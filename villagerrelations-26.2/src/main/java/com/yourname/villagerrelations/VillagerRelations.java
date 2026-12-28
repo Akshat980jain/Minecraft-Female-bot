@@ -11,6 +11,8 @@ import com.yourname.villagerrelations.structure.WeddingHallBlueprint;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -56,7 +58,7 @@ public class VillagerRelations implements ModInitializer {
         FabricLoader loader = FabricLoader.getInstance();
         HAS_VILLAGER_GENDER = loader.isModLoaded("villagergender");
         HAS_GOLEM_FAMILY = loader.isModLoaded("golemfamily");
-        HAS_VILLAGER_BUILDER = loader.isModLoaded("villagerbuilder");
+        HAS_VILLAGER_BUILDER = loader.isModLoaded("villagerbuilder") || loader.isModLoaded("builder_villager");
         HAS_FESTIVAL_ORGANIZER = loader.isModLoaded("festivalorganizer");
         HAS_TOWN_BANKER = loader.isModLoaded("townbanker");
         HAS_SIEGE_TINKER = loader.isModLoaded("siegetinker");
@@ -64,6 +66,15 @@ public class VillagerRelations implements ModInitializer {
         MRRegistries.registerAll();
         VRPayloads.register();
         WeddingHallBlueprint.registerIfPresent();
+
+        // Prevent RelationshipComponent.SERVER_CACHE leaks across chunk unloads and world reloads
+        ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
+            if (entity instanceof Villager villager) {
+                RelationshipComponent.evict(villager.getUUID());
+                com.yourname.villagerrelations.profession.OfficiantBrain.clearForOfficiant(villager.getUUID());
+            }
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> RelationshipComponent.clearCache());
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
                 VillagerRelationsCommand.register(dispatcher));
@@ -84,7 +95,7 @@ public class VillagerRelations implements ModInitializer {
                 return InteractionResult.PASS;
             }
 
-            if (player.isShiftKeyDown() && player instanceof ServerPlayer serverPlayer) {
+            if (player.isShiftKeyDown() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.openMenu(new ExtendedMenuProvider<BlockPos>() {
                     @Override
                     public BlockPos getScreenOpeningData(ServerPlayer sp) {
@@ -101,6 +112,7 @@ public class VillagerRelations implements ModInitializer {
                         return new GiftExchangeScreenHandler(containerId, inv, target.blockPosition());
                     }
                 });
+                VRPayloads.sendGiftSync(serverPlayer, serverLevel, target);
                 return InteractionResult.SUCCESS;
             }
 

@@ -1,13 +1,17 @@
 package com.example.builderkit;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -66,7 +70,26 @@ public final class ModBlocks {
 
     private ModBlocks() {}
 
+    public static CreativeModeTab MOD_TAB;
+
     public static void register() {
+        MOD_TAB = Registry.register(
+            BuiltInRegistries.CREATIVE_MODE_TAB,
+            BuilderKitMod.id("main"),
+            FabricCreativeModeTab.builder()
+                .title(Component.translatable("itemGroup." + BuilderKitMod.MOD_ID + ".main"))
+                .icon(() -> new ItemStack(SYMMETRY_WAND))
+                .displayItems((parameters, output) -> {
+                    output.accept(MARKER_POST_ITEM);
+                    output.accept(LANTERN_POLE_ITEM);
+                    output.accept(SYMMETRY_WAND);
+                    output.accept(TAPE_MEASURE);
+                    output.accept(CHALK_STICK);
+                    output.accept(MOSS_BRUSH);
+                    output.accept(TORCH_LAUNCHER);
+                })
+                .build()
+        );
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(entries -> {
             entries.accept(MARKER_POST_ITEM);
             entries.accept(LANTERN_POLE_ITEM);
