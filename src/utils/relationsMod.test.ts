@@ -45,7 +45,7 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
     giveGuideBookOnJoin: false,
   });
 
-  assert.equal(files.length, 140);
+  assert.equal(files.length, 172);
   const byPath = new Map(files.map((f) => [f.path, f.content]));
 
   const gradleProps = byPath.get('gradle.properties') ?? '';
@@ -139,6 +139,16 @@ test('Villager Relations screens, recipes, gameplay hooks, render layers, and ca
   assert.ok(byPath.has('src/client/java/com/yourname/villagerrelations/mixin/client/VillagerRenderStateMixin.java'));
   const clientMixins = JSON.parse(byPath.get('src/client/resources/villagerrelations.client.mixins.json') ?? '{}');
   assert.ok(clientMixins.client?.includes('VillagerRenderStateMixin'));
+
+  // All 16 double beds use multipart blockstates with distinct rotated head & foot 2x2 models
+  for (const color of ['white', 'red', 'blue', 'black']) {
+    const bs = JSON.parse(byPath.get(`src/main/resources/assets/villagerrelations/blockstates/${color}_double_bed.json`) ?? '{}');
+    assert.ok(Array.isArray(bs.multipart) && bs.multipart.length === 8, `${color}_double_bed blockstate must map 4 facings x 2 parts`);
+    const headModel = JSON.parse(byPath.get(`src/main/resources/assets/villagerrelations/models/block/${color}_double_bed_head.json`) ?? '{}');
+    const footModel = JSON.parse(byPath.get(`src/main/resources/assets/villagerrelations/models/block/${color}_double_bed_foot.json`) ?? '{}');
+    assert.ok(Array.isArray(headModel.elements) && headModel.elements.length >= 8);
+    assert.ok(Array.isArray(footModel.elements) && footModel.elements.length >= 6);
+  }
 });
 
 test('RELATIONS catalog accurately covers all 14 modules, 6 suggested mod hooks, and 16 professions/roles', async () => {
