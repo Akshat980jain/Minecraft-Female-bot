@@ -4,8 +4,8 @@ import com.yourname.villagerrelations.VillagerRelations;
 import com.yourname.villagerrelations.client.VillagerRelationsOverlayLayer;
 import com.yourname.villagerrelations.client.VillagerRelationsStateAccess;
 import com.yourname.villagerrelations.config.VRConfig;
-import com.yourname.villagerrelations.data.RelationshipComponent;
 import com.yourname.villagerrelations.data.RelationshipState;
+import com.yourname.villagerrelations.data.VillagerRelationsAccess;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.npc.VillagerModel;
@@ -43,11 +43,14 @@ public abstract class VillagerEntityRendererMixin extends MobRenderer<Villager, 
             require = 0
     )
     private void vr$extractOverlayAndStatusIcon(Villager villager, VillagerRenderState state, float partialTick, CallbackInfo ci) {
+        if (!(villager instanceof VillagerRelationsAccess relAccess)) {
+            return;
+        }
         if (state instanceof VillagerRelationsStateAccess access) {
-            access.vr$setElder(villager.getEntityData().get(RelationshipComponent.IS_ELDER));
-            access.vr$setMayor(villager.getEntityData().get(RelationshipComponent.IS_MAYOR));
-            access.vr$setCeremonyPose(villager.getEntityData().get(RelationshipComponent.CEREMONY_POSE));
-            access.vr$setDoubleBedOccupant(villager.getEntityData().get(RelationshipComponent.BED_DOUBLE_OCCUPANT));
+            access.vr$setElder(relAccess.vr$isElder());
+            access.vr$setMayor(relAccess.vr$isMayor());
+            access.vr$setCeremonyPose(relAccess.vr$isCeremonyPose());
+            access.vr$setDoubleBedOccupant(relAccess.vr$isDoubleBedOccupant());
             access.vr$setFemale(vr$detectFemale(villager));
         }
 
@@ -55,7 +58,7 @@ public abstract class VillagerEntityRendererMixin extends MobRenderer<Villager, 
         if (!cfg.showRelationshipIcons) {
             return;
         }
-        int ordinal = villager.getEntityData().get(RelationshipComponent.RELATIONSHIP_STATE);
+        int ordinal = relAccess.vr$getRelationshipState();
         RelationshipState relState = RelationshipState.fromOrdinal(ordinal);
         if (relState == RelationshipState.SINGLE && !cfg.showAffectionTooltip) {
             return;
@@ -73,7 +76,7 @@ public abstract class VillagerEntityRendererMixin extends MobRenderer<Villager, 
         // Optional power-user tooltip while sneaking (Sec. 5.2)
         Minecraft client = Minecraft.getInstance();
         if (cfg.showAffectionTooltip && client.player != null && client.player.isShiftKeyDown()) {
-            int aff = villager.getEntityData().get(RelationshipComponent.AFFECTION_LEVEL);
+            int aff = relAccess.vr$getAffectionLevel();
             out.append(Component.literal(" [" + aff + "%]").withStyle(ChatFormatting.GRAY));
         }
 

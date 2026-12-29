@@ -3,8 +3,12 @@ package com.yourname.villagerrelations.mixin;
 import com.yourname.villagerrelations.block.CradleBlock;
 import com.yourname.villagerrelations.block.DoubleBedBlock;
 import com.yourname.villagerrelations.data.RelationshipComponent;
+import com.yourname.villagerrelations.data.RelationshipState;
+import com.yourname.villagerrelations.data.VillagerRelationsAccess;
 import com.yourname.villagerrelations.profession.OfficiantBrain;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.AgeableMob;
@@ -21,15 +25,62 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /**
  * Injects SynchedEntityData, ValueInput/ValueOutput Codec persistence, daily decay/mourning ticks,
  * Officiant ceremony execution, DoubleBed provisional claiming, and Cradle newborn anchoring (Sec. 8, 9, 10, 17).
+ *
+ * CRITICAL: All EntityDataAccessor fields MUST be declared directly inside this @Mixin(Villager.class)
+ * so they register during Villager.<clinit> before SynchedEntityData.Builder allocates itemsById.
  */
 @Mixin(Villager.class)
-public abstract class VillagerEntityMixin {
+public abstract class VillagerEntityMixin implements VillagerRelationsAccess {
+    @Unique
+    private static final EntityDataAccessor<Integer> VR_RELATIONSHIP_STATE =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> VR_AFFECTION_LEVEL =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<String> VR_SPOUSE_UUID =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+    @Unique
+    private static final EntityDataAccessor<String> VR_COURTING_UUID =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
+    @Unique
+    private static final EntityDataAccessor<Long> VR_MARRIAGE_DAY =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.LONG);
+    @Unique
+    private static final EntityDataAccessor<Integer> VR_STANDING_SCORE =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Long> VR_WIDOWED_SINCE =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.LONG);
+    @Unique
+    private static final EntityDataAccessor<Boolean> VR_CEREMONY_POSE =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+    @Unique
+    private static final EntityDataAccessor<Boolean> VR_BED_DOUBLE_OCCUPANT =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+    @Unique
+    private static final EntityDataAccessor<Boolean> VR_IS_ELDER =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+    @Unique
+    private static final EntityDataAccessor<Boolean> VR_IS_MAYOR =
+            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+
     @Unique
     private long vr$lastCheckedDay = -1L;
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void vr$initRelationshipData(SynchedEntityData.Builder builder, CallbackInfo ci) {
-        RelationshipComponent.initTrackedData(builder);
+        builder.define(VR_RELATIONSHIP_STATE, RelationshipState.SINGLE.getOrdinalId());
+        builder.define(VR_AFFECTION_LEVEL, 0);
+        builder.define(VR_SPOUSE_UUID, "");
+        builder.define(VR_COURTING_UUID, "");
+        builder.define(VR_MARRIAGE_DAY, -1L);
+        builder.define(VR_STANDING_SCORE, 0);
+        builder.define(VR_WIDOWED_SINCE, -1L);
+        builder.define(VR_CEREMONY_POSE, false);
+        builder.define(VR_BED_DOUBLE_OCCUPANT, false);
+        builder.define(VR_IS_ELDER, false);
+        builder.define(VR_IS_MAYOR, false);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
@@ -85,13 +136,13 @@ public abstract class VillagerEntityMixin {
         boolean doubleOccupant = false;
         if (self.isSleeping() && self.getSleepingPos().isPresent()) {
             BlockPos sleepPos = self.getSleepingPos().get();
-            if (serverLevel.getBlockState(sleepPos).getBlock() instanceof DoubleBedBlock) {
+            if (serverLevel.isLoaded(sleepPos) && serverLevel.getBlockState(sleepPos).getBlock() instanceof DoubleBedBlock) {
                 DoubleBedBlock.tryProvisionalClaim(serverLevel, sleepPos, self);
                 doubleOccupant = rc.getSpouseUuid() != null;
             }
         }
-        if (self.getEntityData().get(RelationshipComponent.BED_DOUBLE_OCCUPANT) != doubleOccupant) {
-            self.getEntityData().set(RelationshipComponent.BED_DOUBLE_OCCUPANT, doubleOccupant);
+        if (this.vr$isDoubleBedOccupant() != doubleOccupant) {
+            this.vr$setDoubleBedOccupant(doubleOccupant);
         }
 
         long currentDay = serverLevel.getOverworldClockTime() / 24000L;
@@ -101,5 +152,84 @@ public abstract class VillagerEntityMixin {
             vr$lastCheckedDay = currentDay;
             rc.tickDaily(self, serverLevel, currentDay);
         }
+    }
+
+    // --- VillagerRelationsAccess implementation ---
+
+    @Override @Unique public int vr$getRelationshipState() {
+        return ((Villager) (Object) this).getEntityData().get(VR_RELATIONSHIP_STATE);
+    }
+    @Override @Unique public void vr$setRelationshipState(int ordinal) {
+        ((Villager) (Object) this).getEntityData().set(VR_RELATIONSHIP_STATE, ordinal);
+    }
+
+    @Override @Unique public int vr$getAffectionLevel() {
+        return ((Villager) (Object) this).getEntityData().get(VR_AFFECTION_LEVEL);
+    }
+    @Override @Unique public void vr$setAffectionLevel(int value) {
+        ((Villager) (Object) this).getEntityData().set(VR_AFFECTION_LEVEL, value);
+    }
+
+    @Override @Unique public String vr$getSpouseUuidStr() {
+        return ((Villager) (Object) this).getEntityData().get(VR_SPOUSE_UUID);
+    }
+    @Override @Unique public void vr$setSpouseUuidStr(String value) {
+        ((Villager) (Object) this).getEntityData().set(VR_SPOUSE_UUID, value == null ? "" : value);
+    }
+
+    @Override @Unique public String vr$getCourtingUuidStr() {
+        return ((Villager) (Object) this).getEntityData().get(VR_COURTING_UUID);
+    }
+    @Override @Unique public void vr$setCourtingUuidStr(String value) {
+        ((Villager) (Object) this).getEntityData().set(VR_COURTING_UUID, value == null ? "" : value);
+    }
+
+    @Override @Unique public long vr$getMarriageDay() {
+        return ((Villager) (Object) this).getEntityData().get(VR_MARRIAGE_DAY);
+    }
+    @Override @Unique public void vr$setMarriageDay(long day) {
+        ((Villager) (Object) this).getEntityData().set(VR_MARRIAGE_DAY, day);
+    }
+
+    @Override @Unique public int vr$getStandingScore() {
+        return ((Villager) (Object) this).getEntityData().get(VR_STANDING_SCORE);
+    }
+    @Override @Unique public void vr$setStandingScore(int score) {
+        ((Villager) (Object) this).getEntityData().set(VR_STANDING_SCORE, score);
+    }
+
+    @Override @Unique public long vr$getWidowedSince() {
+        return ((Villager) (Object) this).getEntityData().get(VR_WIDOWED_SINCE);
+    }
+    @Override @Unique public void vr$setWidowedSince(long day) {
+        ((Villager) (Object) this).getEntityData().set(VR_WIDOWED_SINCE, day);
+    }
+
+    @Override @Unique public boolean vr$isCeremonyPose() {
+        return ((Villager) (Object) this).getEntityData().get(VR_CEREMONY_POSE);
+    }
+    @Override @Unique public void vr$setCeremonyPose(boolean value) {
+        ((Villager) (Object) this).getEntityData().set(VR_CEREMONY_POSE, value);
+    }
+
+    @Override @Unique public boolean vr$isDoubleBedOccupant() {
+        return ((Villager) (Object) this).getEntityData().get(VR_BED_DOUBLE_OCCUPANT);
+    }
+    @Override @Unique public void vr$setDoubleBedOccupant(boolean value) {
+        ((Villager) (Object) this).getEntityData().set(VR_BED_DOUBLE_OCCUPANT, value);
+    }
+
+    @Override @Unique public boolean vr$isElder() {
+        return ((Villager) (Object) this).getEntityData().get(VR_IS_ELDER);
+    }
+    @Override @Unique public void vr$setElder(boolean value) {
+        ((Villager) (Object) this).getEntityData().set(VR_IS_ELDER, value);
+    }
+
+    @Override @Unique public boolean vr$isMayor() {
+        return ((Villager) (Object) this).getEntityData().get(VR_IS_MAYOR);
+    }
+    @Override @Unique public void vr$setMayor(boolean value) {
+        ((Villager) (Object) this).getEntityData().set(VR_IS_MAYOR, value);
     }
 }

@@ -74,7 +74,10 @@ public class VillagerRelations implements ModInitializer {
                 com.yourname.villagerrelations.profession.OfficiantBrain.clearForOfficiant(villager.getUUID());
             }
         });
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> RelationshipComponent.clearCache());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            RelationshipComponent.clearCache();
+            com.yourname.villagerrelations.profession.OfficiantBrain.clearAll();
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
                 VillagerRelationsCommand.register(dispatcher));

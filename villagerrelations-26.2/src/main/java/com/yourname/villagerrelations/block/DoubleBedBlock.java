@@ -1,6 +1,7 @@
 package com.yourname.villagerrelations.block;
 
 import com.yourname.villagerrelations.data.RelationshipComponent;
+import com.yourname.villagerrelations.data.VillagerRelationsAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.npc.villager.Villager;
@@ -71,12 +72,16 @@ public class DoubleBedBlock extends BedBlock {
         RelationshipComponent rc = RelationshipComponent.get(claimant);
         rc.setProvisionalDoubleBedPos(bedPos);
         boolean hasSpouse = rc.getSpouseUuid() != null;
-        claimant.getEntityData().set(RelationshipComponent.BED_DOUBLE_OCCUPANT, hasSpouse);
+        if (claimant instanceof VillagerRelationsAccess access) {
+            access.vr$setDoubleBedOccupant(hasSpouse);
+        }
 
         if (hasSpouse && level.getEntity(rc.getSpouseUuid()) instanceof Villager spouse) {
             RelationshipComponent sc = RelationshipComponent.get(spouse);
             sc.setProvisionalDoubleBedPos(bedPos);
-            spouse.getEntityData().set(RelationshipComponent.BED_DOUBLE_OCCUPANT, true);
+            if (spouse instanceof VillagerRelationsAccess spouseAccess) {
+                spouseAccess.vr$setDoubleBedOccupant(true);
+            }
         }
         return true;
     }

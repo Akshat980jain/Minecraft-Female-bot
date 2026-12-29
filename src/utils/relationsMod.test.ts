@@ -45,7 +45,7 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
     giveGuideBookOnJoin: false,
   });
 
-  assert.equal(files.length, 172);
+  assert.equal(files.length, 173);
   const byPath = new Map(files.map((f) => [f.path, f.content]));
 
   const gradleProps = byPath.get('gradle.properties') ?? '';
@@ -139,6 +139,20 @@ test('Villager Relations screens, recipes, gameplay hooks, render layers, and ca
   assert.ok(byPath.has('src/client/java/com/yourname/villagerrelations/mixin/client/VillagerRenderStateMixin.java'));
   const clientMixins = JSON.parse(byPath.get('src/client/resources/villagerrelations.client.mixins.json') ?? '{}');
   assert.ok(clientMixins.client?.includes('VillagerRenderStateMixin'));
+
+  // Regression guard: SynchedEntityData.defineId MUST live directly on @Mixin(Villager.class), never in RelationshipComponent
+  assert.ok(byPath.has('src/main/java/com/yourname/villagerrelations/data/VillagerRelationsAccess.java'));
+  assert.ok(!relSrc.includes('SynchedEntityData.defineId'), 'RelationshipComponent must not call SynchedEntityData.defineId outside @Mixin(Villager.class)');
+  assert.ok(relSrc.includes('VillagerRelationsAccess'), 'RelationshipComponent must sync via VillagerRelationsAccess');
+  const mixinSrc = byPath.get('src/main/java/com/yourname/villagerrelations/mixin/VillagerEntityMixin.java') ?? '';
+  assert.ok(mixinSrc.includes('implements VillagerRelationsAccess'));
+  assert.equal((mixinSrc.match(/SynchedEntityData\.defineId\(Villager\.class,/g) ?? []).length, 11);
+  assert.ok(mixinSrc.includes('serverLevel.isLoaded(sleepPos)'));
+  const rendererMixinSrc = byPath.get('src/client/java/com/yourname/villagerrelations/mixin/client/VillagerEntityRendererMixin.java') ?? '';
+  assert.ok(rendererMixinSrc.includes('VillagerRelationsAccess'));
+  assert.ok(!rendererMixinSrc.includes('RelationshipComponent.'));
+  assert.ok(cradleSrc.includes('level.isLoaded(p)'));
+  assert.ok(mainSrc.includes('OfficiantBrain.clearAll()'));
 
   // All 16 double beds use multipart blockstates with distinct rotated head & foot 2x2 models
   for (const color of ['white', 'red', 'blue', 'black']) {

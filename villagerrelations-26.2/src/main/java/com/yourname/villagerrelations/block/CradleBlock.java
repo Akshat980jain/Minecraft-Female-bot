@@ -54,7 +54,8 @@ public class CradleBlock extends BaseEntityBlock {
         for (int x = (int) box.minX; x <= (int) box.maxX; x++) {
             for (int y = (int) box.minY; y <= (int) box.maxY; y++) {
                 for (int z = (int) box.minZ; z <= (int) box.maxZ; z++) {
-                    if (level.getBlockState(new BlockPos(x, y, z)).getBlock() instanceof DoubleBedBlock) {
+                    BlockPos p = new BlockPos(x, y, z);
+                    if (level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof DoubleBedBlock) {
                         return true;
                     }
                 }
@@ -74,7 +75,8 @@ public class CradleBlock extends BaseEntityBlock {
             for (int y = (int) box.minY; y <= (int) box.maxY; y++) {
                 for (int z = (int) box.minZ; z <= (int) box.maxZ; z++) {
                     BlockPos p = new BlockPos(x, y, z);
-                    if (level.getBlockState(p).getBlock() instanceof CradleBlock
+                    if (level.isLoaded(p)
+                            && level.getBlockState(p).getBlock() instanceof CradleBlock
                             && level.getBlockEntity(p) instanceof CradleBlockEntity be
                             && be.isEmpty()) {
                         double d = p.distSqr(centerPos);
@@ -120,7 +122,8 @@ public class CradleBlock extends BaseEntityBlock {
             for (int y = (int) box.minY; y <= (int) box.maxY; y++) {
                 for (int z = (int) box.minZ; z <= (int) box.maxZ; z++) {
                     BlockPos p = new BlockPos(x, y, z);
-                    if (level.getBlockEntity(p) instanceof CradleBlockEntity be
+                    if (level.isLoaded(p)
+                            && level.getBlockEntity(p) instanceof CradleBlockEntity be
                             && villager.getUUID().equals(be.babyUuid)) {
                         be.clearBaby();
                         return;

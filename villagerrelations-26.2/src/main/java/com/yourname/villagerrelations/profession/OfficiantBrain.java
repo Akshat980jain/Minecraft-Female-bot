@@ -2,6 +2,7 @@ package com.yourname.villagerrelations.profession;
 
 import com.yourname.villagerrelations.config.VRConfig;
 import com.yourname.villagerrelations.data.RelationshipComponent;
+import com.yourname.villagerrelations.data.VillagerRelationsAccess;
 import com.yourname.villagerrelations.registry.MRRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,6 +50,11 @@ public class OfficiantBrain {
 
     public static void clearForOfficiant(UUID officiantUuid) {
         ACTIVE_BY_OFFICIANT.remove(officiantUuid);
+    }
+
+    public static void clearAll() {
+        CEREMONY_QUEUE.clear();
+        ACTIVE_BY_OFFICIANT.clear();
     }
 
     /**
@@ -110,17 +116,23 @@ public class OfficiantBrain {
         }
     }
 
+    private static void setCeremonyPose(Villager villager, boolean value) {
+        if (villager instanceof VillagerRelationsAccess access) {
+            access.vr$setCeremonyPose(value);
+        }
+    }
+
     private static void beginCeremony(ServerLevel level, QueuedCeremony ceremony, Villager va, Villager vb) {
-        va.getEntityData().set(RelationshipComponent.CEREMONY_POSE, true);
-        vb.getEntityData().set(RelationshipComponent.CEREMONY_POSE, true);
+        setCeremonyPose(va, true);
+        setCeremonyPose(vb, true);
         inviteGuests(level, ceremony.altarPos(), va.getUUID(), vb.getUUID());
     }
 
     private static void completeCeremony(ServerLevel level, QueuedCeremony ceremony) {
         if (level.getEntity(ceremony.partnerA()) instanceof Villager va
                 && level.getEntity(ceremony.partnerB()) instanceof Villager vb) {
-            va.getEntityData().set(RelationshipComponent.CEREMONY_POSE, false);
-            vb.getEntityData().set(RelationshipComponent.CEREMONY_POSE, false);
+            setCeremonyPose(va, false);
+            setCeremonyPose(vb, false);
             long worldDay = level.getOverworldClockTime() / 24000L;
             ServerPlayer initiator = ceremony.initiatorPlayerUuid() != null
                     ? level.getServer().getPlayerList().getPlayer(ceremony.initiatorPlayerUuid())
@@ -211,10 +223,10 @@ public class OfficiantBrain {
         protected void stop(ServerLevel level, Villager officiant, long gameTime) {
             if (active != null) {
                 if (level.getEntity(active.partnerA()) instanceof Villager va) {
-                    va.getEntityData().set(RelationshipComponent.CEREMONY_POSE, false);
+                    setCeremonyPose(va, false);
                 }
                 if (level.getEntity(active.partnerB()) instanceof Villager vb) {
-                    vb.getEntityData().set(RelationshipComponent.CEREMONY_POSE, false);
+                    setCeremonyPose(vb, false);
                 }
             }
             active = null;

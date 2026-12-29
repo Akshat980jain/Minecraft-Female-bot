@@ -7,9 +7,6 @@ import com.yourname.villagerrelations.config.VRConfig;
 import com.yourname.villagerrelations.registry.MRRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.network.syncher.EntityDataSerializers;
-import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,30 +23,6 @@ public class RelationshipComponent {
     public static final String NBT_KEY = "RelationshipData";
     public static final int GIFT_LOG_CAP = 10;
     public static final int STANDING_HISTORY_CAP = 20;
-
-    // Synced fields registered in VillagerEntityMixin.defineSynchedData (Sec. 2)
-    public static final EntityDataAccessor<Integer> RELATIONSHIP_STATE =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
-    public static final EntityDataAccessor<Integer> AFFECTION_LEVEL =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
-    public static final EntityDataAccessor<String> SPOUSE_UUID =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
-    public static final EntityDataAccessor<String> COURTING_UUID =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.STRING);
-    public static final EntityDataAccessor<Long> MARRIAGE_DAY =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.LONG);
-    public static final EntityDataAccessor<Integer> STANDING_SCORE =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.INT);
-    public static final EntityDataAccessor<Long> WIDOWED_SINCE =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.LONG);
-    public static final EntityDataAccessor<Boolean> CEREMONY_POSE =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
-    public static final EntityDataAccessor<Boolean> BED_DOUBLE_OCCUPANT =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
-    public static final EntityDataAccessor<Boolean> IS_ELDER =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
-    public static final EntityDataAccessor<Boolean> IS_MAYOR =
-            SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
 
     private static final Map<UUID, RelationshipComponent> SERVER_CACHE = new HashMap<>();
 
@@ -166,31 +139,19 @@ public class RelationshipComponent {
         SERVER_CACHE.clear();
     }
 
-    public static void initTrackedData(SynchedEntityData.Builder builder) {
-        builder.define(RELATIONSHIP_STATE, RelationshipState.SINGLE.getOrdinalId());
-        builder.define(AFFECTION_LEVEL, 0);
-        builder.define(SPOUSE_UUID, "");
-        builder.define(COURTING_UUID, "");
-        builder.define(MARRIAGE_DAY, -1L);
-        builder.define(STANDING_SCORE, 0);
-        builder.define(WIDOWED_SINCE, -1L);
-        builder.define(CEREMONY_POSE, false);
-        builder.define(BED_DOUBLE_OCCUPANT, false);
-        builder.define(IS_ELDER, false);
-        builder.define(IS_MAYOR, false);
-    }
-
     public void syncToTracker(Villager villager) {
-        SynchedEntityData tracker = villager.getEntityData();
-        tracker.set(RELATIONSHIP_STATE, state.getOrdinalId());
-        tracker.set(AFFECTION_LEVEL, affection);
-        tracker.set(SPOUSE_UUID, spouseUuid != null ? spouseUuid.toString() : "");
-        tracker.set(COURTING_UUID, courtingUuid != null ? courtingUuid.toString() : "");
-        tracker.set(MARRIAGE_DAY, marriageDay);
-        tracker.set(STANDING_SCORE, standingScore);
-        tracker.set(WIDOWED_SINCE, widowedSince);
-        tracker.set(IS_ELDER, isElder);
-        tracker.set(IS_MAYOR, isMayor);
+        if (!(villager instanceof VillagerRelationsAccess access)) {
+            return;
+        }
+        access.vr$setRelationshipState(state.getOrdinalId());
+        access.vr$setAffectionLevel(affection);
+        access.vr$setSpouseUuidStr(spouseUuid != null ? spouseUuid.toString() : "");
+        access.vr$setCourtingUuidStr(courtingUuid != null ? courtingUuid.toString() : "");
+        access.vr$setMarriageDay(marriageDay);
+        access.vr$setStandingScore(standingScore);
+        access.vr$setWidowedSince(widowedSince);
+        access.vr$setElder(isElder);
+        access.vr$setMayor(isMayor);
     }
 
     // --- State Machine Transitions (Single source of truth, Sec. 3) ---
