@@ -123,6 +123,8 @@ test('Villager Relations screens, recipes, gameplay hooks, render layers, and ca
 
   const bpSrc = byPath.get('src/main/java/com/yourname/villagerrelations/structure/WeddingHallBlueprint.java') ?? '';
   assert.ok(bpSrc.includes('net.buildermod.villager.blueprint.BlueprintRegistry'));
+  assert.ok(!bpSrc.includes('Items.RED_CARPET'), 'WeddingHallBlueprint must not use removed MC 26.2 Items.RED_CARPET constant');
+  assert.ok(bpSrc.includes('BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_carpet"))'));
 
   const brainSrc = byPath.get('src/main/java/com/yourname/villagerrelations/profession/OfficiantBrain.java') ?? '';
   assert.ok(brainSrc.includes('tickOfficiant('));

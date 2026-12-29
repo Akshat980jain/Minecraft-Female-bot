@@ -3,6 +3,7 @@ package com.yourname.villagerrelations.structure;
 import com.yourname.villagerrelations.VillagerRelations;
 import com.yourname.villagerrelations.registry.MRRegistries;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -45,7 +46,7 @@ public class WeddingHallBlueprint {
                     Items.OAK_LOG, 16,
                     Items.DARK_OAK_STAIRS, 130,
                     Items.OAK_STAIRS, 12,
-                    Items.RED_CARPET, 10,
+                    BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_carpet")), 10,
                     Items.LANTERN, 4,
                     MRRegistries.ALTAR_STAND.asItem(), 1,
                     MRRegistries.REGISTRY_BOARD.asItem(), 1
