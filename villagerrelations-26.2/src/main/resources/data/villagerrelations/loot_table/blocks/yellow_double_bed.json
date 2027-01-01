@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "villagerrelations:yellow_double_bed",
+          "properties": {
+            "part": "head"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "villagerrelations:yellow_double_bed"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "villagerrelations:blocks/yellow_double_bed"
+}

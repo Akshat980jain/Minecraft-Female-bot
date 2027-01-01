@@ -80,6 +80,9 @@ public final class VillageCharterMod implements ModInitializer {
             }
         });
 
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(VillageCharterService::loadState);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(VillageCharterService::saveAndClearState);
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             VillageCharterCommand.register(dispatcher)
         );

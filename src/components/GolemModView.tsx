@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   FileCode,
+  Flame,
   Layers,
   Search,
   ShieldCheck,
@@ -32,6 +33,15 @@ import {
   buildConvertedFemaleGolemCanvas,
   resolveFemaleScale,
 } from '../utils/golemUvConverter';
+import {
+  computeGolemStats,
+  getGolemOre,
+  getGolemSize,
+  GOLEM_ORES,
+  GOLEM_SIZES,
+  type GolemOreId,
+  type GolemSizeId,
+} from '../utils/golemVariants';
 import { GolemSimulatorPanel } from './GolemSimulatorPanel';
 import { GolemViewer3D } from './GolemViewer3D';
 import { ModSpaceHeader } from './ModSpaceHeader';
@@ -77,8 +87,12 @@ export function GolemModView({
   const [selectedFilePath, setSelectedFilePath] = useState<string>('build.gradle');
   const [copied, setCopied] = useState(false);
   const [focusVariant, setFocusVariant] = useState<'all' | 'male' | 'female' | 'baby'>('all');
+  const [selectedSize, setSelectedSize] = useState<GolemSizeId>('regular');
+  const [selectedOre, setSelectedOre] = useState<GolemOreId>('iron');
   const [cameraPreset, setCameraPreset] = useState<'threeQuarter' | 'front' | 'back' | 'closeup'>('threeQuarter');
   const [showNametags, setShowNametags] = useState(true);
+  const [cmdCopied, setCmdCopied] = useState(false);
+  const [copiedBuildCmd, setCopiedBuildCmd] = useState<string | null>(null);
   const [convertedUrls, setConvertedUrls] = useState<{ female?: string; baby?: string }>({});
 
   useEffect(() => {
@@ -104,6 +118,30 @@ export function GolemModView({
   const generatedFiles = useMemo(() => generateGolemModFiles(config), [config]);
   const modId = sanitizeGolemModId(config.modId);
   const femaleOutPx = 128 * resolveFemaleScale(config.femaleTextureExportSize);
+  const activeSize = getGolemSize(selectedSize);
+  const activeOre = getGolemOre(selectedOre);
+  const activeStats = computeGolemStats(selectedOre, selectedSize, 'ADULT', 'MALE');
+  const spawnCmd = `/${modId} spawn ${activeOre.id} ${activeSize.id}`;
+
+  const handleCopySpawnCmd = async () => {
+    try {
+      await navigator.clipboard.writeText(spawnCmd);
+      setCmdCopied(true);
+      window.setTimeout(() => setCmdCopied(false), 1400);
+    } catch {
+      // Clipboard blocked in restricted contexts
+    }
+  };
+
+  const handleCopyBuildCmd = async (cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedBuildCmd(cmd);
+      window.setTimeout(() => setCopiedBuildCmd((prev) => (prev === cmd ? null : prev)), 1400);
+    } catch {
+      // Clipboard blocked in restricted contexts
+    }
+  };
 
   const filteredFeatures = useMemo(() => {
     const q = featureQuery.trim().toLowerCase();
@@ -290,13 +328,280 @@ export function GolemModView({
               </div>
             </div>
 
+            <div className="space-y-2.5 pt-1">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 w-12 shrink-0">
+                  Size
+                </span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Golem size tier">
+                  {GOLEM_SIZES.map((sz) => {
+                    const active = selectedSize === sz.id;
+                    return (
+                      <button
+                        key={sz.id}
+                        type="button"
+                        data-testid={`golem-size-${sz.id}`}
+                        onClick={() => setSelectedSize(sz.id)}
+                        className={`px-2.5 py-1 text-xs rounded-lg border font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-pine-700 dark:border-emerald-400 bg-pine-700 dark:bg-emerald-500 text-white dark:text-slate-950'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {sz.label} <span className="font-mono text-[10px] opacity-80">{sz.renderScale.toFixed(2)}× · {sz.oreBlocks} blk</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-start gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 w-12 pt-1.5 shrink-0">
+                  Ore
+                </span>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Golem ore material">
+                  {GOLEM_ORES.map((ore) => {
+                    const active = selectedOre === ore.id;
+                    return (
+                      <button
+                        key={ore.id}
+                        type="button"
+                        data-testid={`golem-ore-${ore.id}`}
+                        onClick={() => setSelectedOre(ore.id)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'border-pine-700 dark:border-emerald-400 bg-pine-50 dark:bg-emerald-950/50 text-pine-900 dark:text-emerald-200 ring-1 ring-pine-600/40 dark:ring-emerald-400/40'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-[2px] border border-black/25 shrink-0"
+                          style={{ backgroundColor: ore.swatchHex }}
+                        />
+                        {ore.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             <GolemViewer3D
               focusVariant={focusVariant}
+              sizeVariant={selectedSize}
+              oreVariant={selectedOre}
               cameraPreset={cameraPreset}
               showNametags={showNametags}
               darkMode={darkMode}
               heightClass="h-[380px] sm:h-[420px]"
             />
+
+            {/* Build Pattern Grid + Live Stats Readout */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+              <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 flex items-center gap-4">
+                <div
+                  className="shrink-0 flex flex-col gap-1 p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                  aria-label={`${activeSize.label} ${activeOre.label} build shape`}
+                >
+                  {activeSize.patternRows.map((row, ri) => (
+                    <div key={ri} className="flex gap-1 justify-center">
+                      {row.split('').map((cell, ci) => {
+                        if (cell === 'P') {
+                          return (
+                            <div
+                              key={ci}
+                              title="Carved Pumpkin (place last)"
+                              className="w-7 h-7 rounded-[4px] border-2 border-amber-700 bg-amber-500 flex items-center justify-center text-[10px] font-bold text-amber-950 shadow-inner"
+                            >
+                              P
+                            </div>
+                          );
+                        }
+                        if (cell === 'O') {
+                          return (
+                            <div
+                              key={ci}
+                              title={activeOre.blockLabel}
+                              className="w-7 h-7 rounded-[4px] border border-black/30 shadow-inner flex items-center justify-center text-[9px] font-mono font-bold text-black/60"
+                              style={{ backgroundColor: activeOre.swatchHex }}
+                            />
+                          );
+                        }
+                        return <div key={ci} className="w-7 h-7" />;
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    {activeSize.label} {activeOre.label} Blueprint
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {activeSize.summary}
+                  </p>
+                  <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                    Place Carved Pumpkin (P) last · {activeSize.oreBlocks}× {activeOre.blockLabel}
+                  </p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {activeSize.clearanceNote}
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {activeOre.role}
+                    </span>
+                    {activeOre.fireImmune && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-950/60 text-orange-800 dark:text-orange-300 border border-orange-300 dark:border-orange-800">
+                        <Flame className="w-3 h-3" />
+                        Fireproof
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopySpawnCmd}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-mono text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    {cmdCopied ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    {spawnCmd}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+                  {[
+                    ['Adult HP', String(activeStats.maxHealth)],
+                    ['Attack', String(activeStats.attackDamage)],
+                    ['Speed', activeStats.moveSpeed.toFixed(2)],
+                    ['Armor', String(activeStats.armor)],
+                    ['KB Resist', `${Math.round(activeStats.knockbackResist * 100)}%`],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2 py-2"
+                    >
+                      <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        {label}
+                      </div>
+                      <div className="text-sm font-bold font-mono text-slate-900 dark:text-slate-100 mt-0.5">
+                        {value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
+                  <span>{activeOre.ability}</span>
+                  <span className="font-mono text-pine-700 dark:text-emerald-400">
+                    Repair: {activeOre.repairLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Baby 1-Block Ore Build + Permanent Golem Builds */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
+              <div className="lg:col-span-5 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 p-4 flex items-center gap-4">
+                <div
+                  className="shrink-0 flex flex-col gap-1 p-2.5 rounded-lg border border-amber-300/80 dark:border-amber-800/70 bg-white dark:bg-slate-900"
+                  aria-label={`Baby ${activeOre.label} 1-block build shape`}
+                >
+                  <div className="flex gap-1 justify-center">
+                    <div
+                      title="Carved Pumpkin (place last)"
+                      className="w-7 h-7 rounded-[4px] border-2 border-amber-700 bg-amber-500 flex items-center justify-center text-[10px] font-bold text-amber-950 shadow-inner"
+                    >
+                      P
+                    </div>
+                  </div>
+                  <div className="flex gap-1 justify-center">
+                    <div
+                      title={`1× ${activeOre.blockLabel}`}
+                      className="w-7 h-7 rounded-[4px] border border-black/30 shadow-inner flex items-center justify-center text-[9px] font-mono font-bold text-black/60"
+                      style={{ backgroundColor: activeOre.swatchHex }}
+                    >
+                      O
+                    </div>
+                  </div>
+                </div>
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Baby {activeOre.label} Build (1 Block)
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Stack 1 Carved Pumpkin directly on top of 1× {activeOre.blockLabel} to summon a matching Baby {activeOre.label} Golem (<span className="font-mono">matchBaby</span>).
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => handleCopyBuildCmd(`/${modId} spawn ${activeOre.id} ${activeSize.id} baby`)}
+                    className="inline-flex items-center gap-1.5 mt-1 px-2 py-1 rounded-md border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 text-[10px] font-mono text-slate-800 dark:text-slate-200 hover:bg-amber-100/70 dark:hover:bg-amber-950/50 cursor-pointer"
+                  >
+                    {copiedBuildCmd === `/${modId} spawn ${activeOre.id} ${activeSize.id} baby` ? (
+                      <Check className="w-3 h-3 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                    /{modId} spawn {activeOre.id} {activeSize.id} baby
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Golem Builds (Statues, Summon Rigs &amp; Foundry Pads)
+                  </span>
+                  <span className="text-[10px] font-medium text-pine-700 dark:text-emerald-400">
+                    Included in standalone &amp; combined suite ZIP
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {[
+                    {
+                      label: 'Regular Monument',
+                      cmd: `/${modId} build statue ${activeOre.id} regular`,
+                    },
+                    {
+                      label: 'Colossal Monument',
+                      cmd: `/${modId} build statue ${activeOre.id} large`,
+                    },
+                    {
+                      label: 'Baby Summon Rig',
+                      cmd: `/${modId} build rig baby ${activeOre.id}`,
+                    },
+                    {
+                      label: '9×9 Foundry Pad',
+                      cmd: `/${modId} build pad ${activeOre.id}`,
+                    },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => handleCopyBuildCmd(item.cmd)}
+                      className="flex flex-col items-start gap-0.5 px-2.5 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-pine-500/60 dark:hover:border-emerald-500/60 text-left cursor-pointer transition-colors"
+                    >
+                      <span className="flex w-full items-center justify-between gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-400">
+                        {item.label}
+                        {copiedBuildCmd === item.cmd ? (
+                          <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                        )}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-900 dark:text-slate-100 truncate w-full">
+                        {item.cmd}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                  All 30 ore variant textures (Male, Female &amp; Baby), the 1-block Baby build, and <span className="font-mono">GolemBuildPlacer</span> ship inside both the individual <span className="font-mono">{modId}</span> ZIP and the All-in-One Suite bundle.
+                </p>
+              </div>
+            </div>
           </section>
 
           {/* 3 Uploaded Golem Textures */}
@@ -304,10 +609,10 @@ export function GolemModView({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Bundled Golem Textures (Male, Female &amp; Baby)
+                  Bundled Golem Textures (Male, Female &amp; Baby + 30 Ore Variants)
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Male ships at exact 128×128, while Female &amp; Baby are auto-converted to 100% opaque vanilla Iron Golem UV inside <span className="font-mono">assets/{modId}/textures/entity/iron_golem/</span> — fixing scrambled legs and missing head tops in-game.
+                  Iron ships as the 3 core PNGs inside <span className="font-mono">assets/{modId}/textures/entity/iron_golem/</span>, and the 10 additional ores ship as 30 recolored PNGs inside <span className="font-mono">variants/</span> preserving vines, flowers, eyes, and blush.
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 shrink-0">

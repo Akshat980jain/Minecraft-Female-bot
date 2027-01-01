@@ -61,6 +61,16 @@ public final class BuilderBuildGoal extends Goal {
         }
         bd.lastTickTime = now;
 
+        // Honor Foreman pause toggle so pausing a build immediately halts all assigned workers.
+        net.buildermod.villager.state.LeaderData leaderData = null;
+        if (bd.linkedLeaderUuid != null && level.getEntity(bd.linkedLeaderUuid) instanceof Villager leader) {
+            leaderData = ((VillagerAccessor) leader).builderMod$getLeaderData();
+            if (leaderData.orderPaused) {
+                villager.getNavigation().stop();
+                return;
+            }
+        }
+
         // Prevent vanilla Villager Brain from walking away to beds/gossip mid-job
         villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
@@ -117,6 +127,14 @@ public final class BuilderBuildGoal extends Goal {
                     if (entry.isDoor() && target.hasProperty(DoorBlock.HALF)) {
                         BlockState upper = target.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER);
                         level.setBlock(pos.above(), upper, 3);
+                    }
+                    if (leaderData != null && !leaderData.reservedPool.isEmpty()) {
+                        net.minecraft.world.item.Item placedItem = target.getBlock().asItem();
+                        Integer rem = leaderData.reservedPool.get(placedItem);
+                        if (rem != null && rem > 0) {
+                            if (rem <= 1) leaderData.reservedPool.remove(placedItem);
+                            else leaderData.reservedPool.put(placedItem, rem - 1);
+                        }
                     }
                     villager.getLookControl().setLookAt(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
                     villager.swing(InteractionHand.MAIN_HAND);

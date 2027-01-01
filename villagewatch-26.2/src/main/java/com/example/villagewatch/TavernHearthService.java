@@ -47,11 +47,44 @@ public final class TavernHearthService {
 
     public static void tickLevel(ServerLevel level, long ticks) {
         if (!VillageWatchMod.ENABLE_EVENING_GATHERINGS || ticks % 240 != 0) return;
-        long tod = level.getOverworldClockTime() % 24000L;
+        long tod = Math.floorMod(level.getOverworldClockTime(), 24000L);
         if (tod < 12000L || tod > 21000L) return;
+        java.util.Set<BlockPos> handled = new java.util.HashSet<>();
         for (ServerPlayer player : level.players()) {
-            BlockPos c = player.blockPosition();
-            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.getX() + 0.5, c.getY() + 1.8, c.getZ() + 0.5, 1, 2.0, 0.3, 2.0, 0.01);
+            BlockPos hearth = findNearbyHearth(level, player.blockPosition(), 16, 4);
+            if (hearth == null || !handled.add(hearth)) continue;
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, hearth.getX() + 0.5, hearth.getY() + 1.2, hearth.getZ() + 0.5, 2, 0.2, 0.15, 0.2, 0.012);
+            AABB box = new AABB(hearth).inflate(10, 4, 10);
+            for (Villager v : level.getEntitiesOfClass(Villager.class, box)) {
+                if (!v.isSleeping() && v.distanceToSqr(hearth.getX() + 0.5, hearth.getY(), hearth.getZ() + 0.5) > 9.0) {
+                    v.getNavigation().moveTo(hearth.getX() + 1.2, hearth.getY(), hearth.getZ() + 1.2, 0.65);
+                }
+            }
         }
+    }
+
+    private static BlockPos findNearbyHearth(ServerLevel level, BlockPos center, int radius, int yRange) {
+        int r = Math.min(radius, 12);
+        int yr = Math.min(yRange, 4);
+        BlockPos campfireFallback = null;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -yr; dy <= yr; dy++) {
+                    BlockPos p = center.offset(dx, dy, dz);
+                    if (!level.isLoaded(p)) continue;
+                    var state = level.getBlockState(p);
+                    if (state.is(ModBlocks.HEARTH_KETTLE)) {
+                        return p;
+                    }
+                    if (campfireFallback == null
+                        && state.is(net.minecraft.world.level.block.Blocks.CAMPFIRE)
+                        && state.hasProperty(net.minecraft.world.level.block.CampfireBlock.LIT)
+                        && state.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) {
+                        campfireFallback = p;
+                    }
+                }
+            }
+        }
+        return campfireFallback;
     }
 }

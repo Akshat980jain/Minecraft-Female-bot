@@ -1,4 +1,7 @@
 import type { JavaTarget, TargetMcVersion } from './mod';
+import type { GolemOreId, GolemSizeId } from '../utils/golemVariants';
+
+export type { GolemOreId, GolemSizeId };
 
 export type GolemGender = 'MALE' | 'FEMALE' | 'BABY';
 

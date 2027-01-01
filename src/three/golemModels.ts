@@ -70,10 +70,24 @@ function addFlowerCrownAccent(head: THREE.Group): void {
  */
 export function buildIronGolemModel(
   texture: THREE.Texture,
-  options?: { isFemale?: boolean; isBaby?: boolean; elderTint?: boolean },
+  options?: {
+    isFemale?: boolean;
+    isBaby?: boolean;
+    elderTint?: boolean;
+    sizeScale?: number;
+    metalness?: number;
+    roughness?: number;
+    emissiveHex?: number;
+    emissiveIntensity?: number;
+  },
 ): ArticulatedModel {
   const group = new THREE.Group();
   const mat = makeGolemMat(texture, false);
+  mat.name = 'golemBodyMaterial';
+  if (options?.metalness !== undefined) mat.metalness = options.metalness;
+  if (options?.roughness !== undefined) mat.roughness = options.roughness;
+  if (options?.emissiveHex !== undefined) mat.emissive.setHex(options.emissiveHex);
+  if (options?.emissiveIntensity !== undefined) mat.emissiveIntensity = options.emissiveIntensity;
   if (options?.elderTint) {
     mat.color.setHex(0xd6d3c9);
   }
@@ -162,12 +176,15 @@ export function buildIronGolemModel(
   nose.castShadow = true;
   head.add(nose);
 
+  const sizeScale = options?.sizeScale ?? 1.0;
   if (options?.isFemale) {
     addFlowerCrownAccent(head);
     // Subtle graceful feminine silhouette matching IronGolemRendererMixin scale()
-    group.scale.set(0.9, 0.94, 0.9);
+    group.scale.set(0.9 * sizeScale, 0.94 * sizeScale, 0.9 * sizeScale);
   } else if (options?.isBaby) {
-    group.scale.setScalar(0.55);
+    group.scale.setScalar(0.55 * sizeScale);
+  } else {
+    group.scale.setScalar(sizeScale);
   }
 
   group.add(head);
@@ -175,7 +192,7 @@ export function buildIronGolemModel(
   return {
     group,
     head,
-    nametagAnchorY: options?.isBaby ? 27 : options?.isFemale ? 45.5 : 47.5,
+    nametagAnchorY: (options?.isBaby ? 27 : options?.isFemale ? 45.5 : 47.5) * sizeScale,
   };
 }
 

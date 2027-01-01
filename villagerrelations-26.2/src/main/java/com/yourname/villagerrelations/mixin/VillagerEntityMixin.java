@@ -133,17 +133,8 @@ public abstract class VillagerEntityMixin implements VillagerRelationsAccess {
             CradleBlock.releaseIfGrown(serverLevel, self);
         }
 
-        boolean doubleOccupant = false;
-        if (self.isSleeping() && self.getSleepingPos().isPresent()) {
-            BlockPos sleepPos = self.getSleepingPos().get();
-            if (serverLevel.isLoaded(sleepPos) && serverLevel.getBlockState(sleepPos).getBlock() instanceof DoubleBedBlock) {
-                DoubleBedBlock.tryProvisionalClaim(serverLevel, sleepPos, self);
-                doubleOccupant = rc.getSpouseUuid() != null;
-            }
-        }
-        if (this.vr$isDoubleBedOccupant() != doubleOccupant) {
-            this.vr$setDoubleBedOccupant(doubleOccupant);
-        }
+        // Functional couple-only Double Bed claiming, bedtime pathing, side-by-side sleeping & wake-up
+        DoubleBedBlock.tickCoupleBedAI(serverLevel, self);
 
         long currentDay = serverLevel.getOverworldClockTime() / 24000L;
         if (vr$lastCheckedDay == -1L) {

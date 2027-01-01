@@ -18,6 +18,9 @@ public final class UmbrellaItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (!VillageWorldMod.ENABLE_STORM_UMBRELLAS) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
             if (level.isRaining()) {
                 player.addEffect(new MobEffectInstance(MobEffects.SPEED, 200, 0, true, false));

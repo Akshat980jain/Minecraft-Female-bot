@@ -120,6 +120,7 @@ public final class VillageWorldMod implements ModInitializer {
             }
         });
 
+        VillageWorldGuideBook.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             VillageWorldCommand.register(dispatcher)
         );

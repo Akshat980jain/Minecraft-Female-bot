@@ -13,6 +13,18 @@ import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.world.level.storage.LevelResource;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -21,30 +33,126 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class ProjectScheduler {
-    private static final Map<BlockPos, ProjectState> PROJECTS = new HashMap<>();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Map<String, ProjectState> PROJECTS = new HashMap<>();
     private static final Set<UUID> PAUSED_MASONS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private ProjectScheduler() {}
 
-    public static void loadAll(MinecraftServer server) { PROJECTS.clear(); PAUSED_MASONS.clear(); }
-    public static void saveAndClear(MinecraftServer server) { PROJECTS.clear(); PAUSED_MASONS.clear(); }
+    private static String dimId(ServerLevel level) {
+        return level.dimension().identifier().toString();
+    }
+
+    private static String key(String dim, BlockPos pos) {
+        return dim + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+    }
+
+    private static Path stateFile(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("grandarchitect_projects.json");
+    }
+
+    public static void loadAll(MinecraftServer server) {
+        PROJECTS.clear();
+        PAUSED_MASONS.clear();
+        Path file = stateFile(server);
+        if (!Files.exists(file)) return;
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (root.has("pausedMasons")) {
+                for (JsonElement el : root.getAsJsonArray("pausedMasons")) {
+                    PAUSED_MASONS.add(UUID.fromString(el.getAsString()));
+                }
+            }
+            if (root.has("projects")) {
+                for (JsonElement el : root.getAsJsonArray("projects")) {
+                    JsonObject o = el.getAsJsonObject();
+                    String dim = o.has("dim") ? o.get("dim").getAsString() : "minecraft:overworld";
+                    BlockPos tPos = new BlockPos(o.get("tx").getAsInt(), o.get("ty").getAsInt(), o.get("tz").getAsInt());
+                    ProjectState s = new ProjectState(dim, tPos);
+                    s.origin = new BlockPos(o.get("ox").getAsInt(), o.get("oy").getAsInt(), o.get("oz").getAsInt());
+                    s.blueprintId = o.get("blueprintId").getAsString();
+                    s.facing = o.has("facing") ? o.get("facing").getAsString() : "N";
+                    s.phaseIndex = o.has("phaseIndex") ? o.get("phaseIndex").getAsInt() : 0;
+                    s.opCursor = o.has("opCursor") ? o.get("opCursor").getAsInt() : 0;
+                    s.status = o.has("status") ? o.get("status").getAsString() : "PLANNING";
+                    s.sitePrepped = o.has("sitePrepped") && o.get("sitePrepped").getAsBoolean();
+                    s.creativeMode = o.has("creativeMode") && o.get("creativeMode").getAsBoolean();
+                    if (o.has("crew")) {
+                        for (JsonElement c : o.getAsJsonArray("crew")) {
+                            s.crew.add(UUID.fromString(c.getAsString()));
+                        }
+                    }
+                    PROJECTS.put(key(dim, tPos), s);
+                }
+            }
+        } catch (Exception ex) {
+            GrandArchitectMod.LOGGER.warn("Could not load grandarchitect_projects.json: {}", ex.getMessage());
+        }
+    }
+
+    public static void saveAndClear(MinecraftServer server) {
+        try {
+            JsonObject root = new JsonObject();
+            JsonArray pausedArr = new JsonArray();
+            for (UUID id : PAUSED_MASONS) pausedArr.add(id.toString());
+            root.add("pausedMasons", pausedArr);
+            JsonArray projArr = new JsonArray();
+            for (ProjectState s : PROJECTS.values()) {
+                JsonObject o = new JsonObject();
+                o.addProperty("dim", s.dimension);
+                o.addProperty("tx", s.tablePos.getX());
+                o.addProperty("ty", s.tablePos.getY());
+                o.addProperty("tz", s.tablePos.getZ());
+                o.addProperty("ox", s.origin.getX());
+                o.addProperty("oy", s.origin.getY());
+                o.addProperty("oz", s.origin.getZ());
+                o.addProperty("blueprintId", s.blueprintId);
+                o.addProperty("facing", s.facing);
+                o.addProperty("phaseIndex", s.phaseIndex);
+                o.addProperty("opCursor", s.opCursor);
+                o.addProperty("status", s.status);
+                o.addProperty("sitePrepped", s.sitePrepped);
+                o.addProperty("creativeMode", s.creativeMode);
+                JsonArray crewArr = new JsonArray();
+                for (UUID id : s.crew) crewArr.add(id.toString());
+                o.add("crew", crewArr);
+                projArr.add(o);
+            }
+            root.add("projects", projArr);
+            Path file = stateFile(server);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            GrandArchitectMod.LOGGER.warn("Could not save grandarchitect_projects.json: {}", ex.getMessage());
+        }
+        PROJECTS.clear();
+        PAUSED_MASONS.clear();
+    }
 
     public static Collection<BlockPos> activeTables(ServerLevel level) {
-        return PROJECTS.keySet();
+        String dim = dimId(level);
+        List<BlockPos> out = new ArrayList<>();
+        for (ProjectState s : PROJECTS.values()) {
+            if (dim.equals(s.dimension)) out.add(s.tablePos);
+        }
+        return out;
     }
 
     public static ProjectState getOrCreate(ServerLevel level, BlockPos tablePos) {
-        return PROJECTS.computeIfAbsent(tablePos.immutable(), ProjectState::new);
+        String dim = dimId(level);
+        return PROJECTS.computeIfAbsent(key(dim, tablePos), k -> new ProjectState(dim, tablePos));
     }
 
     public static BlockPos nearestTable(ServerLevel level, BlockPos from, int radius) {
+        String dim = dimId(level);
         BlockPos best = null;
         double bestDist = radius * radius;
-        for (BlockPos pos : PROJECTS.keySet()) {
-            double d = pos.distSqr(from);
+        for (ProjectState s : PROJECTS.values()) {
+            if (!dim.equals(s.dimension)) continue;
+            double d = s.tablePos.distSqr(from);
             if (d <= bestDist) {
                 bestDist = d;
-                best = pos;
+                best = s.tablePos;
             }
         }
         return best;
@@ -140,6 +248,14 @@ public final class ProjectScheduler {
                 }
             }
             case "dismiss" -> {
+                for (UUID masonId : state.crew) {
+                    PAUSED_MASONS.remove(masonId);
+                    if (level.getEntity(masonId) instanceof Villager mason && mason.isAlive()) {
+                        mason.setVillagerData(mason.getVillagerData().withProfession(
+                            BuiltInRegistries.VILLAGER_PROFESSION.getOrThrow(VillagerProfession.NONE)
+                        ));
+                    }
+                }
                 state.crew.clear();
                 player.sendOverlayMessage(Component.literal("§eDismissed Mason crew from project."));
             }
@@ -160,7 +276,8 @@ public final class ProjectScheduler {
                 if (bp == null) break;
                 BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
                 SupplyDepotScanner.ScanReport report = SupplyDepotScanner.evaluatePhase(level, state.tablePos, phase);
-                if (!player.isCreative() && !report.ready()) {
+                state.creativeMode = player.isCreative();
+                if (!state.creativeMode && !report.ready()) {
                     state.status = "WAITING_MATERIALS";
                     player.sendOverlayMessage(Component.literal("§cMissing supplies for Phase " + (state.phaseIndex + 1) + ": §f" + report.missingSummary()));
                 } else {
@@ -290,8 +407,22 @@ public final class ProjectScheduler {
 
     public static void tickLevel(ServerLevel level, long tick) {
         if (tick % 10 != 0) return;
+        String dim = dimId(level);
         for (ProjectState state : PROJECTS.values()) {
+            if (!dim.equals(state.dimension)) continue;
             if (!"BUILDING".equals(state.status)) continue;
+            if (!level.isLoaded(state.tablePos)) continue;
+            // Honor paused Masons: if crew exists and every recruited Mason is paused, hold construction.
+            if (!state.crew.isEmpty()) {
+                boolean anyActive = false;
+                for (UUID masonId : state.crew) {
+                    if (!PAUSED_MASONS.contains(masonId)) {
+                        anyActive = true;
+                        break;
+                    }
+                }
+                if (!anyActive) continue;
+            }
             MonumentBlueprint bp = MonumentCatalog.get(state.blueprintId);
             if (bp == null) continue;
             if (state.phaseIndex >= bp.phases.size()) {
@@ -302,25 +433,35 @@ public final class ProjectScheduler {
             int placed = 0;
             // Drain repair queue first if any damaged blocks are queued
             while (placed < GrandArchitectMod.BLOCKS_PER_TICK && !state.repairQueue.isEmpty()) {
-                ProjectState.RepairOp rop = state.repairQueue.removeFirst();
+                ProjectState.RepairOp rop = state.repairQueue.getFirst();
+                if (!level.isLoaded(rop.worldPos())) break;
                 Identifier bid = Identifier.tryParse(rop.blockId());
                 if (bid != null && BuiltInRegistries.BLOCK.containsKey(bid)) {
+                    if (!state.creativeMode && !SupplyDepotScanner.consumeOne(level, state.tablePos, rop.blockId())) {
+                        state.status = "WAITING_MATERIALS";
+                        break;
+                    }
                     Block block = BuiltInRegistries.BLOCK.getValue(bid);
-                    SupplyDepotScanner.consumeOne(level, state.tablePos, rop.blockId());
                     level.setBlock(rop.worldPos(), block.defaultBlockState(), 3);
                     if (GrandArchitectMod.ENABLE_PHASE_PARTICLES) {
                         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, rop.worldPos().getX() + 0.5, rop.worldPos().getY() + 0.8, rop.worldPos().getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
                     }
                 }
+                state.repairQueue.removeFirst();
                 placed++;
             }
+            if (!"BUILDING".equals(state.status)) continue;
             while (placed < GrandArchitectMod.BLOCKS_PER_TICK && state.opCursor < phase.ops.size()) {
                 BlueprintPhase.BlockOp op = phase.ops.get(state.opCursor);
                 BlockPos target = bp.toWorldPos(state.origin, op.x(), op.y(), op.z(), state.facing);
+                if (!level.isLoaded(target)) break;
                 Identifier bid = Identifier.tryParse(op.blockId());
                 if (bid != null && BuiltInRegistries.BLOCK.containsKey(bid)) {
+                    if (!state.creativeMode && !SupplyDepotScanner.consumeOne(level, state.tablePos, op.blockId())) {
+                        state.status = "WAITING_MATERIALS";
+                        break;
+                    }
                     Block block = BuiltInRegistries.BLOCK.getValue(bid);
-                    SupplyDepotScanner.consumeOne(level, state.tablePos, op.blockId());
                     level.setBlock(target, block.defaultBlockState(), 3);
                     if (GrandArchitectMod.ENABLE_PHASE_PARTICLES) {
                         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX() + 0.5, target.getY() + 0.8, target.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
@@ -329,7 +470,7 @@ public final class ProjectScheduler {
                 state.opCursor++;
                 placed++;
             }
-            if (state.opCursor >= phase.ops.size() && state.repairQueue.isEmpty()) {
+            if ("BUILDING".equals(state.status) && state.opCursor >= phase.ops.size() && state.repairQueue.isEmpty()) {
                 state.phaseIndex++;
                 state.opCursor = 0;
                 if (state.phaseIndex >= bp.phases.size()) {
@@ -343,13 +484,13 @@ public final class ProjectScheduler {
     }
 
     private static void drawBoundsParticles(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
-        for (int x = 0; x <= bp.width; x += 2) {
+        for (int x = 0; x < bp.width; x += 2) {
             BlockPos a = bp.toWorldPos(state.origin, x, 0, 0, state.facing);
             BlockPos b = bp.toWorldPos(state.origin, x, 0, bp.length - 1, state.facing);
             level.sendParticles(ParticleTypes.END_ROD, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.END_ROD, b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 1, 0, 0, 0, 0);
         }
-        for (int z = 0; z <= bp.length; z += 2) {
+        for (int z = 0; z < bp.length; z += 2) {
             BlockPos a = bp.toWorldPos(state.origin, 0, 0, z, state.facing);
             BlockPos b = bp.toWorldPos(state.origin, bp.width - 1, 0, z, state.facing);
             level.sendParticles(ParticleTypes.END_ROD, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5, 1, 0, 0, 0, 0);

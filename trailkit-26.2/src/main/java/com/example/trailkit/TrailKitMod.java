@@ -42,6 +42,8 @@ public final class TrailKitMod implements ModInitializer {
     public static final boolean ENABLE_THERMOS_FLASK = true;
     public static final boolean ENABLE_STARRY_NIGHT_BONUS = true;
 
+    private static final java.util.Map<java.util.UUID, Long> LAST_PICNIC_TICK = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static Identifier id(String path) {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
@@ -64,6 +66,13 @@ public final class TrailKitMod implements ModInitializer {
 
             if (ENABLE_PICNIC_BLANKET && level.getBlockState(pos).is(ModBlocks.PICNIC_BLANKET)) {
                 if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+                    long now = serverLevel.getGameTime();
+                    long last = LAST_PICNIC_TICK.getOrDefault(sp.getUUID(), -200L);
+                    if (now - last < 200L) {
+                        sp.sendOverlayMessage(Component.literal("§e[Picnic Blanket] §fResting cooldown (" + ((200L - (now - last)) / 20L + 1) + "s)..."));
+                        return InteractionResult.SUCCESS;
+                    }
+                    LAST_PICNIC_TICK.put(sp.getUUID(), now);
                     long tod = level.getOverworldClockTime() % 24000L;
                     boolean starry = ENABLE_STARRY_NIGHT_BONUS && tod >= 13000L && tod <= 23000L;
                     int duration = starry ? 300 : 140;
@@ -99,6 +108,8 @@ public final class TrailKitMod implements ModInitializer {
             }
         });
 
+        ModPayloads.registerServer();
+        TrailKitGuideBook.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             TrailKitCommand.register(dispatcher)
         );

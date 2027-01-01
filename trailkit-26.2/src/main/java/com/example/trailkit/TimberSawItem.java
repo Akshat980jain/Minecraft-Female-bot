@@ -44,7 +44,7 @@ public final class TimberSawItem extends Item {
             int max = Math.max(8, Math.min(256, TrailKitMod.MAX_LOGS_PER_FELL));
             while (!queue.isEmpty() && felled < max) {
                 BlockPos cur = queue.poll();
-                if (!serverLevel.getBlockState(cur).is(BlockTags.LOGS)) continue;
+                if (!serverLevel.getBlockState(cur).is(targetLog)) continue;
                 serverLevel.destroyBlock(cur, true, sp);
                 felled++;
 
@@ -53,7 +53,7 @@ public final class TimberSawItem extends Item {
                         for (int dz = -1; dz <= 1; dz++) {
                             if (dx == 0 && dy == 0 && dz == 0) continue;
                             BlockPos n = cur.offset(dx, dy, dz).immutable();
-                            if (!visited.contains(n) && serverLevel.getBlockState(n).is(BlockTags.LOGS)) {
+                            if (!visited.contains(n) && serverLevel.getBlockState(n).is(targetLog)) {
                                 visited.add(n);
                                 queue.add(n);
                             }
@@ -85,6 +85,12 @@ public final class TimberSawItem extends Item {
         if (log == Blocks.ACACIA_LOG) return Blocks.ACACIA_SAPLING;
         if (log == Blocks.DARK_OAK_LOG) return Blocks.DARK_OAK_SAPLING;
         if (log == Blocks.CHERRY_LOG) return Blocks.CHERRY_SAPLING;
+        if (log == Blocks.MANGROVE_LOG) return Blocks.MANGROVE_PROPAGULE;
+        Block pale = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "pale_oak_log"));
+        if (pale != Blocks.AIR && log == pale) {
+            Block paleSapling = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.fromNamespaceAndPath("minecraft", "pale_oak_sapling"));
+            if (paleSapling != Blocks.AIR) return paleSapling;
+        }
         return Blocks.OAK_SAPLING;
     }
 }

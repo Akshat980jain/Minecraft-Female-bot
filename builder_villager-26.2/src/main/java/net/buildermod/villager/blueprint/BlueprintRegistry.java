@@ -118,6 +118,7 @@ public final class BlueprintRegistry {
             case "watchtower" -> addWatchtower(plan, origin, doorFacing, entry.width(), entry.length(), zoneFilter);
             case "village_hall" -> addVillageHall(plan, origin, doorFacing, entry.width(), entry.length(), zoneFilter);
             case "storage_barn" -> addStorageBarn(plan, origin, doorFacing, entry.width(), entry.length(), zoneFilter);
+            case "wedding_hall" -> addWeddingHall(plan, origin, doorFacing, entry.width(), entry.length(), zoneFilter);
             default -> addSmallHouse(plan, origin, doorFacing, entry.width(), entry.length(), zoneFilter);
         }
 
@@ -151,6 +152,12 @@ public final class BlueprintRegistry {
             .setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
     }
 
+    private static BlockState roofStair(int x, int w) {
+        Direction dir = x < w / 2 ? Direction.EAST : Direction.WEST;
+        return Blocks.DARK_OAK_STAIRS.defaultBlockState()
+            .setValue(net.minecraft.world.level.block.StairBlock.FACING, dir);
+    }
+
     private static void addSmallHouse(List<BlockPlacement> plan, BlockPos origin, Direction facing, int w, int l, @Nullable BoundingBox zone) {
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < l; z++) {
@@ -177,12 +184,12 @@ public final class BlueprintRegistry {
         }
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < l; z++) {
-                addBlock(plan, origin, facing, w, l, x, 3, z, Blocks.DARK_OAK_STAIRS.defaultBlockState(), false, zone);
+                addBlock(plan, origin, facing, w, l, x, 3, z, roofStair(x, w), false, zone);
             }
         }
         for (int x = 1; x < w - 1; x++) {
             for (int z = 0; z < l; z++) {
-                addBlock(plan, origin, facing, w, l, x, 4, z, Blocks.DARK_OAK_STAIRS.defaultBlockState(), false, zone);
+                addBlock(plan, origin, facing, w, l, x, 4, z, roofStair(x, w), false, zone);
             }
         }
         addBlock(plan, origin, facing, w, l, 2, 2, 2, Blocks.TORCH.defaultBlockState(), false, zone);
@@ -354,10 +361,66 @@ public final class BlueprintRegistry {
         }
         for (int x = 0; x < w; x++) {
             for (int z = 0; z < l; z++) {
-                addBlock(plan, origin, facing, w, l, x, 4, z, Blocks.DARK_OAK_STAIRS.defaultBlockState(), false, zone);
+                addBlock(plan, origin, facing, w, l, x, 4, z, roofStair(x, w), false, zone);
             }
         }
         addBlock(plan, origin, facing, w, l, 5, 3, 0, Blocks.TORCH.defaultBlockState(), false, zone);
         addBlock(plan, origin, facing, w, l, 6, 3, 0, Blocks.TORCH.defaultBlockState(), false, zone);
+    }
+
+    private static void addWeddingHall(List<BlockPlacement> plan, BlockPos origin, Direction facing, int w, int l, @Nullable BoundingBox zone) {
+        int midX = w / 2;
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < l; z++) {
+                addBlock(plan, origin, facing, w, l, x, 0, z, Blocks.STONE_BRICKS.defaultBlockState(), false, zone);
+                if (x == midX && z >= 1 && z <= l - 3) {
+                    addBlock(plan, origin, facing, w, l, x, 1, z, Blocks.RED_CARPET.defaultBlockState(), false, zone);
+                }
+            }
+        }
+        for (int y = 1; y <= 4; y++) {
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < l; z++) {
+                    boolean edge = x == 0 || x == w - 1 || z == 0 || z == l - 1;
+                    if (!edge) continue;
+                    boolean corner = (x == 0 || x == w - 1) && (z == 0 || z == l - 1);
+                    if (x == midX && z == 0 && y <= 2) {
+                        if (y == 1) addBlock(plan, origin, facing, w, l, x, y, z, oakDoorLower(facing), true, zone);
+                        continue;
+                    }
+                    if ((y == 2 || y == 3) && (x == 0 || x == w - 1) && z % 3 == 0 && !corner) {
+                        addBlock(plan, origin, facing, w, l, x, y, z, Blocks.GLASS_PANE.defaultBlockState(), false, zone);
+                        continue;
+                    }
+                    addBlock(plan, origin, facing, w, l, x, y, z, (corner ? Blocks.OAK_LOG : Blocks.OAK_PLANKS).defaultBlockState(), false, zone);
+                }
+            }
+        }
+        // Pews flanking the red carpet aisle
+        for (int z = 3; z <= l - 5; z += 2) {
+            for (int x = 2; x <= midX - 2; x++) {
+                addBlock(plan, origin, facing, w, l, x, 1, z, Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH), false, zone);
+            }
+            for (int x = midX + 2; x <= w - 3; x++) {
+                addBlock(plan, origin, facing, w, l, x, 1, z, Blocks.OAK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, Direction.SOUTH), false, zone);
+            }
+        }
+        // Pitched chapel roof
+        for (int x = 0; x < w; x++) {
+            for (int z = 0; z < l; z++) {
+                addBlock(plan, origin, facing, w, l, x, 5, z, roofStair(x, w), false, zone);
+            }
+        }
+        for (int x = 2; x < w - 2; x++) {
+            for (int z = 0; z < l; z++) {
+                addBlock(plan, origin, facing, w, l, x, 6, z, roofStair(x, w), false, zone);
+            }
+        }
+        // Lanterns & ceremonial dais
+        addBlock(plan, origin, facing, w, l, midX - 2, 1, l - 3, Blocks.LANTERN.defaultBlockState(), false, zone);
+        addBlock(plan, origin, facing, w, l, midX + 2, 1, l - 3, Blocks.LANTERN.defaultBlockState(), false, zone);
+        addBlock(plan, origin, facing, w, l, midX - 2, 1, 2, Blocks.LANTERN.defaultBlockState(), false, zone);
+        addBlock(plan, origin, facing, w, l, midX + 2, 1, 2, Blocks.LANTERN.defaultBlockState(), false, zone);
+        addBlock(plan, origin, facing, w, l, midX, 1, l - 2, Blocks.STONE_BRICKS.defaultBlockState(), false, zone);
     }
 }

@@ -1,12 +1,15 @@
 package com.yourname.villagerrelations;
 
+import com.yourname.villagerrelations.item.GuideBookItem;
 import com.yourname.villagerrelations.network.VRPayloads;
 import com.yourname.villagerrelations.registry.MRRegistries;
 import com.yourname.villagerrelations.screen.GiftExchangeScreen;
 import com.yourname.villagerrelations.screen.OfficiantScreen;
 import com.yourname.villagerrelations.screen.RegistryBoardScreen;
+import com.yourname.villagerrelations.screen.RelationsRecipeScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 /**
@@ -47,6 +50,7 @@ public class VillagerRelationsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        GuideBookItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new RelationsRecipeScreen());
         MenuScreens.register(MRRegistries.OFFICIANT_SCREEN_HANDLER, OfficiantScreen::new);
         MenuScreens.register(MRRegistries.GIFT_EXCHANGE_SCREEN_HANDLER, GiftExchangeScreen::new);
         MenuScreens.register(MRRegistries.REGISTRY_BOARD_SCREEN_HANDLER, RegistryBoardScreen::new);

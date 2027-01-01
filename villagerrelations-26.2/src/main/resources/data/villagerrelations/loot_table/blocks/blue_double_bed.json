@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "villagerrelations:blue_double_bed",
+          "properties": {
+            "part": "head"
+          }
+        },
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "villagerrelations:blue_double_bed"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "villagerrelations:blocks/blue_double_bed"
+}

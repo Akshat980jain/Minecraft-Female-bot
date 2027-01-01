@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "villageworkforce:quarry_bench_poi",
+    "villageworkforce:survey_desk_poi",
+    "villageworkforce:grading_table_poi",
+    "villageworkforce:wiring_bench_poi",
+    "villageworkforce:chopping_block_poi",
+    "villageworkforce:ledger_chest_poi",
+    "villageworkforce:drydock_table_poi",
+    "villageworkforce:brick_oven_poi",
+    "villageworkforce:vault_counter_poi",
+    "villageworkforce:mail_rack_poi",
+    "villageworkforce:apiary_rack_poi",
+    "villageworkforce:tackle_bench_poi",
+    "villageworkforce:drying_rack_poi",
+    "villageworkforce:potting_bench_poi",
+    "villageworkforce:ballista_anvil_poi",
+    "villageworkforce:map_stand_poi",
+    "villageworkforce:scriptorium_desk_poi",
+    "villageworkforce:arcane_lectern_poi"
+  ]
+}

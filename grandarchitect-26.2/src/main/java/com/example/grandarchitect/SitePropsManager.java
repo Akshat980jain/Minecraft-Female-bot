@@ -15,7 +15,7 @@ public final class SitePropsManager {
 
     public static void placeAnchorFlags(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
         if (!GrandArchitectMod.ENABLE_SITE_ANCHOR_FLAGS || bp == null || !state.placedAnchorFlags.isEmpty()) return;
-        Block marker = vanillaBlock("gold_block");
+        Block marker = vanillaBlock("yellow_terracotta");
         Block post = vanillaBlock("oak_fence");
         Block flag = vanillaBlock("blue_wool");
         int[][] corners = { { -1, -1 }, { bp.width, -1 }, { -1, bp.length }, { bp.width, bp.length } };
@@ -34,7 +34,7 @@ public final class SitePropsManager {
         Block scaff = vanillaBlock("scaffolding");
         Block mast = vanillaBlock("spruce_log");
         Block jib = vanillaBlock("oak_planks");
-        Block chain = vanillaBlock("chain");
+        Block chain = vanillaBlock("iron_chain");
 
         int midZ = bp.length / 2;
         int sh = Math.max(2, bp.height - 1);

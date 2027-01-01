@@ -5,6 +5,8 @@ import com.example.golemfamily.client.GolemFamilyClient;
 import com.example.golemfamily.client.IronGolemRenderStateAccess;
 import com.example.golemfamily.data.GolemGender;
 import com.example.golemfamily.data.GolemLifeStage;
+import com.example.golemfamily.data.GolemOre;
+import com.example.golemfamily.data.GolemSize;
 import com.example.golemfamily.data.IronGolemFamilyAccess;
 import net.minecraft.client.renderer.entity.IronGolemRenderer;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
@@ -28,16 +30,23 @@ public abstract class IronGolemRendererMixin {
         }
         GolemGender gender = entityAccess.golemfamily$getGender();
         GolemLifeStage stage = entityAccess.golemfamily$getLifeStage();
+        GolemSize size = entityAccess.golemfamily$getSize();
+        GolemOre ore = entityAccess.golemfamily$getOre();
         stateAccess.golemfamily$setGender(gender);
         stateAccess.golemfamily$setLifeStage(stage);
-        // Apply native MC 26.2 LivingEntityRenderState.scale so born baby golems ALWAYS render at 0.55x
+        stateAccess.golemfamily$setSize(size);
+        stateAccess.golemfamily$setOre(ore);
+
+        // Combine base stage/gender silhouette scale with the chosen Size tier multiplier.
+        float stageScale = 1.0f;
         if (stage == GolemLifeStage.BABY) {
-            state.scale = 0.55f;
-        } else if (true && gender == GolemGender.FEMALE) {
-            state.scale = 0.92f;
+            stageScale = 0.55f;
+        } else if (gender == GolemGender.FEMALE) {
+            stageScale = 0.92f;
         } else if (stage == GolemLifeStage.ELDER) {
-            state.scale = 0.96f;
+            stageScale = 0.96f;
         }
+        state.scale = stageScale * size.renderScale;
     }
 
     @Inject(
@@ -47,15 +56,11 @@ public abstract class IronGolemRendererMixin {
     )
     private void gf$selectTexture(IronGolemRenderState state, CallbackInfoReturnable<Identifier> cir) {
         if (!(state instanceof IronGolemRenderStateAccess access)) return;
-        if (access.golemfamily$getLifeStage() == GolemLifeStage.BABY) {
-            cir.setReturnValue(GolemFamilyClient.BABY_TEXTURE);
-            return;
-        }
-        if (true && access.golemfamily$getGender() == GolemGender.FEMALE) {
-            cir.setReturnValue(GolemFamilyClient.FEMALE_TEXTURE);
-            return;
-        }
-        cir.setReturnValue(GolemFamilyClient.MALE_TEXTURE);
+        cir.setReturnValue(GolemFamilyClient.getVariantTexture(
+                access.golemfamily$getOre(),
+                access.golemfamily$getGender(),
+                access.golemfamily$getLifeStage()
+        ));
     }
 
     // Optional fine non-uniform silhouette tweak when IronGolemRenderer exposes scale() directly;

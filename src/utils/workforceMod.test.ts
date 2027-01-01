@@ -90,9 +90,9 @@ test('generateWorkforceModFiles emits MC 26.2 standalone mod, 19 recipes, 8-page
       ?.includes('LivingEntityRenderState'),
   );
 
-  // Screens: Workstation GUI, Worker right-click GUI, and 8-page Workforce Codex
+  // Screens: Workstation GUI, Worker right-click GUI, and 13-page Workforce Codex
   const codexScreen = byPath.get('src/main/java/com/example/villageworkforce/WorkforceCodexScreen.java') ?? '';
-  assert.ok(codexScreen.includes('PAGE_COUNT = 8'));
+  assert.ok(codexScreen.includes('PAGE_COUNT = 13'));
   assert.ok(byPath.has('src/main/java/com/example/villageworkforce/SpecialistWorkstationScreen.java'));
   assert.ok(byPath.has('src/main/java/com/example/villageworkforce/SpecialistWorkerScreen.java'));
 

@@ -159,6 +159,10 @@ public final class VillageWatchMod implements ModInitializer {
             }
         });
 
+        VillageWatchGuideBook.register();
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server ->
+            WatchPatrolService.clearState()
+        );
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             VillageWatchCommand.register(dispatcher)
         );

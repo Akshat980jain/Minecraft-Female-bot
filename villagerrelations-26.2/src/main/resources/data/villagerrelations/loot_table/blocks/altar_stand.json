@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "villagerrelations:altar_stand"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "villagerrelations:blocks/altar_stand"
+}

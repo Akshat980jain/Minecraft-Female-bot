@@ -144,7 +144,7 @@ public class MRRegistries {
     }
 
     private static void registerPoiAndProfession() {
-        ALTAR_STAND_POI = PoiHelper.register(id("altar_stand"), 1, 48, ALTAR_STAND);
+        ALTAR_STAND_POI = PoiHelper.register(id("altar_stand"), 1, 1, ALTAR_STAND);
         OFFICIANT = Registry.register(
                 BuiltInRegistries.VILLAGER_PROFESSION,
                 OFFICIANT_KEY,

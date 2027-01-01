@@ -292,6 +292,7 @@ public class GolemFamilyMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        GolemVariantSummoner.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 GolemFamilyCommand.register(dispatcher)
         );
@@ -371,11 +372,404 @@ public enum MutationTrait {
 `,
     },
     {
+      path: `src/main/java/${pkgPath}/data/GolemSize.java`,
+      name: 'GolemSize.java',
+      language: 'java',
+      category: 'common',
+      description: '4 Iron Golem size tiers (SMALL, REGULAR, BIG, LARGE) with scale, stat multipliers, and block cost.',
+      content: `package ${pkg}.data;
+
+public enum GolemSize {
+    SMALL("small", "Small", 0.70f, 0.70, 0.78, 1.16, 2),
+    REGULAR("regular", "Regular", 1.00f, 1.00, 1.00, 1.00, 4),
+    BIG("big", "Big", 1.25f, 1.55, 1.28, 0.90, 6),
+    LARGE("large", "Large", 1.55f, 2.20, 1.55, 0.80, 9);
+
+    public final String id;
+    public final String displayName;
+    public final float renderScale;
+    public final double healthMult;
+    public final double damageMult;
+    public final double speedMult;
+    public final int oreBlockCost;
+
+    GolemSize(String id, String displayName, float renderScale, double healthMult, double damageMult, double speedMult, int oreBlockCost) {
+        this.id = id;
+        this.displayName = displayName;
+        this.renderScale = renderScale;
+        this.healthMult = healthMult;
+        this.damageMult = damageMult;
+        this.speedMult = speedMult;
+        this.oreBlockCost = oreBlockCost;
+    }
+
+    public static GolemSize fromId(String raw) {
+        if (raw == null) return REGULAR;
+        for (GolemSize s : values()) {
+            if (s.id.equalsIgnoreCase(raw) || s.name().equalsIgnoreCase(raw)) {
+                return s;
+            }
+        }
+        return REGULAR;
+    }
+
+    public static GolemSize fromOrdinalSafe(int ord) {
+        GolemSize[] values = values();
+        return values[Math.max(0, Math.min(values.length - 1, ord))];
+    }
+}
+`,
+    },
+    {
+      path: `src/main/java/${pkgPath}/data/GolemOre.java`,
+      name: 'GolemOre.java',
+      language: 'java',
+      category: 'common',
+      description: 'All 11 vanilla ore variants with source blocks, repair items, stat multipliers, armor, knockback resistance, and fire immunity.',
+      content: `package ${pkg}.data;
+
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+
+public enum GolemOre {
+    IRON("iron", "Iron", Blocks.IRON_BLOCK, Items.IRON_INGOT, 1.00, 1.00, 1.00, 0.0, 1.0, false),
+    COAL("coal", "Coal", Blocks.COAL_BLOCK, Items.COAL, 0.80, 0.88, 1.08, 0.0, 0.6, false),
+    COPPER("copper", "Copper", Blocks.COPPER_BLOCK, Items.COPPER_INGOT, 0.92, 0.96, 1.12, 2.0, 0.8, false),
+    GOLD("gold", "Gold", Blocks.GOLD_BLOCK, Items.GOLD_INGOT, 0.85, 0.95, 1.20, 2.0, 0.7, false),
+    REDSTONE("redstone", "Redstone", Blocks.REDSTONE_BLOCK, Items.REDSTONE, 0.98, 1.15, 1.05, 1.0, 0.9, false),
+    LAPIS("lapis", "Lapis Lazuli", Blocks.LAPIS_BLOCK, Items.LAPIS_LAZULI, 1.05, 1.02, 1.02, 3.0, 0.9, false),
+    QUARTZ("quartz", "Quartz", Blocks.QUARTZ_BLOCK, Items.QUARTZ, 1.02, 1.10, 1.04, 2.0, 0.9, false),
+    AMETHYST("amethyst", "Amethyst", Blocks.AMETHYST_BLOCK, Items.AMETHYST_SHARD, 1.06, 1.08, 1.08, 3.0, 0.95, false),
+    EMERALD("emerald", "Emerald", Blocks.EMERALD_BLOCK, Items.EMERALD, 1.20, 1.14, 1.06, 4.0, 1.0, false),
+    DIAMOND("diamond", "Diamond", Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.65, 1.42, 1.02, 8.0, 1.0, false),
+    NETHERITE("netherite", "Netherite", Blocks.NETHERITE_BLOCK, Items.NETHERITE_INGOT, 2.35, 1.75, 0.96, 12.0, 1.0, true);
+
+    public final String id;
+    public final String displayName;
+    public final Block sourceBlock;
+    public final Item repairItem;
+    public final double healthMult;
+    public final double damageMult;
+    public final double speedMult;
+    public final double armor;
+    public final double knockbackResist;
+    public final boolean fireImmune;
+
+    GolemOre(
+            String id,
+            String displayName,
+            Block sourceBlock,
+            Item repairItem,
+            double healthMult,
+            double damageMult,
+            double speedMult,
+            double armor,
+            double knockbackResist,
+            boolean fireImmune
+    ) {
+        this.id = id;
+        this.displayName = displayName;
+        this.sourceBlock = sourceBlock;
+        this.repairItem = repairItem;
+        this.healthMult = healthMult;
+        this.damageMult = damageMult;
+        this.speedMult = speedMult;
+        this.armor = armor;
+        this.knockbackResist = knockbackResist;
+        this.fireImmune = fireImmune;
+    }
+
+    public static GolemOre fromId(String raw) {
+        if (raw == null) return IRON;
+        for (GolemOre ore : values()) {
+            if (ore.id.equalsIgnoreCase(raw) || ore.name().equalsIgnoreCase(raw)) {
+                return ore;
+            }
+        }
+        return IRON;
+    }
+
+    public static GolemOre fromOrdinalSafe(int ord) {
+        GolemOre[] values = values();
+        return values[Math.max(0, Math.min(values.length - 1, ord))];
+    }
+
+    public static GolemOre fromBlock(Block block) {
+        if (block == null) return null;
+        for (GolemOre ore : values()) {
+            if (ore.sourceBlock == block) {
+                return ore;
+            }
+        }
+        return null;
+    }
+}
+`,
+    },
+    {
+      path: `src/main/java/${pkgPath}/GolemVariantSummoner.java`,
+      name: 'GolemVariantSummoner.java',
+      language: 'java',
+      category: 'common',
+      description: 'Multiblock summoner matching LARGE 3x3, BIG twin-leg T, REGULAR T, SMALL 1x2 pillar, and BABY 1-block across all 11 ores.',
+      content: `package ${pkg};
+
+import ${pkg}.data.GolemGender;
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
+import ${pkg}.data.IronGolemFamilyAccess;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.${entityTypesClass};
+import ${ironGolemImport};
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.UUID;
+
+public final class GolemVariantSummoner {
+    private static final Deque<PendingCheck> PENDING = new ArrayDeque<>();
+
+    private record PendingCheck(ResourceKey<Level> dimension, BlockPos pumpkinPos, UUID playerId) {}
+    private record MatchResult(GolemSize size, GolemOre ore, int axisX, int axisZ, List<BlockPos> bodyBlocks, int bottomY, GolemLifeStage lifeStage) {}
+
+    private GolemVariantSummoner() {}
+
+    public static void register() {
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+                return InteractionResult.PASS;
+            }
+            ItemStack stack = player.getItemInHand(hand);
+            if (!stack.is(Items.CARVED_PUMPKIN)) {
+                return InteractionResult.PASS;
+            }
+            BlockPos hitPos = hitResult.getBlockPos();
+            Direction face = hitResult.getDirection();
+            BlockPos placedPos = hitPos.relative(face);
+            PENDING.addLast(new PendingCheck(world.dimension(), placedPos.immutable(), serverPlayer.getUUID()));
+            if (world.getBlockState(hitPos).canBeReplaced()) {
+                PENDING.addLast(new PendingCheck(world.dimension(), hitPos.immutable(), serverPlayer.getUUID()));
+            }
+            return InteractionResult.PASS;
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(GolemVariantSummoner::processPending);
+    }
+
+    private static void processPending(MinecraftServer server) {
+        if (PENDING.isEmpty()) return;
+        int count = PENDING.size();
+        for (int i = 0; i < count; i++) {
+            PendingCheck check = PENDING.pollFirst();
+            if (check == null) continue;
+            ServerLevel level = server.getLevel(check.dimension());
+            if (level == null || !level.isLoaded(check.pumpkinPos())) continue;
+            if (!level.getBlockState(check.pumpkinPos()).is(Blocks.CARVED_PUMPKIN)) continue;
+            ServerPlayer player = server.getPlayerList().getPlayer(check.playerId());
+            trySummonAt(level, check.pumpkinPos(), player);
+        }
+    }
+
+    public static boolean trySummonAt(ServerLevel level, BlockPos headPos, ServerPlayer player) {
+        MatchResult match = findLargestMatch(level, headPos);
+        if (match == null) return false;
+
+        if (match.ore() == GolemOre.IRON && match.size() == GolemSize.REGULAR) {
+            return false;
+        }
+
+        if ((match.size() == GolemSize.BIG || match.size() == GolemSize.LARGE) && !hasClearance(level, headPos, match)) {
+            if (player != null) {
+                ${overlayMsg('player', `Component.literal("Not enough open space to summon a " + match.size().displayName + " " + match.ore().displayName + " Golem — clear space above or in front.")`)};
+            }
+            return false;
+        }
+
+        level.levelEvent(2001, headPos, Block.getId(level.getBlockState(headPos)));
+        level.setBlock(headPos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (BlockPos bp : match.bodyBlocks()) {
+            BlockState oldState = level.getBlockState(bp);
+            level.levelEvent(2001, bp, Block.getId(oldState));
+            level.setBlock(bp, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        }
+
+        IronGolem golem = ${entityTypesClass}.IRON_GOLEM.create(level, EntitySpawnReason.MOB_SUMMONED);
+        if (golem == null) return false;
+
+        double spawnX = headPos.getX() + 0.5;
+        double spawnY = match.bottomY() + 0.05;
+        double spawnZ = headPos.getZ() + 0.5;
+        float yaw = player != null ? player.getYRot() + 180.0f : 0.0f;
+        golem.${posMethod}(spawnX, spawnY, spawnZ, yaw, 0.0f);
+        golem.setPlayerCreated(true);
+
+        IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
+        GolemGender rolledGender = level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                ? GolemGender.FEMALE
+                : GolemGender.MALE;
+        access.${modId}$setGender(rolledGender);
+        access.${modId}$setOre(match.ore());
+        access.${modId}$setSize(match.size());
+        access.${modId}$setLifeStage(match.lifeStage());
+        if (match.lifeStage() == GolemLifeStage.BABY) {
+            access.${modId}$setAgeTicks(0);
+        }
+        golem.setHealth(golem.getMaxHealth());
+
+        level.addFreshEntity(golem);
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, spawnX, spawnY + 1.2 * match.size().renderScale, spawnZ, 12, 0.45, 0.55, 0.45, 0.05);
+        level.sendParticles(ParticleTypes.ENCHANT, spawnX, spawnY + 1.4 * match.size().renderScale, spawnZ, 10, 0.4, 0.4, 0.4, 0.08);
+        golem.playSound(SoundEvents.ANVIL_USE, 0.75f, match.lifeStage() == GolemLifeStage.BABY ? 1.55f : (match.size() == GolemSize.LARGE ? 0.75f : (match.size() == GolemSize.SMALL ? 1.35f : 1.0f)));
+
+        if (player != null) {
+            String label = match.lifeStage() == GolemLifeStage.BABY
+                    ? "Baby " + match.ore().displayName + " Golem"
+                    : match.size().displayName + " " + match.ore().displayName + " Golem";
+            ${overlayMsg('player', `Component.literal("Summoned a " + label + " (" + rolledGender.name() + ")!")`)};
+        }
+        return true;
+    }
+
+    private static MatchResult findLargestMatch(ServerLevel level, BlockPos headPos) {
+        int[][] axes = { { 1, 0 }, { 0, 1 } };
+        for (int[] axis : axes) {
+            MatchResult large = matchLarge(level, headPos, axis[0], axis[1]);
+            if (large != null) return large;
+        }
+        for (int[] axis : axes) {
+            MatchResult big = matchBig(level, headPos, axis[0], axis[1]);
+            if (big != null) return big;
+        }
+        for (int[] axis : axes) {
+            MatchResult regular = matchRegular(level, headPos, axis[0], axis[1]);
+            if (regular != null) return regular;
+        }
+        MatchResult small = matchSmall(level, headPos);
+        if (small != null) return small;
+        return matchBaby(level, headPos);
+    }
+
+    private static MatchResult matchLarge(ServerLevel level, BlockPos headPos, int ax, int az) {
+        GolemOre ore = GolemOre.fromBlock(level.getBlockState(headPos.below()).getBlock());
+        if (ore == null) return null;
+        List<BlockPos> blocks = new ArrayList<>(9);
+        for (int dy = 1; dy <= 3; dy++) {
+            for (int d = -1; d <= 1; d++) {
+                BlockPos pos = headPos.offset(ax * d, -dy, az * d);
+                if (level.getBlockState(pos).getBlock() != ore.sourceBlock) return null;
+                blocks.add(pos);
+            }
+        }
+        return new MatchResult(GolemSize.LARGE, ore, ax, az, blocks, headPos.getY() - 3, GolemLifeStage.ADULT);
+    }
+
+    private static MatchResult matchBig(ServerLevel level, BlockPos headPos, int ax, int az) {
+        GolemOre ore = GolemOre.fromBlock(level.getBlockState(headPos.below()).getBlock());
+        if (ore == null) return null;
+        int[][] offsets = {
+                { -1, -1 }, { 0, -1 }, { 1, -1 },
+                { 0, -2 },
+                { -1, -3 }, { 1, -3 }
+        };
+        List<BlockPos> blocks = new ArrayList<>(6);
+        for (int[] o : offsets) {
+            BlockPos pos = headPos.offset(ax * o[0], o[1], az * o[0]);
+            if (level.getBlockState(pos).getBlock() != ore.sourceBlock) return null;
+            blocks.add(pos);
+        }
+        return new MatchResult(GolemSize.BIG, ore, ax, az, blocks, headPos.getY() - 3, GolemLifeStage.ADULT);
+    }
+
+    private static MatchResult matchRegular(ServerLevel level, BlockPos headPos, int ax, int az) {
+        GolemOre ore = GolemOre.fromBlock(level.getBlockState(headPos.below()).getBlock());
+        if (ore == null) return null;
+        int[][] offsets = {
+                { -1, -1 }, { 0, -1 }, { 1, -1 },
+                { 0, -2 }
+        };
+        List<BlockPos> blocks = new ArrayList<>(4);
+        for (int[] o : offsets) {
+            BlockPos pos = headPos.offset(ax * o[0], o[1], az * o[0]);
+            if (level.getBlockState(pos).getBlock() != ore.sourceBlock) return null;
+            blocks.add(pos);
+        }
+        return new MatchResult(GolemSize.REGULAR, ore, ax, az, blocks, headPos.getY() - 2, GolemLifeStage.ADULT);
+    }
+
+    private static MatchResult matchSmall(ServerLevel level, BlockPos headPos) {
+        BlockPos p1 = headPos.below(1);
+        BlockPos p2 = headPos.below(2);
+        GolemOre ore = GolemOre.fromBlock(level.getBlockState(p1).getBlock());
+        if (ore == null) return null;
+        if (level.getBlockState(p2).getBlock() != ore.sourceBlock) return null;
+        return new MatchResult(GolemSize.SMALL, ore, 1, 0, List.of(p1, p2), headPos.getY() - 2, GolemLifeStage.ADULT);
+    }
+
+    // BABY (1 block): single ore block under a carved pumpkin spawns a Baby Ore Golem.
+    private static MatchResult matchBaby(ServerLevel level, BlockPos headPos) {
+        BlockPos p1 = headPos.below(1);
+        GolemOre ore = GolemOre.fromBlock(level.getBlockState(p1).getBlock());
+        if (ore == null) return null;
+        return new MatchResult(GolemSize.REGULAR, ore, 1, 0, List.of(p1), headPos.getY() - 1, GolemLifeStage.BABY);
+    }
+
+    private static boolean hasClearance(ServerLevel level, BlockPos headPos, MatchResult match) {
+        int heightAboveBase = match.size() == GolemSize.LARGE ? 4 : 3;
+        for (int y = headPos.getY() + 1; y <= match.bottomY() + heightAboveBase; y++) {
+            BlockPos check = new BlockPos(headPos.getX(), y, headPos.getZ());
+            if (!level.getBlockState(check).getCollisionShape(level, check).isEmpty()) {
+                return false;
+            }
+        }
+        int nx = -match.axisZ();
+        int nz = match.axisX();
+        return isSideClear(level, headPos, match, nx, nz) || isSideClear(level, headPos, match, -nx, -nz);
+    }
+
+    private static boolean isSideClear(ServerLevel level, BlockPos headPos, MatchResult match, int nx, int nz) {
+        int halfSpan = match.size() == GolemSize.LARGE ? 1 : 0;
+        for (int y = match.bottomY(); y <= headPos.getY(); y++) {
+            for (int d = -halfSpan; d <= halfSpan; d++) {
+                BlockPos check = new BlockPos(headPos.getX() + match.axisX() * d + nx, y, headPos.getZ() + match.axisZ() * d + nz);
+                if (!level.getBlockState(check).getCollisionShape(level, check).isEmpty()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+}
+`,
+    },
+    {
       path: `src/main/java/${pkgPath}/data/IronGolemFamilyAccess.java`,
       name: 'IronGolemFamilyAccess.java',
       language: 'java',
       category: 'common',
-      description: 'Duck interface attached to IronGolem via Mixin for gender, stage, lineage, and pregnancy timer.',
+      description: 'Duck interface attached to IronGolem via Mixin for gender, stage, size, ore, lineage, and pregnancy timer.',
       content: `package ${pkg}.data;
 
 import java.util.UUID;
@@ -388,6 +782,12 @@ public interface IronGolemFamilyAccess {
 
     GolemLifeStage ${modId}$getLifeStage();
     void ${modId}$setLifeStage(GolemLifeStage stage);
+
+    GolemSize ${modId}$getSize();
+    void ${modId}$setSize(GolemSize size);
+
+    GolemOre ${modId}$getOre();
+    void ${modId}$setOre(GolemOre ore);
 
     String ${modId}$getFamilyId();
     void ${modId}$setFamilyId(String familyId);
@@ -470,6 +870,8 @@ import ${pkg}.GolemFamilyMod;
 import ${pkg}.data.GolemFamilyData;
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 import ${pkg}.data.IronGolemFamilyAccess;
 import ${pkg}.data.MutationTrait;
 import ${pkg}.economy.VillageResourceLedger;
@@ -524,6 +926,12 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     @Unique
     private static final EntityDataAccessor<Integer> GF_PREGNANCY =
             SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_SIZE =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_ORE =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
 
     @Unique private boolean gfGenderInitialized = false;
     @Unique private String gfFamilyId = "Oakridge";
@@ -542,6 +950,8 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         builder.define(GF_GENDER, 0);
         builder.define(GF_STAGE, GolemLifeStage.ADULT.ordinal());
         builder.define(GF_PREGNANCY, 0);
+        builder.define(GF_SIZE, GolemSize.REGULAR.ordinal());
+        builder.define(GF_ORE, GolemOre.IRON.ordinal());
     }
 
     @Unique
@@ -549,6 +959,8 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         output.putInt("GolemGender", ${modId}$getGender().getCode());
         output.putBoolean("GolemGenderInit", gfGenderInitialized);
         output.putInt("GolemStage", ${modId}$getLifeStage().ordinal());
+        output.putString("GolemSize", ${modId}$getSize().id);
+        output.putString("GolemOre", ${modId}$getOre().id);
         output.putInt("GolemPregnancy", ${modId}$getPregnancyTicks());
         output.putInt("GolemAge", gfAgeTicks);
         output.putString("GolemFamilyId", gfFamilyId == null ? "Oakridge" : gfFamilyId);
@@ -574,8 +986,12 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         int stageIdx = ${isLegacyLoom ? 'input.getInt("GolemStage")' : 'input.getIntOr("GolemStage", GolemLifeStage.ADULT.ordinal())'};
         GolemLifeStage[] stages = GolemLifeStage.values();
         GolemLifeStage loadedStage = stages[Math.max(0, Math.min(stages.length - 1, stageIdx))];
+        GolemSize loadedSize = GolemSize.fromId(${isLegacyLoom ? 'input.getString("GolemSize")' : 'input.getStringOr("GolemSize", GolemSize.REGULAR.id)'});
+        GolemOre loadedOre = GolemOre.fromId(${isLegacyLoom ? 'input.getString("GolemOre")' : 'input.getStringOr("GolemOre", GolemOre.IRON.id)'});
         self.getEntityData().set(GF_STAGE, loadedStage.ordinal());
-        gf$applyMaxHealth(self, loadedStage, false, false);
+        self.getEntityData().set(GF_SIZE, loadedSize.ordinal());
+        self.getEntityData().set(GF_ORE, loadedOre.ordinal());
+        gf$applyStats(self, loadedStage, loadedSize, loadedOre, false, false);
         ${modId}$setPregnancyTicks(${isLegacyLoom ? 'input.getInt("GolemPregnancy")' : 'input.getIntOr("GolemPregnancy", 0)'});
         gfAgeTicks = ${isLegacyLoom ? 'input.getInt("GolemAge")' : 'input.getIntOr("GolemAge", 0)'};
         String fam = ${isLegacyLoom ? 'input.getString("GolemFamilyId")' : 'input.getStringOr("GolemFamilyId", "Oakridge")'};
@@ -689,6 +1105,43 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
             return;
         }
 
+        // Matching ingot/gem/shard repairs non-iron ore golems (and boosts matching baby growth)
+        GolemOre activeOre = ${modId}$getOre();
+        if (activeOre != GolemOre.IRON && stack.is(activeOre.repairItem)) {
+            if (${modId}$getLifeStage() == GolemLifeStage.BABY) {
+                if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                    gfAgeTicks += 2400;
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, self.getX(), self.getY() + 1.2, self.getZ(), 6, 0.25, 0.25, 0.25, 0.05);
+                    if (gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
+                        ${modId}$setLifeStage(GolemLifeStage.ADULT);
+                        gf$notify(player, "Baby " + activeOre.displayName + " Golem grew into an adult!");
+                    } else {
+                        int pct = Math.min(99, (gfAgeTicks * 100) / Math.max(1, GolemFamilyMod.GROWTH_DURATION_TICKS));
+                        gf$notify(player, "Baby " + activeOre.displayName + " Golem growth boosted (" + pct + "%).");
+                    }
+                }
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+            if (self.getHealth() < self.getMaxHealth()) {
+                if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                    float heal = Math.max(10.0f, self.getMaxHealth() * 0.25f);
+                    self.heal(heal);
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    serverLevel.sendParticles(ParticleTypes.WAX_ON, self.getX(), self.getY() + 1.3 * ${modId}$getSize().renderScale, self.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
+                    self.playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0f, 1.0f + (serverLevel.getRandom().nextFloat() - 0.5f) * 0.2f);
+                    gf$notify(player, "Repaired " + activeOre.displayName + " Golem (" + Math.round(self.getHealth()) + "/" + Math.round(self.getMaxHealth()) + " HP)");
+                }
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+        }
+
         // Extended #2: Iron ingot accelerates baby growth
         if (${cfg.enableIronGrowthBoost} && stack.is(Items.IRON_INGOT) && ${modId}$getLifeStage() == GolemLifeStage.BABY) {
             if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
@@ -730,6 +1183,9 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         gf$ensureInitialized(self);
 
         gfAgeTicks++;
+        if (${modId}$getOre().fireImmune && self.isOnFire()) {
+            self.clearFire();
+        }
         GolemLifeStage stage = ${modId}$getLifeStage();
         if (stage == GolemLifeStage.BABY && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
             ${modId}$setLifeStage(GolemLifeStage.ADULT);
@@ -871,20 +1327,56 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
 
     @Unique
     private static void gf$applyMaxHealth(IronGolem golem, GolemLifeStage stage, boolean scaleExistingRatio, boolean refillFull) {
+        IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
+        gf$applyStats(golem, stage, access.${modId}$getSize(), access.${modId}$getOre(), scaleExistingRatio, refillFull);
+    }
+
+    @Unique
+    private static void gf$applyStats(
+            IronGolem golem,
+            GolemLifeStage stage,
+            GolemSize size,
+            GolemOre ore,
+            boolean scaleExistingRatio,
+            boolean refillFull
+    ) {
         if (golem.level().isClientSide()) return;
-        if (!${cfg.enableBabyVulnerability} && stage == GolemLifeStage.BABY) return;
+        double baseHp = (!${cfg.enableBabyVulnerability} && stage == GolemLifeStage.BABY)
+                ? GolemLifeStage.ADULT.maxHealth
+                : stage.maxHealth;
+        double targetMaxHp = Math.max(20.0, Math.round(baseHp * size.healthMult * ore.healthMult));
         AttributeInstance maxHpAttr = golem.getAttribute(Attributes.MAX_HEALTH);
         double prevMax = maxHpAttr != null ? maxHpAttr.getBaseValue() : golem.getMaxHealth();
-        if (maxHpAttr != null && Math.abs(prevMax - stage.maxHealth) > 0.01) {
-            maxHpAttr.setBaseValue(stage.maxHealth);
+        if (maxHpAttr != null && Math.abs(prevMax - targetMaxHp) > 0.01) {
+            maxHpAttr.setBaseValue(targetMaxHp);
         }
+        double stageAtk = stage == GolemLifeStage.BABY ? 0.45 : (stage == GolemLifeStage.ELDER ? 0.85 : 1.0);
+        AttributeInstance atkAttr = golem.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (atkAttr != null) {
+            atkAttr.setBaseValue(Math.round(15.0 * size.damageMult * ore.damageMult * stageAtk * 10.0) / 10.0);
+        }
+        double stageSpd = stage == GolemLifeStage.BABY ? 1.15 : (stage == GolemLifeStage.ELDER ? 0.88 : 1.0);
+        AttributeInstance spdAttr = golem.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spdAttr != null) {
+            spdAttr.setBaseValue(Math.max(0.16, Math.min(0.42, 0.25 * size.speedMult * ore.speedMult * stageSpd)));
+        }
+        AttributeInstance armorAttr = golem.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            double sizeArmor = size == GolemSize.LARGE ? 2.0 : (size == GolemSize.BIG ? 1.0 : 0.0);
+            armorAttr.setBaseValue(ore.armor + sizeArmor);
+        }
+        AttributeInstance kbAttr = golem.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            kbAttr.setBaseValue(Math.min(1.0, ore.knockbackResist));
+        }
+
         if (refillFull) {
-            golem.setHealth((float) stage.maxHealth);
+            golem.setHealth((float) targetMaxHp);
         } else if (scaleExistingRatio && prevMax > 0.0) {
             double ratio = Math.max(0.05, Math.min(1.0, golem.getHealth() / prevMax));
-            golem.setHealth((float) Math.max(1.0, Math.min(stage.maxHealth, Math.round(stage.maxHealth * ratio))));
-        } else if (golem.getHealth() > (float) stage.maxHealth) {
-            golem.setHealth((float) stage.maxHealth);
+            golem.setHealth((float) Math.max(1.0, Math.min(targetMaxHp, Math.round(targetMaxHp * ratio))));
+        } else if (golem.getHealth() > (float) targetMaxHp) {
+            golem.setHealth((float) targetMaxHp);
         }
     }
 
@@ -894,22 +1386,42 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         if (baby == null) return;
         baby.${posMethod}(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
+        IronGolemFamilyAccess mAccess = (IronGolemFamilyAccess) mother;
+        IronGolemFamilyAccess fAccess = (fatherId != null && level.getEntity(fatherId) instanceof IronGolem father)
+                ? (IronGolemFamilyAccess) father
+                : null;
+
+        GolemOre motherOre = mAccess.${modId}$getOre();
+        GolemOre fatherOre = fAccess != null ? fAccess.${modId}$getOre() : motherOre;
+        GolemOre babyOre = motherOre == fatherOre
+                ? motherOre
+                : (level.getRandom().nextBoolean() ? motherOre : fatherOre);
+
+        GolemSize motherSize = mAccess.${modId}$getSize();
+        GolemSize fatherSize = fAccess != null ? fAccess.${modId}$getSize() : motherSize;
+        int avgOrd = (int) Math.round((motherSize.ordinal() + fatherSize.ordinal()) / 2.0);
+        int sizeRoll = level.getRandom().nextInt(10);
+        int babySizeOrd = sizeRoll == 0 ? avgOrd - 1 : (sizeRoll == 9 ? avgOrd + 1 : avgOrd);
+        GolemSize babySize = GolemSize.fromOrdinalSafe(babySizeOrd);
+
         GolemGender rolledGender = level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
                 ? GolemGender.FEMALE
                 : GolemGender.MALE;
         bAccess.${modId}$setGender(rolledGender);
+        bAccess.${modId}$setOre(babyOre);
+        bAccess.${modId}$setSize(babySize);
         bAccess.${modId}$setLifeStage(GolemLifeStage.BABY);
         bAccess.${modId}$setAgeTicks(0);
         bAccess.${modId}$setParents(mother.getUUID(), fatherId);
-        bAccess.${modId}$setFamilyId(((IronGolemFamilyAccess) mother).${modId}$getFamilyId());
+        bAccess.${modId}$setFamilyId(mAccess.${modId}$getFamilyId());
         bAccess.${modId}$setMutationTrait(GolemFamilyData.rollMutation(new Random()));
-        gf$applyMaxHealth(baby, GolemLifeStage.BABY, false, true);
+        gf$applyStats(baby, GolemLifeStage.BABY, babySize, babyOre, false, true);
         level.addFreshEntity(baby);
         if (${cfg.enableBirthAnnouncements}) {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
             mother.playSound(SoundEvents.ANVIL_USE, 0.7f, 1.35f);
             for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(mother) <= 256.0)) {
-                ${overlayMsg('nearby', `Component.literal("A baby " + bAccess.${modId}$getGender().name() + " Iron Golem was born!")`)};
+                ${overlayMsg('nearby', `Component.literal("A baby " + babySize.displayName + " " + babyOre.displayName + " Golem (" + bAccess.${modId}$getGender().name() + ") was born!")`)};
             }
         }
     }
@@ -936,7 +1448,27 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         IronGolem self = (IronGolem) (Object) this;
         GolemLifeStage prev = ${modId}$getLifeStage();
         self.getEntityData().set(GF_STAGE, stage.ordinal());
-        gf$applyMaxHealth(self, stage, prev != stage, false);
+        gf$applyStats(self, stage, ${modId}$getSize(), ${modId}$getOre(), prev != stage, false);
+    }
+    @Override public GolemSize ${modId}$getSize() {
+        return GolemSize.fromOrdinalSafe(((IronGolem) (Object) this).getEntityData().get(GF_SIZE));
+    }
+    @Override public void ${modId}$setSize(GolemSize size) {
+        IronGolem self = (IronGolem) (Object) this;
+        GolemSize safe = size == null ? GolemSize.REGULAR : size;
+        GolemSize prev = ${modId}$getSize();
+        self.getEntityData().set(GF_SIZE, safe.ordinal());
+        gf$applyStats(self, ${modId}$getLifeStage(), safe, ${modId}$getOre(), prev != safe, false);
+    }
+    @Override public GolemOre ${modId}$getOre() {
+        return GolemOre.fromOrdinalSafe(((IronGolem) (Object) this).getEntityData().get(GF_ORE));
+    }
+    @Override public void ${modId}$setOre(GolemOre ore) {
+        IronGolem self = (IronGolem) (Object) this;
+        GolemOre safe = ore == null ? GolemOre.IRON : ore;
+        GolemOre prev = ${modId}$getOre();
+        self.getEntityData().set(GF_ORE, safe.ordinal());
+        gf$applyStats(self, ${modId}$getLifeStage(), ${modId}$getSize(), safe, prev != safe, false);
     }
     @Override public String ${modId}$getFamilyId() { return gfFamilyId; }
     @Override public void ${modId}$setFamilyId(String familyId) { this.gfFamilyId = familyId; }
@@ -978,6 +1510,8 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
 
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 import ${pkg}.data.IronGolemFamilyAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -1001,14 +1535,30 @@ public abstract class GolemEntityNameMixin {
         if (text.contains("♀") || text.contains("♂")) return;
         GolemGender g = access.${modId}$getGender();
         GolemLifeStage stage = access.${modId}$getLifeStage();
+        GolemSize size = access.${modId}$getSize();
+        GolemOre ore = access.${modId}$getOre();
         String symbol = g == GolemGender.FEMALE ? " ♀" : " ♂";
         int color = g == GolemGender.FEMALE ? 0xFF7FA3 : 0x7DD3FC;
-        String prefix = stage == GolemLifeStage.BABY ? "Baby " : (stage == GolemLifeStage.ELDER ? "Elder " : "");
+        String stagePrefix = stage == GolemLifeStage.BABY ? "Baby " : (stage == GolemLifeStage.ELDER ? "Elder " : "");
+        String sizePrefix = size == GolemSize.REGULAR ? "" : (size.displayName + " ");
+        String fullPrefix = stagePrefix + sizePrefix;
+        Component bodyName = ore == GolemOre.IRON
+                ? base.copy()
+                : Component.literal(ore.displayName + " Golem");
         Component suffix = Component.literal(symbol).withStyle(s -> s.withColor(color));
-        Component decorated = prefix.isEmpty()
-                ? base.copy().append(suffix)
-                : Component.literal(prefix).append(base.copy()).append(suffix);
+        Component decorated = fullPrefix.isEmpty()
+                ? bodyName.copy().append(suffix)
+                : Component.literal(fullPrefix).append(bodyName).append(suffix);
         cir.setReturnValue(decorated);
+    }
+
+    @Inject(method = "fireImmune()Z", at = @At("HEAD"), cancellable = true, require = 0)
+    private void gf$fireImmune(CallbackInfoReturnable<Boolean> cir) {
+        if ((Object) this instanceof IronGolem self && self instanceof IronGolemFamilyAccess access) {
+            if (access.${modId}$getOre().fireImmune) {
+                cir.setReturnValue(true);
+            }
+        }
     }
 }
 `,
@@ -1018,19 +1568,24 @@ public abstract class GolemEntityNameMixin {
       name: 'GolemFamilyCommand.java',
       language: 'java',
       category: 'common',
-      description: `Standalone /${modId} command suite for info, spawning, setting gender/stage, managing iron ledger, and triggering Golem Village.`,
+      description: `Standalone /${modId} command suite for info, spawning, setting gender/stage, building golem statues/rigs/pads, managing iron ledger, and triggering Golem Village.`,
       content: `package ${pkg};
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import ${pkg}.builder.GolemBuildPlacer;
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 import ${pkg}.data.IronGolemFamilyAccess;
 import ${pkg}.economy.VillageResourceLedger;
 import ${pkg}.village.GolemVillagePlacer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import ${idImport};
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -1044,6 +1599,61 @@ public final class GolemFamilyCommand {
     private static final ${idClass} IRON_INGOT_ID = ${idClass}.parse("minecraft:iron_ingot");
 
     private GolemFamilyCommand() {}
+
+    private static boolean isOreId(String raw) {
+        for (GolemOre ore : GolemOre.values()) {
+            if (ore.id.equalsIgnoreCase(raw) || ore.name().equalsIgnoreCase(raw)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isSizeId(String raw) {
+        for (GolemSize size : GolemSize.values()) {
+            if (size.id.equalsIgnoreCase(raw) || size.name().equalsIgnoreCase(raw)) return true;
+        }
+        return false;
+    }
+
+    private static int spawnConfigured(CommandSourceStack src, GolemOre ore, GolemSize size, String variant) {
+        IronGolem golem = ${entityTypesClass}.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
+        if (golem == null) return 0;
+        golem.${posMethod}(src.getPosition().x, src.getPosition().y, src.getPosition().z, 0.0f, 0.0f);
+        IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
+        String v = variant == null ? "random" : variant.toLowerCase();
+        if ("female".equals(v)) {
+            access.${modId}$setGender(GolemGender.FEMALE);
+            access.${modId}$setLifeStage(GolemLifeStage.ADULT);
+        } else if ("baby".equals(v) || "baby_female".equals(v) || "baby_male".equals(v)) {
+            GolemGender babyGender = "baby_female".equals(v)
+                    ? GolemGender.FEMALE
+                    : ("baby_male".equals(v)
+                            ? GolemGender.MALE
+                            : (src.getLevel().getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                                    ? GolemGender.FEMALE
+                                    : GolemGender.MALE));
+            access.${modId}$setGender(babyGender);
+            access.${modId}$setLifeStage(GolemLifeStage.BABY);
+            access.${modId}$setAgeTicks(0);
+        } else if ("male".equals(v)) {
+            access.${modId}$setGender(GolemGender.MALE);
+            access.${modId}$setLifeStage(GolemLifeStage.ADULT);
+        } else {
+            access.${modId}$setGender(src.getLevel().getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                    ? GolemGender.FEMALE
+                    : GolemGender.MALE);
+            access.${modId}$setLifeStage(GolemLifeStage.ADULT);
+        }
+        access.${modId}$setOre(ore);
+        access.${modId}$setSize(size);
+        golem.setHealth(golem.getMaxHealth());
+        src.getLevel().addFreshEntity(golem);
+        src.sendSuccess(() -> Component.literal(
+                "Spawned " + size.displayName + " " + ore.displayName + " Golem ("
+                        + access.${modId}$getGender().name() + " / " + access.${modId}$getLifeStage().name()
+                        + ", " + Math.round(golem.getMaxHealth()) + " HP)."
+        ), false);
+        return 1;
+    }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("${modId}")
@@ -1066,16 +1676,18 @@ public final class GolemFamilyCommand {
                             IronGolemFamilyAccess a = (IronGolemFamilyAccess) nearest;
                             a.${modId}$ensureInitialized();
                             String msg = String.format(
-                                    "Golem: %s | Stage: %s | Family: %s | Mutation: %s | Poppy: %s (%dt) | Pregnant: %dt | Parents: %s/%s | Ledger[%s]: %d iron",
+                                    "Golem: %s %s %s | Stage: %s | HP: %d/%d | Family: %s | Mutation: %s | Poppy: %s (%dt) | Pregnant: %dt | Ledger[%s]: %d iron",
+                                    a.${modId}$getSize().displayName,
+                                    a.${modId}$getOre().displayName,
                                     a.${modId}$getGender().name(),
                                     a.${modId}$getLifeStage().name(),
+                                    Math.round(nearest.getHealth()),
+                                    Math.round(nearest.getMaxHealth()),
                                     a.${modId}$getFamilyId(),
                                     a.${modId}$getMutationTrait().name(),
                                     a.${modId}$hasPoppyOffering(),
                                     a.${modId}$getPoppyTimer(),
                                     a.${modId}$getPregnancyTicks(),
-                                    a.${modId}$getParentA() == null ? "none" : "set",
-                                    a.${modId}$getParentB() == null ? "none" : "set",
                                     key,
                                     iron
                             );
@@ -1085,37 +1697,29 @@ public final class GolemFamilyCommand {
                 .then(Commands.literal("spawn")
                         .then(Commands.argument("variant", StringArgumentType.word())
                                 .executes(ctx -> {
-                                    String variant = StringArgumentType.getString(ctx, "variant").toLowerCase();
+                                    String arg = StringArgumentType.getString(ctx, "variant").toLowerCase();
                                     CommandSourceStack src = ctx.getSource();
-                                    IronGolem golem = ${entityTypesClass}.IRON_GOLEM.create(src.getLevel(), EntitySpawnReason.COMMAND);
-                                    if (golem == null) return 0;
-                                    golem.${posMethod}(src.getPosition().x, src.getPosition().y, src.getPosition().z, 0.0f, 0.0f);
-                                    IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
-                                    if ("female".equals(variant)) {
-                                        access.${modId}$setGender(GolemGender.FEMALE);
-                                        access.${modId}$setLifeStage(GolemLifeStage.ADULT);
-                                    } else if ("baby".equals(variant) || "baby_female".equals(variant) || "baby_male".equals(variant)) {
-                                        GolemGender babyGender = "baby_female".equals(variant)
-                                                ? GolemGender.FEMALE
-                                                : ("baby_male".equals(variant)
-                                                        ? GolemGender.MALE
-                                                        : (src.getLevel().getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
-                                                                ? GolemGender.FEMALE
-                                                                : GolemGender.MALE));
-                                        access.${modId}$setGender(babyGender);
-                                        access.${modId}$setLifeStage(GolemLifeStage.BABY);
-                                        access.${modId}$setAgeTicks(0);
-                                        if (${cfg.enableBabyVulnerability}) {
-                                            golem.setHealth((float) GolemLifeStage.BABY.maxHealth);
-                                        }
-                                    } else {
-                                        access.${modId}$setGender(GolemGender.MALE);
-                                        access.${modId}$setLifeStage(GolemLifeStage.ADULT);
+                                    if (isOreId(arg)) {
+                                        return spawnConfigured(src, GolemOre.fromId(arg), GolemSize.REGULAR, "male");
                                     }
-                                    src.getLevel().addFreshEntity(golem);
-                                    src.sendSuccess(() -> Component.literal("Spawned " + access.${modId}$getGender().name() + " " + access.${modId}$getLifeStage().name() + " iron golem."), false);
-                                    return 1;
-                                })))
+                                    if (isSizeId(arg)) {
+                                        return spawnConfigured(src, GolemOre.IRON, GolemSize.fromId(arg), "male");
+                                    }
+                                    return spawnConfigured(src, GolemOre.IRON, GolemSize.REGULAR, arg);
+                                })
+                                .then(Commands.argument("size", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            String oreArg = StringArgumentType.getString(ctx, "variant").toLowerCase();
+                                            String sizeArg = StringArgumentType.getString(ctx, "size").toLowerCase();
+                                            return spawnConfigured(ctx.getSource(), GolemOre.fromId(oreArg), GolemSize.fromId(sizeArg), "random");
+                                        })
+                                        .then(Commands.argument("gender", StringArgumentType.word())
+                                                .executes(ctx -> {
+                                                    String oreArg = StringArgumentType.getString(ctx, "variant").toLowerCase();
+                                                    String sizeArg = StringArgumentType.getString(ctx, "size").toLowerCase();
+                                                    String genderArg = StringArgumentType.getString(ctx, "gender").toLowerCase();
+                                                    return spawnConfigured(ctx.getSource(), GolemOre.fromId(oreArg), GolemSize.fromId(sizeArg), genderArg);
+                                                })))))
                 .then(Commands.literal("set")
                         .then(Commands.argument("value", StringArgumentType.word())
                                 .executes(ctx -> {
@@ -1135,11 +1739,17 @@ public final class GolemFamilyCommand {
                                     else if ("baby".equals(val)) { a.${modId}$setLifeStage(GolemLifeStage.BABY); a.${modId}$setAgeTicks(0); }
                                     else if ("adult".equals(val)) a.${modId}$setLifeStage(GolemLifeStage.ADULT);
                                     else if ("elder".equals(val)) a.${modId}$setLifeStage(GolemLifeStage.ELDER);
+                                    else if (isSizeId(val)) a.${modId}$setSize(GolemSize.fromId(val));
+                                    else if (isOreId(val)) a.${modId}$setOre(GolemOre.fromId(val));
                                     else {
-                                        src.sendFailure(Component.literal("Use: male, female, baby, adult, or elder."));
+                                        src.sendFailure(Component.literal("Use: male, female, baby, adult, elder, a size (small/regular/big/large), or an ore id."));
                                         return 0;
                                     }
-                                    src.sendSuccess(() -> Component.literal("Updated golem: " + a.${modId}$getGender().name() + " / " + a.${modId}$getLifeStage().name()), false);
+                                    src.sendSuccess(() -> Component.literal(
+                                            "Updated golem: " + a.${modId}$getSize().displayName + " "
+                                                    + a.${modId}$getOre().displayName + " "
+                                                    + a.${modId}$getGender().name() + " / " + a.${modId}$getLifeStage().name()
+                                    ), false);
                                     return 1;
                                 })))
                 .then(Commands.literal("village")
@@ -1174,6 +1784,52 @@ public final class GolemFamilyCommand {
                                             VillageResourceLedger.deposit(key, IRON_INGOT_ID, amount);
                                             int total = VillageResourceLedger.getCount(key, IRON_INGOT_ID);
                                             src.sendSuccess(() -> Component.literal("Added +" + amount + " iron ingots to village ledger [" + key + "] (total: " + total + ")"), false);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("build")
+                        .then(Commands.literal("statue")
+                                .then(Commands.argument("ore", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            CommandSourceStack src = ctx.getSource();
+                                            GolemOre ore = GolemOre.fromId(StringArgumentType.getString(ctx, "ore"));
+                                            Direction facing = src.getEntity() != null ? src.getEntity().getDirection() : Direction.NORTH;
+                                            BlockPos origin = BlockPos.containing(src.getPosition()).relative(facing, 4);
+                                            int count = GolemBuildPlacer.buildStatue(src.getLevel(), origin, facing.getOpposite(), ore, "regular");
+                                            src.sendSuccess(() -> Component.literal("Built Regular " + ore.displayName + " Golem Monument (" + count + " blocks)."), false);
+                                            return 1;
+                                        })
+                                        .then(Commands.argument("scale", StringArgumentType.word())
+                                                .executes(ctx -> {
+                                                    CommandSourceStack src = ctx.getSource();
+                                                    GolemOre ore = GolemOre.fromId(StringArgumentType.getString(ctx, "ore"));
+                                                    String scale = StringArgumentType.getString(ctx, "scale");
+                                                    Direction facing = src.getEntity() != null ? src.getEntity().getDirection() : Direction.NORTH;
+                                                    BlockPos origin = BlockPos.containing(src.getPosition()).relative(facing, 5);
+                                                    int count = GolemBuildPlacer.buildStatue(src.getLevel(), origin, facing.getOpposite(), ore, scale);
+                                                    src.sendSuccess(() -> Component.literal("Built " + scale + " " + ore.displayName + " Golem Monument (" + count + " blocks)."), false);
+                                                    return 1;
+                                                }))))
+                        .then(Commands.literal("rig")
+                                .then(Commands.argument("shape", StringArgumentType.word())
+                                        .then(Commands.argument("ore", StringArgumentType.word())
+                                                .executes(ctx -> {
+                                                    CommandSourceStack src = ctx.getSource();
+                                                    String shape = StringArgumentType.getString(ctx, "shape").toLowerCase();
+                                                    GolemOre ore = GolemOre.fromId(StringArgumentType.getString(ctx, "ore"));
+                                                    Direction facing = src.getEntity() != null ? src.getEntity().getDirection() : Direction.NORTH;
+                                                    BlockPos origin = BlockPos.containing(src.getPosition()).relative(facing, 3);
+                                                    int count = GolemBuildPlacer.buildSummonRig(src.getLevel(), origin, facing.getOpposite(), ore, shape);
+                                                    src.sendSuccess(() -> Component.literal("Placed " + shape + " " + ore.displayName + " rig (" + count + " blocks) — top it with a Carved Pumpkin!"), false);
+                                                    return 1;
+                                                }))))
+                        .then(Commands.literal("pad")
+                                .then(Commands.argument("ore", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            CommandSourceStack src = ctx.getSource();
+                                            GolemOre ore = GolemOre.fromId(StringArgumentType.getString(ctx, "ore"));
+                                            BlockPos origin = BlockPos.containing(src.getPosition()).below();
+                                            int count = GolemBuildPlacer.buildFoundryPad(src.getLevel(), origin, ore);
+                                            src.sendSuccess(() -> Component.literal("Built " + ore.displayName + " Golem Foundry Pad (" + count + " blocks)."), false);
                                             return 1;
                                         })))));
     }
@@ -1269,8 +1925,13 @@ public class IronGolemMourningGoal extends Goal {
       content: `package ${pkg}.client;
 
 import ${pkg}.GolemFamilyMod;
+import ${pkg}.data.GolemGender;
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
 import net.fabricmc.api.ClientModInitializer;
 import ${idImport};
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class GolemFamilyClient implements ClientModInitializer {
     public static final ${idClass} MALE_TEXTURE =
@@ -1280,9 +1941,26 @@ public class GolemFamilyClient implements ClientModInitializer {
     public static final ${idClass} BABY_TEXTURE =
             ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, "textures/entity/iron_golem/baby.png");
 
+    private static final Map<String, ${idClass}> VARIANT_TEXTURE_CACHE = new ConcurrentHashMap<>();
+
+    public static ${idClass} getVariantTexture(GolemOre ore, GolemGender gender, GolemLifeStage stage) {
+        GolemOre safeOre = ore == null ? GolemOre.IRON : ore;
+        boolean isBaby = stage == GolemLifeStage.BABY;
+        boolean isFemale = !isBaby && gender == GolemGender.FEMALE;
+        if (safeOre == GolemOre.IRON) {
+            if (isBaby) return BABY_TEXTURE;
+            return isFemale ? FEMALE_TEXTURE : MALE_TEXTURE;
+        }
+        String variant = isBaby ? "baby" : (isFemale ? "female" : "male");
+        String key = safeOre.id + "_" + variant;
+        return VARIANT_TEXTURE_CACHE.computeIfAbsent(key, k ->
+                ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, "textures/entity/iron_golem/variants/" + k + ".png")
+        );
+    }
+
     @Override
     public void onInitializeClient() {
-        GolemFamilyMod.LOGGER.info("Registered male, female, and baby Iron Golem textures.");
+        GolemFamilyMod.LOGGER.info("Registered male, female, and baby Iron Golem textures across {} ore variants.", GolemOre.values().length);
     }
 }
 `,
@@ -1292,17 +1970,23 @@ public class GolemFamilyClient implements ClientModInitializer {
       name: 'IronGolemRenderStateAccess.java',
       language: 'java',
       category: 'client',
-      description: 'Duck interface storing gender & life stage on IronGolemRenderState.',
+      description: 'Duck interface storing gender, life stage, size, and ore on IronGolemRenderState.',
       content: `package ${pkg}.client;
 
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 
 public interface IronGolemRenderStateAccess {
     GolemGender ${modId}$getGender();
     void ${modId}$setGender(GolemGender gender);
     GolemLifeStage ${modId}$getLifeStage();
     void ${modId}$setLifeStage(GolemLifeStage stage);
+    GolemSize ${modId}$getSize();
+    void ${modId}$setSize(GolemSize size);
+    GolemOre ${modId}$getOre();
+    void ${modId}$setOre(GolemOre ore);
 }
 `,
     },
@@ -1311,12 +1995,14 @@ public interface IronGolemRenderStateAccess {
       name: 'IronGolemRenderStateMixin.java',
       language: 'java',
       category: 'client',
-      description: 'Adds synced gender & stage fields to IronGolemRenderState.',
+      description: 'Adds synced gender, stage, size, and ore fields to IronGolemRenderState.',
       content: `package ${pkg}.client.mixin;
 
 import ${pkg}.client.IronGolemRenderStateAccess;
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -1325,11 +2011,17 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class IronGolemRenderStateMixin implements IronGolemRenderStateAccess {
     @Unique private GolemGender gfGender = GolemGender.MALE;
     @Unique private GolemLifeStage gfStage = GolemLifeStage.ADULT;
+    @Unique private GolemSize gfSize = GolemSize.REGULAR;
+    @Unique private GolemOre gfOre = GolemOre.IRON;
 
     @Override public GolemGender ${modId}$getGender() { return gfGender; }
     @Override public void ${modId}$setGender(GolemGender gender) { this.gfGender = gender; }
     @Override public GolemLifeStage ${modId}$getLifeStage() { return gfStage; }
     @Override public void ${modId}$setLifeStage(GolemLifeStage stage) { this.gfStage = stage; }
+    @Override public GolemSize ${modId}$getSize() { return gfSize; }
+    @Override public void ${modId}$setSize(GolemSize size) { this.gfSize = size; }
+    @Override public GolemOre ${modId}$getOre() { return gfOre; }
+    @Override public void ${modId}$setOre(GolemOre ore) { this.gfOre = ore; }
 }
 `,
     },
@@ -1338,7 +2030,7 @@ public abstract class IronGolemRenderStateMixin implements IronGolemRenderStateA
       name: 'IronGolemRendererMixin.java',
       language: 'java',
       category: 'client',
-      description: 'Swaps between male.png, female.png, and baby.png and scales baby/elder golems.',
+      description: 'Swaps between ore × gender/baby textures and scales golems by stage and size tier.',
       content: `package ${pkg}.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -1346,6 +2038,8 @@ import ${pkg}.client.GolemFamilyClient;
 import ${pkg}.client.IronGolemRenderStateAccess;
 import ${pkg}.data.GolemGender;
 import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
 import ${pkg}.data.IronGolemFamilyAccess;
 import net.minecraft.client.renderer.entity.IronGolemRenderer;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
@@ -1369,16 +2063,22 @@ public abstract class IronGolemRendererMixin {
         }
         GolemGender gender = entityAccess.${modId}$getGender();
         GolemLifeStage stage = entityAccess.${modId}$getLifeStage();
+        GolemSize size = entityAccess.${modId}$getSize();
+        GolemOre ore = entityAccess.${modId}$getOre();
         stateAccess.${modId}$setGender(gender);
         stateAccess.${modId}$setLifeStage(stage);
-        // Apply native MC 26.2 LivingEntityRenderState.scale so born baby golems ALWAYS render at 0.55x
+        stateAccess.${modId}$setSize(size);
+        stateAccess.${modId}$setOre(ore);
+
+        float stageScale = 1.0f;
         if (stage == GolemLifeStage.BABY) {
-            state.scale = 0.55f;
+            stageScale = 0.55f;
         } else if (${cfg.enableFemaleGolemVariant} && gender == GolemGender.FEMALE) {
-            state.scale = 0.92f;
+            stageScale = 0.92f;
         } else if (stage == GolemLifeStage.ELDER) {
-            state.scale = 0.96f;
+            stageScale = 0.96f;
         }
+        state.scale = stageScale * size.renderScale;
     }
 
     @Inject(
@@ -1388,15 +2088,11 @@ public abstract class IronGolemRendererMixin {
     )
     private void gf$selectTexture(IronGolemRenderState state, CallbackInfoReturnable<${idClass}> cir) {
         if (!(state instanceof IronGolemRenderStateAccess access)) return;
-        if (access.${modId}$getLifeStage() == GolemLifeStage.BABY) {
-            cir.setReturnValue(GolemFamilyClient.BABY_TEXTURE);
-            return;
-        }
-        if (${cfg.enableFemaleGolemVariant} && access.${modId}$getGender() == GolemGender.FEMALE) {
-            cir.setReturnValue(GolemFamilyClient.FEMALE_TEXTURE);
-            return;
-        }
-        cir.setReturnValue(GolemFamilyClient.MALE_TEXTURE);
+        cir.setReturnValue(GolemFamilyClient.getVariantTexture(
+                access.${modId}$getOre(),
+                access.${modId}$getGender(),
+                access.${modId}$getLifeStage()
+        ));
     }
 
     // Optional fine non-uniform silhouette tweak when IronGolemRenderer exposes scale() directly;

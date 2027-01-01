@@ -116,6 +116,7 @@ interface ModDioramaCard3DProps {
   customBabyFemaleUrl?: string | null;
   customSkinUrl?: string | null;
   customSecondarySkinUrl?: string | null;
+  paused?: boolean;
   onOpen: () => void;
 }
 
@@ -144,6 +145,7 @@ export function ModDioramaCard3D({
   customBabyFemaleUrl,
   customSkinUrl,
   customSecondarySkinUrl,
+  paused = false,
   onOpen,
 }: ModDioramaCard3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -152,6 +154,10 @@ export function ModDioramaCard3D({
   const lightRefsRef = useRef<GoldenHourLightRefs | null>(null);
   const darkRef = useRef(darkMode);
   darkRef.current = darkMode;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const resumeTickRef = useRef<(() => void) | null>(null);
+  const renderOnceRef = useRef<(() => void) | null>(null);
   const activeOverlay = hovered || focused;
 
   useEffect(() => {
@@ -1200,6 +1206,8 @@ export function ModDioramaCard3D({
     scene.background = new THREE.Color(pInit.skyHex);
 
     let frameId = 0;
+    let isVisible = false;
+    let tickScheduled = false;
     const startMs = performance.now();
     const paceAfterDraw = createAfterDrawPacer(
       renderer,
@@ -1209,6 +1217,22 @@ export function ModDioramaCard3D({
       },
       120,
     );
+
+    const scheduleNext = () => {
+      if (disposed || !isVisible || pausedRef.current || tickScheduled) return;
+      tickScheduled = true;
+      if (isSoftwareGl) {
+        paceAfterDraw(() => {
+          tickScheduled = false;
+          tick();
+        });
+      } else {
+        frameId = requestAnimationFrame(() => {
+          tickScheduled = false;
+          tick();
+        });
+      }
+    };
 
     const tick = () => {
       if (disposed) return;
@@ -1269,19 +1293,40 @@ export function ModDioramaCard3D({
       }
 
       renderer.render(scene, camera);
-      if (isSoftwareGl) {
-        paceAfterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
+      scheduleNext();
     };
 
+    const io = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isVisible = Boolean(entry?.isIntersecting);
+        if (isVisible && !pausedRef.current) {
+          scheduleNext();
+        }
+      },
+      { rootMargin: '80px', threshold: 0.01 },
+    );
+    io.observe(container);
+
+    resumeTickRef.current = () => {
+      if (isVisible && !pausedRef.current) {
+        scheduleNext();
+      }
+    };
+    renderOnceRef.current = () => {
+      if (!disposed) renderer.render(scene, camera);
+    };
+
+    // Always render initial frame so cards are never blank even if initially below the fold
     tick();
 
     return () => {
       disposed = true;
+      resumeTickRef.current = null;
+      renderOnceRef.current = null;
       cancelAnimationFrame(frameId);
       window.clearTimeout(frameId);
+      io.disconnect();
       ro.disconnect();
       leaderRef?.dispose();
       builderRef?.dispose();
@@ -1298,8 +1343,15 @@ export function ModDioramaCard3D({
   }, [kind, renderStrategy, skinPalette, customTextureUrl, customBabyMaleUrl, customBabyFemaleUrl, customSkinUrl, customSecondarySkinUrl]);
 
   useEffect(() => {
+    if (!paused) {
+      resumeTickRef.current?.();
+    }
+  }, [paused]);
+
+  useEffect(() => {
     if (lightRefsRef.current) {
       applyGoldenHourMood(lightRefsRef.current, darkMode);
+      renderOnceRef.current?.();
     }
   }, [darkMode]);
 

@@ -9,6 +9,8 @@ public final class ProjectState {
     public record RepairOp(BlockPos worldPos, String blockId) {}
 
     public final BlockPos tablePos;
+    public String dimension = "minecraft:overworld";
+    public boolean creativeMode = false;
     public String blueprintId = GrandArchitectMod.MOD_ID + ":stone_keep";
     public BlockPos origin;
     public String facing = "N";
@@ -22,7 +24,12 @@ public final class ProjectState {
     public final List<UUID> crew = new ArrayList<>();
 
     public ProjectState(BlockPos tablePos) {
-        this.tablePos = tablePos;
-        this.origin = tablePos.offset(3, 0, 3);
+        this("minecraft:overworld", tablePos);
+    }
+
+    public ProjectState(String dimension, BlockPos tablePos) {
+        this.dimension = dimension == null || dimension.isBlank() ? "minecraft:overworld" : dimension;
+        this.tablePos = tablePos.immutable();
+        this.origin = this.tablePos.offset(3, 0, 3);
     }
 }

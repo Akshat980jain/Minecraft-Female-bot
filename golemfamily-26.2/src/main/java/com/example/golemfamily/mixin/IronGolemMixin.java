@@ -4,6 +4,8 @@ import com.example.golemfamily.GolemFamilyMod;
 import com.example.golemfamily.data.GolemFamilyData;
 import com.example.golemfamily.data.GolemGender;
 import com.example.golemfamily.data.GolemLifeStage;
+import com.example.golemfamily.data.GolemOre;
+import com.example.golemfamily.data.GolemSize;
 import com.example.golemfamily.data.IronGolemFamilyAccess;
 import com.example.golemfamily.data.MutationTrait;
 import com.example.golemfamily.economy.VillageResourceLedger;
@@ -56,6 +58,12 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
     @Unique
     private static final EntityDataAccessor<Integer> GF_PREGNANCY =
             SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_SIZE =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GF_ORE =
+            SynchedEntityData.defineId(IronGolem.class, EntityDataSerializers.INT);
 
     @Unique private boolean gfGenderInitialized = false;
     @Unique private String gfFamilyId = "Oakridge";
@@ -74,6 +82,8 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         builder.define(GF_GENDER, 0);
         builder.define(GF_STAGE, GolemLifeStage.ADULT.ordinal());
         builder.define(GF_PREGNANCY, 0);
+        builder.define(GF_SIZE, GolemSize.REGULAR.ordinal());
+        builder.define(GF_ORE, GolemOre.IRON.ordinal());
     }
 
     @Unique
@@ -81,6 +91,8 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         output.putInt("GolemGender", golemfamily$getGender().getCode());
         output.putBoolean("GolemGenderInit", gfGenderInitialized);
         output.putInt("GolemStage", golemfamily$getLifeStage().ordinal());
+        output.putString("GolemSize", golemfamily$getSize().id);
+        output.putString("GolemOre", golemfamily$getOre().id);
         output.putInt("GolemPregnancy", golemfamily$getPregnancyTicks());
         output.putInt("GolemAge", gfAgeTicks);
         output.putString("GolemFamilyId", gfFamilyId == null ? "Oakridge" : gfFamilyId);
@@ -106,8 +118,12 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         int stageIdx = input.getIntOr("GolemStage", GolemLifeStage.ADULT.ordinal());
         GolemLifeStage[] stages = GolemLifeStage.values();
         GolemLifeStage loadedStage = stages[Math.max(0, Math.min(stages.length - 1, stageIdx))];
+        GolemSize loadedSize = GolemSize.fromId(input.getStringOr("GolemSize", GolemSize.REGULAR.id));
+        GolemOre loadedOre = GolemOre.fromId(input.getStringOr("GolemOre", GolemOre.IRON.id));
         self.getEntityData().set(GF_STAGE, loadedStage.ordinal());
-        gf$applyMaxHealth(self, loadedStage, false, false);
+        self.getEntityData().set(GF_SIZE, loadedSize.ordinal());
+        self.getEntityData().set(GF_ORE, loadedOre.ordinal());
+        gf$applyStats(self, loadedStage, loadedSize, loadedOre, false, false);
         golemfamily$setPregnancyTicks(input.getIntOr("GolemPregnancy", 0));
         gfAgeTicks = input.getIntOr("GolemAge", 0);
         String fam = input.getStringOr("GolemFamilyId", "Oakridge");
@@ -221,7 +237,44 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
             return;
         }
 
-        // Extended #2: Iron ingot accelerates baby growth
+        // Matching ingot/gem/shard repairs non-iron ore golems (and boosts matching baby growth)
+        GolemOre activeOre = golemfamily$getOre();
+        if (activeOre != GolemOre.IRON && stack.is(activeOre.repairItem)) {
+            if (golemfamily$getLifeStage() == GolemLifeStage.BABY) {
+                if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                    gfAgeTicks += 2400;
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, self.getX(), self.getY() + 1.2, self.getZ(), 6, 0.25, 0.25, 0.25, 0.05);
+                    if (gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
+                        golemfamily$setLifeStage(GolemLifeStage.ADULT);
+                        gf$notify(player, "Baby " + activeOre.displayName + " Golem grew into an adult!");
+                    } else {
+                        int pct = Math.min(99, (gfAgeTicks * 100) / Math.max(1, GolemFamilyMod.GROWTH_DURATION_TICKS));
+                        gf$notify(player, "Baby " + activeOre.displayName + " Golem growth boosted (" + pct + "%).");
+                    }
+                }
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+            if (self.getHealth() < self.getMaxHealth()) {
+                if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
+                    float heal = Math.max(10.0f, self.getMaxHealth() * 0.25f);
+                    self.heal(heal);
+                    if (!player.getAbilities().instabuild) {
+                        stack.shrink(1);
+                    }
+                    serverLevel.sendParticles(ParticleTypes.WAX_ON, self.getX(), self.getY() + 1.3 * golemfamily$getSize().renderScale, self.getZ(), 8, 0.35, 0.35, 0.35, 0.04);
+                    self.playSound(SoundEvents.IRON_GOLEM_REPAIR, 1.0f, 1.0f + (serverLevel.getRandom().nextFloat() - 0.5f) * 0.2f);
+                    gf$notify(player, "Repaired " + activeOre.displayName + " Golem (" + Math.round(self.getHealth()) + "/" + Math.round(self.getMaxHealth()) + " HP)");
+                }
+                cir.setReturnValue(InteractionResult.SUCCESS);
+                return;
+            }
+        }
+
+        // Extended #2: Iron ingot accelerates iron baby growth
         if (true && stack.is(Items.IRON_INGOT) && golemfamily$getLifeStage() == GolemLifeStage.BABY) {
             if (!self.level().isClientSide() && self.level() instanceof ServerLevel serverLevel) {
                 gfAgeTicks += 2400;
@@ -262,16 +315,16 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         gf$ensureInitialized(self);
 
         gfAgeTicks++;
+        if (golemfamily$getOre().fireImmune && self.isOnFire()) {
+            self.clearFire();
+        }
         GolemLifeStage stage = golemfamily$getLifeStage();
         if (stage == GolemLifeStage.BABY && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS) {
             golemfamily$setLifeStage(GolemLifeStage.ADULT);
-        } else if (true && stage == GolemLifeStage.ADULT && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS * 4) {
+        } else if (stage == GolemLifeStage.ADULT && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS * 12) {
             golemfamily$setLifeStage(GolemLifeStage.ELDER);
-        } else if (true && stage == GolemLifeStage.ELDER && gfAgeTicks >= GolemFamilyMod.GROWTH_DURATION_TICKS * 6) {
-            self.playSound(SoundEvents.IRON_GOLEM_REPAIR, 0.8f, 0.85f);
-            self.discard();
-            return;
         }
+        // Elder golems remain permanent veteran village defenders and are never silently discarded.
 
         // Active poppy timer: retry pairing every 20 ticks so golems walking closer still breed!
         if (gfPoppyOffering) {
@@ -403,19 +456,53 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
 
     @Unique
     private static void gf$applyMaxHealth(IronGolem golem, GolemLifeStage stage, boolean scaleExistingRatio, boolean refillFull) {
+        IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
+        gf$applyStats(golem, stage, access.golemfamily$getSize(), access.golemfamily$getOre(), scaleExistingRatio, refillFull);
+    }
+
+    @Unique
+    private static void gf$applyStats(
+            IronGolem golem,
+            GolemLifeStage stage,
+            GolemSize size,
+            GolemOre ore,
+            boolean scaleExistingRatio,
+            boolean refillFull
+    ) {
         if (golem.level().isClientSide()) return;
+        double targetMaxHp = Math.max(20.0, Math.round(stage.maxHealth * size.healthMult * ore.healthMult));
         AttributeInstance maxHpAttr = golem.getAttribute(Attributes.MAX_HEALTH);
         double prevMax = maxHpAttr != null ? maxHpAttr.getBaseValue() : golem.getMaxHealth();
-        if (maxHpAttr != null && Math.abs(prevMax - stage.maxHealth) > 0.01) {
-            maxHpAttr.setBaseValue(stage.maxHealth);
+        if (maxHpAttr != null && Math.abs(prevMax - targetMaxHp) > 0.01) {
+            maxHpAttr.setBaseValue(targetMaxHp);
         }
+        double stageAtk = stage == GolemLifeStage.BABY ? 0.45 : (stage == GolemLifeStage.ELDER ? 0.85 : 1.0);
+        AttributeInstance atkAttr = golem.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (atkAttr != null) {
+            atkAttr.setBaseValue(Math.round(15.0 * size.damageMult * ore.damageMult * stageAtk * 10.0) / 10.0);
+        }
+        double stageSpd = stage == GolemLifeStage.BABY ? 1.15 : (stage == GolemLifeStage.ELDER ? 0.88 : 1.0);
+        AttributeInstance spdAttr = golem.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (spdAttr != null) {
+            spdAttr.setBaseValue(Math.max(0.16, Math.min(0.42, 0.25 * size.speedMult * ore.speedMult * stageSpd)));
+        }
+        AttributeInstance armorAttr = golem.getAttribute(Attributes.ARMOR);
+        if (armorAttr != null) {
+            double sizeArmor = size == GolemSize.LARGE ? 2.0 : (size == GolemSize.BIG ? 1.0 : 0.0);
+            armorAttr.setBaseValue(ore.armor + sizeArmor);
+        }
+        AttributeInstance kbAttr = golem.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kbAttr != null) {
+            kbAttr.setBaseValue(Math.min(1.0, ore.knockbackResist));
+        }
+
         if (refillFull) {
-            golem.setHealth((float) stage.maxHealth);
+            golem.setHealth((float) targetMaxHp);
         } else if (scaleExistingRatio && prevMax > 0.0) {
             double ratio = Math.max(0.05, Math.min(1.0, golem.getHealth() / prevMax));
-            golem.setHealth((float) Math.max(1.0, Math.min(stage.maxHealth, Math.round(stage.maxHealth * ratio))));
-        } else if (golem.getHealth() > (float) stage.maxHealth) {
-            golem.setHealth((float) stage.maxHealth);
+            golem.setHealth((float) Math.max(1.0, Math.min(targetMaxHp, Math.round(targetMaxHp * ratio))));
+        } else if (golem.getHealth() > (float) targetMaxHp) {
+            golem.setHealth((float) targetMaxHp);
         }
     }
 
@@ -425,22 +512,44 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         if (baby == null) return;
         baby.snapTo(mother.getX() + 0.4, mother.getY(), mother.getZ() + 0.4, 0.0f, 0.0f);
         IronGolemFamilyAccess bAccess = (IronGolemFamilyAccess) baby;
+        IronGolemFamilyAccess mAccess = (IronGolemFamilyAccess) mother;
+        IronGolemFamilyAccess fAccess = (fatherId != null && level.getEntity(fatherId) instanceof IronGolem father)
+                ? (IronGolemFamilyAccess) father
+                : null;
+
+        GolemOre motherOre = mAccess.golemfamily$getOre();
+        GolemOre fatherOre = fAccess != null ? fAccess.golemfamily$getOre() : motherOre;
+        GolemOre babyOre = motherOre == fatherOre
+                ? motherOre
+                : (level.getRandom().nextBoolean() ? motherOre : fatherOre);
+
+        GolemSize motherSize = mAccess.golemfamily$getSize();
+        GolemSize fatherSize = fAccess != null ? fAccess.golemfamily$getSize() : motherSize;
+        int avgOrd = (int) Math.round((motherSize.ordinal() + fatherSize.ordinal()) / 2.0);
+        int sizeRoll = level.getRandom().nextInt(10);
+        int babySizeOrd = sizeRoll == 0 ? avgOrd - 1 : (sizeRoll == 9 ? avgOrd + 1 : avgOrd);
+        GolemSize babySize = GolemSize.fromOrdinalSafe(babySizeOrd);
+
         GolemGender rolledGender = level.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
                 ? GolemGender.FEMALE
                 : GolemGender.MALE;
         bAccess.golemfamily$setGender(rolledGender);
+        bAccess.golemfamily$setOre(babyOre);
+        bAccess.golemfamily$setSize(babySize);
         bAccess.golemfamily$setLifeStage(GolemLifeStage.BABY);
         bAccess.golemfamily$setAgeTicks(0);
         bAccess.golemfamily$setParents(mother.getUUID(), fatherId);
-        bAccess.golemfamily$setFamilyId(((IronGolemFamilyAccess) mother).golemfamily$getFamilyId());
+        bAccess.golemfamily$setFamilyId(mAccess.golemfamily$getFamilyId());
         bAccess.golemfamily$setMutationTrait(GolemFamilyData.rollMutation(new Random()));
-        gf$applyMaxHealth(baby, GolemLifeStage.BABY, false, true);
+        gf$applyStats(baby, GolemLifeStage.BABY, babySize, babyOre, false, true);
         level.addFreshEntity(baby);
         if (true) {
             level.sendParticles(ParticleTypes.CHERRY_LEAVES, mother.getX(), mother.getY() + 1.5, mother.getZ(), 18, 0.5, 0.5, 0.5, 0.06);
             mother.playSound(SoundEvents.ANVIL_USE, 0.7f, 1.35f);
             for (ServerPlayer nearby : level.getPlayers(p -> p.distanceToSqr(mother) <= 256.0)) {
-                nearby.sendOverlayMessage(Component.literal("A baby " + bAccess.golemfamily$getGender().name() + " Iron Golem was born!"));
+                nearby.sendOverlayMessage(Component.literal(
+                        "A baby " + babySize.displayName + " " + babyOre.displayName + " Golem (" + bAccess.golemfamily$getGender().name() + ") was born!"
+                ));
             }
         }
     }
@@ -467,7 +576,27 @@ public abstract class IronGolemMixin implements IronGolemFamilyAccess {
         IronGolem self = (IronGolem) (Object) this;
         GolemLifeStage prev = golemfamily$getLifeStage();
         self.getEntityData().set(GF_STAGE, stage.ordinal());
-        gf$applyMaxHealth(self, stage, prev != stage, false);
+        gf$applyStats(self, stage, golemfamily$getSize(), golemfamily$getOre(), prev != stage, false);
+    }
+    @Override public GolemSize golemfamily$getSize() {
+        return GolemSize.fromOrdinalSafe(((IronGolem) (Object) this).getEntityData().get(GF_SIZE));
+    }
+    @Override public void golemfamily$setSize(GolemSize size) {
+        IronGolem self = (IronGolem) (Object) this;
+        GolemSize safe = size == null ? GolemSize.REGULAR : size;
+        GolemSize prev = golemfamily$getSize();
+        self.getEntityData().set(GF_SIZE, safe.ordinal());
+        gf$applyStats(self, golemfamily$getLifeStage(), safe, golemfamily$getOre(), prev != safe, false);
+    }
+    @Override public GolemOre golemfamily$getOre() {
+        return GolemOre.fromOrdinalSafe(((IronGolem) (Object) this).getEntityData().get(GF_ORE));
+    }
+    @Override public void golemfamily$setOre(GolemOre ore) {
+        IronGolem self = (IronGolem) (Object) this;
+        GolemOre safe = ore == null ? GolemOre.IRON : ore;
+        GolemOre prev = golemfamily$getOre();
+        self.getEntityData().set(GF_ORE, safe.ordinal());
+        gf$applyStats(self, golemfamily$getLifeStage(), golemfamily$getSize(), safe, prev != safe, false);
     }
     @Override public String golemfamily$getFamilyId() { return gfFamilyId; }
     @Override public void golemfamily$setFamilyId(String familyId) { this.gfFamilyId = familyId; }

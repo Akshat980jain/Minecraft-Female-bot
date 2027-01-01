@@ -65,6 +65,7 @@ public final class TapeMeasureItem extends Item {
                 BlockPos cursor = clicked.relative(face);
                 BlockState ladder = Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, face);
                 while (placed < 8 && serverLevel.getBlockState(cursor).canBeReplaced() && ladder.canSurvive(serverLevel, cursor)) {
+                    if (!sp.getAbilities().instabuild && !consumeLadder(sp)) break;
                     serverLevel.setBlockAndUpdate(cursor, ladder);
                     cursor = cursor.above();
                     placed++;
@@ -73,7 +74,7 @@ public final class TapeMeasureItem extends Item {
                     level.playSound(null, clicked, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.8f, 1.0f);
                     sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fPlaced §b" + placed + "§f rung(s)"));
                 } else {
-                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fSpace blocked or wall unsupported"));
+                    sp.sendOverlayMessage(Component.literal("§eScaffold Ladder: §fNeed ladders in inventory, or wall unsupported"));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -107,5 +108,17 @@ public final class TapeMeasureItem extends Item {
             }
         }
         return InteractionResult.SUCCESS;
+    }
+
+    private static boolean consumeLadder(ServerPlayer player) {
+        int size = player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            net.minecraft.world.item.ItemStack s = player.getInventory().getItem(i);
+            if (s.is(net.minecraft.world.item.Items.LADDER)) {
+                s.shrink(1);
+                return true;
+            }
+        }
+        return false;
     }
 }

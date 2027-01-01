@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Camera, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { Camera, ChevronDown, ChevronUp, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import type { FemaleSkinPalette, RenderStrategy } from '../types/mod';
 import {
   buildBabyVillagerModel,
@@ -53,11 +53,22 @@ import {
   createSurveyorsPost,
   createTrainingDummy,
 } from '../three/expansionWorkstations';
+import {
+  createDepositLectern,
+  createLanternPole,
+  createMarkerPost,
+  createMossBrushBlock,
+  createPicnicCamp,
+  createSymmetryStation,
+  createTimberSawHorse,
+  createToolbeltRack,
+} from '../three/toolkitProps';
 import { GOLEM_TEXTURE_URLS } from '../utils/golemConfigDefaults';
 import {
   buildConvertedBabyGolemCanvas,
   buildConvertedFemaleGolemCanvas,
 } from '../utils/golemUvConverter';
+import { GOLEM_ORES, createRecoloredGolemCanvas } from '../utils/golemVariants';
 import { loadNormalizedBabyAsset, resolveBabySourceUrl } from '../utils/babyTextures';
 import { FEMALE_BASE_TEXTURE_URL } from '../utils/planData';
 import {
@@ -85,7 +96,19 @@ import {
   mcWoolTex,
 } from '../three/mcPixelTextures';
 
-export type HeroFocus = 'overview' | 'villagers' | 'golems' | 'builders' | 'charter' | 'world' | 'watch' | 'workforce' | 'relations';
+export type HeroFocus =
+  | 'overview'
+  | 'villagers'
+  | 'golems'
+  | 'builders'
+  | 'architect'
+  | 'charter'
+  | 'world'
+  | 'watch'
+  | 'workforce'
+  | 'relations'
+  | 'builderkit'
+  | 'trailkit';
 
 export const HERALD_SKIN_URL = '/assets/skins/charter_herald.png';
 export const BARNKEEPER_SKIN_URL = '/assets/skins/barnkeeper.png';
@@ -103,19 +126,36 @@ interface HeroVillage3DProps {
   customBarnkeeperSkinUrl?: string | null;
   customCaptainSkinUrl?: string | null;
   customInnkeeperSkinUrl?: string | null;
-  onSelectMod?: (mod: 'studio' | 'golem' | 'builder' | 'charter' | 'world' | 'watch' | 'workforce' | 'relations') => void;
+  onSelectMod?: (
+    mod:
+      | 'studio'
+      | 'golem'
+      | 'builder'
+      | 'architect'
+      | 'charter'
+      | 'world'
+      | 'watch'
+      | 'workforce'
+      | 'relations'
+      | 'builderkit'
+      | 'trailkit',
+  ) => void;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 const CAMERA_PRESETS: Record<HeroFocus, { pos: [number, number, number]; target: [number, number, number] }> = {
-  overview: { pos: [0.2, 8.9, 25.0], target: [0.0, 1.45, -0.3] },
+  overview: { pos: [0.3, 16.4, 46.8], target: [0.0, 1.7, -1.4] },
   villagers: { pos: [-7.4, 3.0, 8.2], target: [-4.8, 1.25, 2.4] },
   golems: { pos: [7.8, 3.4, 8.4], target: [4.8, 1.45, 2.4] },
   builders: { pos: [2.2, 4.0, 1.8], target: [0, 1.4, -5.2] },
+  architect: { pos: [-10.2, 6.4, -4.6], target: [-0.2, 2.7, -11.0] },
   charter: { pos: [-11.8, 3.4, 2.4], target: [-8.2, 1.35, -2.5] },
   world: { pos: [12.0, 3.5, 2.4], target: [8.4, 1.3, -2.4] },
   watch: { pos: [1.8, 3.1, 10.6], target: [0, 1.25, 4.6] },
   workforce: { pos: [8.6, 3.6, 8.2], target: [9.95, 1.0, 2.45] },
   relations: { pos: [-9.25, 4.15, 9.25], target: [-9.85, 0.95, 2.35] },
+  builderkit: { pos: [-9.2, 3.8, 12.6], target: [-5.6, 0.9, 7.4] },
+  trailkit: { pos: [9.2, 3.8, 12.6], target: [5.6, 0.85, 7.4] },
 };
 
 const _goalPos = new THREE.Vector3();
@@ -274,10 +314,12 @@ export function HeroVillage3D({
   customCaptainSkinUrl,
   customInnkeeperSkinUrl,
   onSelectMod,
+  onExpandedChange,
 }: HeroVillage3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [focus, setFocus] = useState<HeroFocus>('overview');
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [webglError, setWebglError] = useState<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
 
@@ -323,6 +365,45 @@ export function HeroVillage3D({
     setFocus(next);
     focusTriggerRef.current = { focus: next, seq: focusTriggerRef.current.seq + 1 };
   };
+
+  // Lock body scroll in fullscreen overlay & wire Escape / F / H keyboard shortcuts
+  useEffect(() => {
+    onExpandedChange?.(isExpanded);
+    if (!isExpanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isExpanded, onExpandedChange]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'Escape' && isExpanded) {
+        setIsExpanded(false);
+      } else if (e.key === 'f' || e.key === 'F') {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+          setIsExpanded((prev) => !prev);
+        }
+      } else if (e.key === 'h' || e.key === 'H') {
+        if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+          setDockCollapsed((prev) => !prev);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isExpanded]);
 
   // Mount Three.js Hero Village once
   useEffect(() => {
@@ -373,25 +454,25 @@ export function HeroVillage3D({
     const lightRefs = createGoldenHourLighting(scene, renderer, {
       darkMode: darkModeRef.current,
       isSoftwareGl,
-      shadowBounds: 18,
-      keyPosition: [18, 22, 16],
-      rimPosition: [-16, 12, -16],
-      fogNear: 24,
-      fogFar: 64,
+      shadowBounds: 30,
+      keyPosition: [24, 28, 22],
+      rimPosition: [-22, 16, -22],
+      fogNear: 46,
+      fogFar: 112,
     });
     lightRefsRef.current = lightRefs;
 
     // Sky gradient dome
     const skyTex = createSkyGradientTexture(darkModeRef.current);
     skyTexRef.current = skyTex;
-    const skyGeo = new THREE.SphereGeometry(58, 24, 16);
+    const skyGeo = new THREE.SphereGeometry(78, 24, 16);
     const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false });
     skyDomeMatRef.current = skyMat;
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
     // Low golden sun / lantern moon disc
     const pInit = getGoldenHourPalette(darkModeRef.current);
-    const sunDiscGeo = new THREE.BoxGeometry(5.5, 5.5, 0.4);
+    const sunDiscGeo = new THREE.BoxGeometry(6.5, 6.5, 0.4);
     const sunDiscMat = new THREE.MeshBasicMaterial({
       color: pInit.sunHex,
       transparent: true,
@@ -399,12 +480,12 @@ export function HeroVillage3D({
       fog: false,
     });
     const sunDisc = new THREE.Mesh(sunDiscGeo, sunDiscMat);
-    sunDisc.position.set(8.5, 7.6, -32);
-    sunDisc.lookAt(0, 0, 0);
+    sunDisc.position.set(11.0, 10.5, -44);
+    sunDisc.lookAt(0, 0, -1.5);
     scene.add(sunDisc);
     lightRefs.sunDisc = sunDisc;
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.25, 120);
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.25, 160);
     camera.position.set(...CAMERA_PRESETS.overview.pos);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -413,7 +494,7 @@ export function HeroVillage3D({
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minDistance = 5;
-    controls.maxDistance = 32;
+    controls.maxDistance = 62;
     controls.update();
 
     let camTransition: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
@@ -421,44 +502,54 @@ export function HeroVillage3D({
       camTransition = null;
     });
 
-    // Floating voxel diorama island base (expanded for all 5 standalone mod districts)
-    const grassTex = createPixelTileTexture(['#68953f', '#5d8a37', '#74a047', '#568031'], 16, 12, 12);
-    const dirtTex = createPixelTileTexture(['#78563a', '#6c4b32', '#825e40', '#63432c'], 16, 8, 44);
+    // Floating voxel diorama island base (expanded to house all 11 standalone mod districts)
+    const grassTex = createPixelTileTexture(['#68953f', '#5d8a37', '#74a047', '#568031'], 16, 15, 15);
+    const dirtTex = createPixelTileTexture(['#78563a', '#6c4b32', '#825e40', '#63432c'], 16, 10, 56);
     const pathTex = createPixelTileTexture(['#c4a678', '#b8986b', '#cfaF82', '#aa8c5f'], 16, 5, 88);
     const stoneTex = mcStoneBrickTex(77, 4, 4);
 
     const islandDirt = new THREE.Mesh(
-      new THREE.BoxGeometry(25.6, 2.2, 18.0),
+      new THREE.BoxGeometry(40.2, 2.2, 25.4),
       new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.96 }),
     );
-    islandDirt.position.set(0, -1.35, -0.4);
+    islandDirt.position.set(0, -1.35, -1.9);
     islandDirt.receiveShadow = true;
     scene.add(islandDirt);
 
     const islandGrass = new THREE.Mesh(
-      new THREE.BoxGeometry(26.0, 0.36, 18.4),
+      new THREE.BoxGeometry(40.6, 0.36, 25.8),
       new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }),
     );
-    islandGrass.position.set(0, -0.18, -0.4);
+    islandGrass.position.set(0, -0.18, -1.9);
     islandGrass.receiveShadow = true;
     scene.add(islandGrass);
 
-    // Subtle dirt paths connecting all 5 mod districts to the central village well
+    // Subtle dirt paths connecting all 11 mod districts to the central village well
     const pathMat = new THREE.MeshStandardMaterial({ map: pathTex, roughness: 0.94 });
     const mainPath = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.06, 2.1), pathMat);
     mainPath.position.set(0, 0.03, 2.4);
     mainPath.receiveShadow = true;
     scene.add(mainPath);
 
-    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 8.2), pathMat);
-    northPath.position.set(0, 0.03, -1.6);
+    const northPath = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.06, 11.4), pathMat);
+    northPath.position.set(0, 0.03, -3.2);
     northPath.receiveShadow = true;
     scene.add(northPath);
 
-    const wingPath = new THREE.Mesh(new THREE.BoxGeometry(18.6, 0.06, 1.5), pathMat);
+    const wingPath = new THREE.Mesh(new THREE.BoxGeometry(27.0, 0.06, 1.5), pathMat);
     wingPath.position.set(0, 0.03, -2.5);
     wingPath.receiveShadow = true;
     scene.add(wingPath);
+
+    const southWestPath = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 3.6), pathMat);
+    southWestPath.position.set(-5.0, 0.03, 5.2);
+    southWestPath.receiveShadow = true;
+    scene.add(southWestPath);
+
+    const southEastPath = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 3.6), pathMat);
+    southEastPath.position.set(5.0, 0.03, 5.2);
+    southEastPath.receiveShadow = true;
+    scene.add(southEastPath);
 
     // Warm cobblestone pads for Golem Family trio & Villager Family
     const plazaMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.92 });
@@ -466,6 +557,15 @@ export function HeroVillage3D({
     golemPad.position.set(4.8, 0.035, 2.4);
     golemPad.receiveShadow = true;
     scene.add(golemPad);
+
+    // Subtle iron trim strip on the main Iron Golem pad to match the outer ore gallery terraces
+    const ironTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(4.6, 0.03, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0xd8d3cb, roughness: 0.6, metalness: 0.25 }),
+    );
+    ironTrim.position.set(4.8, 0.08, 4.42);
+    ironTrim.receiveShadow = true;
+    scene.add(ironTrim);
 
     const villagerPad = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.07, 4.0), plazaMat);
     villagerPad.position.set(-4.8, 0.035, 2.4);
@@ -477,12 +577,14 @@ export function HeroVillage3D({
     well.position.set(0, 0, 2.4);
     scene.add(well);
 
-    // Oak trees framing the corners without blocking any of the 5 mod districts
+    // Oak trees framing outer south corners and twin groves flanking the north keep (zero occlusion of Coal & Quartz golems)
     const treePositions: Array<[number, number, number]> = [
-      [-11.2, -6.8, 1.05],
-      [11.2, -6.6, 1.0],
-      [-11.9, 6.4, 0.64],
-      [11.9, 6.4, 0.64],
+      [-12.0, -12.4, 0.92],
+      [12.0, -12.4, 0.92],
+      [-18.8, 9.5, 0.68],
+      [18.8, 9.5, 0.68],
+      [-8.3, -11.6, 0.82],
+      [8.3, -11.6, 0.82],
     ];
     for (const [tx, tz, sc] of treePositions) {
       const tree = createVoxelOakTree(sc);
@@ -497,6 +599,8 @@ export function HeroVillage3D({
       [2.2, 3.6, Math.PI],
       [-3.1, -2.5, Math.PI * 0.25],
       [3.1, -2.5, Math.PI * 0.75],
+      [-12.75, 8.85, Math.PI * 0.5],
+      [12.75, 8.85, -Math.PI * 0.5],
     ];
     for (const [lx, lz, rot] of lanternSpots) {
       const l = createVoxelLantern(darkModeRef.current, 0.95);
@@ -1001,13 +1105,256 @@ export function HeroVillage3D({
 
     scene.add(relZone);
 
-    // Floating golden dust motes
-    const moteCount = isSoftwareGl ? 18 : 42;
+    // --- DISTRICT 9: Grand Architect Stone Keep Ridge (north horizon) ---
+    const architectZone = new THREE.Group();
+    architectZone.position.set(0, 0, -11.0);
+    const archCobbleMat = makeMcMat(mcCobbleTex(301, 2, 2), { roughness: 0.92 });
+    const archStoneMat = makeMcMat(mcStoneBrickTex(307, 3, 2), { roughness: 0.88 });
+    const archOakMat = makeMcMat(mcOakPlankTex(311), { roughness: 0.86 });
+    const archBrassMat = makeMcMat(mcBrassTex(313), { metalness: 0.72, roughness: 0.3 });
+    const archBlueprintMat = new THREE.MeshStandardMaterial({ color: 0x1f3f5b, roughness: 0.65 });
+    const archBannerMat = makeMcMat(mcFabricTex('#1e4f7a', '#163a5c', '#2c679c', 317), { roughness: 0.8 });
+    const archWindowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27a,
+      emissive: pInit.lanternEmissiveHex,
+      emissiveIntensity: darkModeRef.current ? 1.15 : 0.45,
+      roughness: 0.25,
+    });
+    lanternMats.push(archWindowMat);
+
+    // Wide stepped bastion terrace so flanking towers frame the cottage cleanly
+    const archOuter = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.24, 5.4), archCobbleMat);
+    archOuter.position.set(0, 0.12, 0);
+    archOuter.receiveShadow = true;
+    archOuter.castShadow = true;
+    const archInner = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.22, 4.6), archStoneMat);
+    archInner.position.set(0, 0.35, 0);
+    archInner.receiveShadow = true;
+    archInner.castShadow = true;
+    architectZone.add(archOuter, archInner);
+
+    // Monumental Stone Keep rising proudly above the oak cottage skyline
+    const keepGroup = new THREE.Group();
+    keepGroup.position.set(0, 0.46, -0.35);
+    const keepBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.85, 2.6), archStoneMat);
+    keepBody.position.set(0, 1.925, 0);
+    keepBody.castShadow = true;
+    keepBody.receiveShadow = true;
+    keepGroup.add(keepBody);
+
+    // Curtain wing walls linking the central keep to the wide outer bastion towers
+    for (const side of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.75, 1.65), archStoneMat);
+      wing.position.set(side * 2.55, 1.375, 0.05);
+      wing.castShadow = true;
+      wing.receiveShadow = true;
+      const wingCap = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.22, 1.85), archCobbleMat);
+      wingCap.position.set(side * 2.55, 2.86, 0.05);
+      keepGroup.add(wing, wingCap);
+    }
+
+    // Upper central keep spire / watchhouse rising high above the cottage ridge
+    const upperKeep = new THREE.Mesh(new THREE.BoxGeometry(2.85, 1.75, 2.0), archStoneMat);
+    upperKeep.position.set(0, 4.65, -0.1);
+    upperKeep.castShadow = true;
+    keepGroup.add(upperKeep);
+
+    const upperParapet = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.24, 2.3), archCobbleMat);
+    upperParapet.position.set(0, 5.58, -0.1);
+    upperParapet.castShadow = true;
+    keepGroup.add(upperParapet);
+
+    // Glowing lancet windows on both front and back faces of the keep & upper spire
+    for (const wx of [-1.25, 0, 1.25]) {
+      const winF = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.85, 0.12), archWindowMat);
+      winF.position.set(wx, 2.95, 1.29);
+      keepGroup.add(winF);
+    }
+    for (const wx of [-0.72, 0.72]) {
+      const spireWin = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.72, 0.12), archWindowMat);
+      spireWin.position.set(wx, 4.68, 0.89);
+      keepGroup.add(spireWin);
+    }
+
+    // Front cobalt portal arch & brass keystone
+    const archPortal = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.55, 0.18), archBlueprintMat);
+    archPortal.position.set(0, 0.775, 1.28);
+    const archKeystone = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.18, 0.26), archBrassMat);
+    archKeystone.position.set(0, 1.62, 1.3);
+    keepGroup.add(archPortal, archKeystone);
+
+    // Main lower parapet collar & battlements
+    const parapet = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.24, 2.92), archCobbleMat);
+    parapet.position.set(0, 3.85, 0);
+    parapet.castShadow = true;
+    keepGroup.add(parapet);
+
+    for (const mx of [-1.75, -0.6, 0.6, 1.75]) {
+      const merlonF = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.28), archStoneMat);
+      merlonF.position.set(mx, 4.14, 1.32);
+      keepGroup.add(merlonF);
+    }
+
+    // Four wide corner bastion towers (outside the cottage silhouette!) with brass trim, crenellations & banners
+    const keepCorners: Array<[number, number, boolean]> = [
+      [-3.35, -0.75, false],
+      [3.35, -0.75, false],
+      [-3.35, 0.9, true],
+      [3.35, 0.9, true],
+    ];
+    for (const [cx, cz, hasBanner] of keepCorners) {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(1.18, 4.55, 1.18), archCobbleMat);
+      tower.position.set(cx, 2.275, cz);
+      tower.castShadow = true;
+      tower.receiveShadow = true;
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.16, 1.32), archBrassMat);
+      trim.position.set(cx, 4.35, cz);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.28, 1.34), archStoneMat);
+      cap.position.set(cx, 4.62, cz);
+      cap.castShadow = true;
+      const topWin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.62, 0.12), archWindowMat);
+      topWin.position.set(cx, 3.4, cz + 0.58);
+      keepGroup.add(tower, trim, cap, topWin);
+      for (const [mx, mz] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) {
+        const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), archCobbleMat);
+        merlon.position.set(cx + mx, 4.92, cz + mz);
+        keepGroup.add(merlon);
+      }
+      if (hasBanner) {
+        const bannerPole = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.1, 0.12), archBrassMat);
+        bannerPole.position.set(cx, 2.65, cz + 0.64);
+        const bannerCloth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.35, 0.08), archBannerMat);
+        bannerCloth.position.set(cx, 1.95, cz + 0.66);
+        const bannerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.1), archBrassMat);
+        bannerStripe.position.set(cx, 1.95, cz + 0.67);
+        keepGroup.add(bannerPole, bannerCloth, bannerStripe);
+      }
+    }
+
+    // Glowing iron-caged crown lantern atop the central spire
+    const keepLantern = createLanternHead(darkModeRef.current, 1.35);
+    keepLantern.group.position.set(0, 5.7, -0.1);
+    lanternMats.push(keepLantern.glassMat);
+    keepGroup.add(keepLantern.group);
+    architectZone.add(keepGroup);
+
+    // Foreground Drafting Table (outer left wing) & Supply Depot Chest (outer right wing)
+    const draftGroup = new THREE.Group();
+    draftGroup.position.set(-2.95, 0.46, 1.82);
+    draftGroup.rotation.y = 0.25;
+    const draftBase = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.64, 0.78), archOakMat);
+    draftBase.position.y = 0.32;
+    draftBase.castShadow = true;
+    const draftSheet = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.07, 0.62), archBlueprintMat);
+    draftSheet.position.y = 0.675;
+    const draftRule = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.09), archBrassMat);
+    draftRule.position.set(0, 0.725, 0.14);
+    draftGroup.add(draftBase, draftSheet, draftRule);
+    architectZone.add(draftGroup);
+
+    const depotGroup = new THREE.Group();
+    depotGroup.position.set(2.95, 0.46, 1.82);
+    depotGroup.rotation.y = -0.25;
+    const depotBase = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.66, 0.76), archCobbleMat);
+    depotBase.position.y = 0.33;
+    depotBase.castShadow = true;
+    const depotBand = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.11, 0.8), archBrassMat);
+    depotBand.position.y = 0.5;
+    const depotClasp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.2, 0.12), archBrassMat);
+    depotClasp.position.set(0, 0.46, 0.4);
+    depotGroup.add(depotBase, depotBand, depotClasp);
+    architectZone.add(depotGroup);
+
+    scene.add(architectZone);
+
+    // --- DISTRICT 10: Builder's Field Kit Workshop (southwest foreground) ---
+    const builderKitZone = new THREE.Group();
+    builderKitZone.position.set(-5.6, 0, 7.4);
+
+    const bkPadOuter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.12, 3.2), wfCobbleMat);
+    bkPadOuter.position.set(0, 0.06, 0);
+    bkPadOuter.receiveShadow = true;
+    const bkPadInner = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.08, 2.8), wfStoneMat);
+    bkPadInner.position.set(0, 0.16, 0);
+    bkPadInner.receiveShadow = true;
+    builderKitZone.add(bkPadOuter, bkPadInner);
+
+    const heroSym = createSymmetryStation();
+    heroSym.group.position.set(-1.18, 0.2, -0.24);
+    heroSym.group.scale.setScalar(0.84);
+    heroSym.group.rotation.y = 0.28;
+    const heroHoloRing = heroSym.ring;
+    builderKitZone.add(heroSym.group);
+
+    const heroMarker = createMarkerPost();
+    heroMarker.position.set(0.24, 0.2, -0.78);
+    heroMarker.scale.setScalar(0.84);
+    heroMarker.rotation.y = -0.14;
+    builderKitZone.add(heroMarker);
+
+    const heroBrush = createMossBrushBlock();
+    heroBrush.position.set(-0.08, 0.2, 0.78);
+    heroBrush.scale.setScalar(0.84);
+    heroBrush.rotation.y = 0.4;
+    builderKitZone.add(heroBrush);
+
+    const heroPole = createLanternPole(darkModeRef.current);
+    heroPole.group.position.set(1.42, 0.2, 0.2);
+    heroPole.group.scale.setScalar(0.88);
+    lanternMats.push(heroPole.glowMat);
+    builderKitZone.add(heroPole.group);
+
+    scene.add(builderKitZone);
+
+    // --- DISTRICT 11: Trail & Camp Kit Clearing (southeast foreground) ---
+    const trailKitZone = new THREE.Group();
+    trailKitZone.position.set(5.6, 0, 7.4);
+
+    const tkPadOuter = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.12, 3.2), wfCobbleMat);
+    tkPadOuter.position.set(0, 0.06, 0);
+    tkPadOuter.receiveShadow = true;
+    const tkPadMoss = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.08, 2.8),
+      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.95 }),
+    );
+    tkPadMoss.position.set(0, 0.16, 0);
+    tkPadMoss.receiveShadow = true;
+    trailKitZone.add(tkPadOuter, tkPadMoss);
+
+    const heroRack = createToolbeltRack();
+    heroRack.position.set(-1.32, 0.2, -0.45);
+    heroRack.scale.setScalar(0.82);
+    heroRack.rotation.y = 0.26;
+    trailKitZone.add(heroRack);
+
+    const heroSaw = createTimberSawHorse();
+    heroSaw.position.set(0.32, 0.2, -0.78);
+    heroSaw.scale.setScalar(0.82);
+    heroSaw.rotation.y = -0.18;
+    trailKitZone.add(heroSaw);
+
+    const heroLectern = createDepositLectern();
+    heroLectern.position.set(1.36, 0.2, 0.56);
+    heroLectern.scale.setScalar(0.82);
+    heroLectern.rotation.y = -0.28;
+    trailKitZone.add(heroLectern);
+
+    const heroPicnic = createPicnicCamp(darkModeRef.current);
+    heroPicnic.group.position.set(-0.68, 0.2, 0.68);
+    heroPicnic.group.scale.setScalar(0.84);
+    heroPicnic.group.rotation.y = 0.2;
+    lanternMats.push(heroPicnic.emberMat);
+    trailKitZone.add(heroPicnic.group);
+
+    scene.add(trailKitZone);
+
+    // Floating golden dust motes spanning the expanded island
+    const moteCount = isSoftwareGl ? 24 : 56;
     const motePositions = new Float32Array(moteCount * 3);
     for (let i = 0; i < moteCount; i++) {
-      motePositions[i * 3 + 0] = (Math.random() - 0.5) * 18;
-      motePositions[i * 3 + 1] = 1.0 + Math.random() * 5.2;
-      motePositions[i * 3 + 2] = (Math.random() - 0.5) * 14;
+      motePositions[i * 3 + 0] = (Math.random() - 0.5) * 38;
+      motePositions[i * 3 + 1] = 1.0 + Math.random() * 6.0;
+      motePositions[i * 3 + 2] = -1.5 + (Math.random() - 0.5) * 21;
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
@@ -1066,11 +1413,67 @@ export function HeroVillage3D({
     builder.group.rotation.y = -0.35;
     scene.add(builder.group);
 
-    // Golem Family trio (Male, Female w/ flower crown, Baby hopping!)
+    // Golem Family trio (Iron Male, Female w/ flower crown, Baby hopping!) + stepped West & East Ore Parade Terraces
+    const nonIronOres = GOLEM_ORES.filter((o) => o.id !== 'iron');
+    const westOres = nonIronOres.slice(0, 5); // coal, copper, gold, redstone, lapis
+    const eastOres = nonIronOres.slice(5, 10); // quartz, amethyst, emerald, diamond, netherite
+    const terraceRowZ = [-5.8, -2.6, 0.6, 3.8, 7.0]; // back-to-front
+    const terraceRowH = [1.82, 1.4, 0.98, 0.56, 0.14]; // amphitheater step heights so every row stands clear
+    const terraceCobbleMat = makeMcMat(mcCobbleTex(91, 2, 2), { roughness: 0.92 });
+    const terraceBorderMat = makeMcMat(mcStoneBrickTex(107, 2, 1), { roughness: 0.9 });
+
+    const buildOreTerrace = (
+      sideX: number,
+      ores: typeof nonIronOres,
+    ): THREE.Group => {
+      const grp = new THREE.Group();
+      const baseApron = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.08, 16.4), plazaMat);
+      baseApron.position.set(sideX, 0.04, 0.6);
+      baseApron.receiveShadow = true;
+      grp.add(baseApron);
+
+      ores.forEach((ore, idx) => {
+        const rz = terraceRowZ[idx];
+        const rh = terraceRowH[idx];
+        const step = new THREE.Mesh(
+          new THREE.BoxGeometry(4.5, rh, 3.12),
+          idx % 2 === 0 ? terraceBorderMat : terraceCobbleMat,
+        );
+        step.position.set(sideX, rh * 0.5, rz);
+        step.castShadow = true;
+        step.receiveShadow = true;
+        grp.add(step);
+
+        // Ore-colored accent trim strip on the front rim of each pair's plinth
+        const trimMat = new THREE.MeshStandardMaterial({
+          color: ore.swatchHex,
+          roughness: ore.roughness,
+          metalness: Math.min(0.65, ore.metalness + 0.1),
+          emissive: new THREE.Color(ore.emissiveHex),
+          emissiveIntensity: ore.emissiveIntensity * 0.9,
+        });
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(4.56, 0.11, 0.24), trimMat);
+        trim.position.set(sideX, rh - 0.02, rz + 1.52);
+        grp.add(trim);
+
+        // Subtle matching ore carpet pad directly under Male + Female pair
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.03, 1.9), trimMat);
+        cap.position.set(sideX, rh + 0.015, rz + 0.06);
+        cap.receiveShadow = true;
+        grp.add(cap);
+      });
+      return grp;
+    };
+
+    const westGolemTerrace = buildOreTerrace(-15.7, westOres);
+    const eastGolemTerrace = buildOreTerrace(15.7, eastOres);
+    scene.add(westGolemTerrace, eastGolemTerrace);
+
     const golemGroup = new THREE.Group();
     scene.add(golemGroup);
     const golemTextures: THREE.Texture[] = [];
     let babyGolemMesh: THREE.Group | null = null;
+    const oreBabyGolems: Array<{ mesh: THREE.Group; baseY: number; phase: number }> = [];
     let disposed = false;
 
     Promise.all([
@@ -1089,6 +1492,7 @@ export function HeroVillage3D({
         const bTex = makeNearestTexture(babyImg);
         golemTextures.push(mTex, fTex, bTex);
 
+        // Center cobblestone pad: classic Iron Golem trio (Male, Female, hopping Baby)
         const gScale = 0.06;
         const maleG = buildIronGolemModel(mTex, { isFemale: false });
         maleG.group.scale.setScalar(gScale);
@@ -1107,6 +1511,54 @@ export function HeroVillage3D({
         babyGolemMesh = babyG.group;
 
         golemGroup.add(maleG.group, femaleG.group, babyG.group);
+
+        // Outer West & East stepped terraces: all 10 non-iron ores with Male, Female & hopping Baby!
+        const placeOreTerraceGolems = (
+          sideX: number,
+          ores: typeof nonIronOres,
+          facingYaw: number,
+          phaseOffset: number,
+        ) => {
+          const maleScale = 0.048;
+          const femaleScale = 0.045;
+          const babyScale = 0.0265;
+          ores.forEach((ore, idx) => {
+            const rz = terraceRowZ[idx];
+            const footY = terraceRowH[idx] + 0.03;
+            const mRecolored = makeNearestTexture(createRecoloredGolemCanvas(maleImg, ore.id));
+            const fRecolored = makeNearestTexture(createRecoloredGolemCanvas(femaleImg, ore.id));
+            const bRecolored = makeNearestTexture(createRecoloredGolemCanvas(babyImg, ore.id));
+            golemTextures.push(mRecolored, fRecolored, bRecolored);
+
+            const oreMatOpts = {
+              metalness: ore.metalness,
+              roughness: ore.roughness,
+              emissiveHex: ore.emissiveHex,
+              emissiveIntensity: ore.emissiveIntensity,
+            };
+            const oreMale = buildIronGolemModel(mRecolored, { isFemale: false, ...oreMatOpts });
+            oreMale.group.scale.setScalar(maleScale);
+            oreMale.group.position.set(sideX - 1.12, footY, rz - 0.14);
+            oreMale.group.rotation.y = facingYaw + 0.1;
+
+            const oreFemale = buildIronGolemModel(fRecolored, { isFemale: true, ...oreMatOpts });
+            oreFemale.group.scale.setScalar(femaleScale);
+            oreFemale.group.position.set(sideX + 1.12, footY, rz - 0.14);
+            oreFemale.group.rotation.y = facingYaw - 0.1;
+
+            const oreBaby = buildIronGolemModel(bRecolored, { isBaby: true, ...oreMatOpts });
+            oreBaby.group.scale.setScalar(babyScale);
+            oreBaby.group.position.set(sideX, footY, rz + 0.56);
+            oreBaby.group.rotation.y = facingYaw;
+            oreBabyGolems.push({ mesh: oreBaby.group, baseY: footY, phase: phaseOffset + idx * 0.72 });
+
+            golemGroup.add(oreMale.group, oreFemale.group, oreBaby.group);
+          });
+        };
+
+        placeOreTerraceGolems(-15.7, westOres, 0.3, 0.4);
+        placeOreTerraceGolems(15.7, eastOres, -0.3, 1.9);
+        renderNowRef.current?.();
       })
       .catch(() => {
         // Keep diorama graceful if textures fail to decode
@@ -1119,6 +1571,7 @@ export function HeroVillage3D({
       camera.aspect = nw / nh;
       camera.updateProjectionMatrix();
       renderer.setSize(nw, nh);
+      renderer.render(scene, camera);
     });
     ro.observe(container);
 
@@ -1152,7 +1605,7 @@ export function HeroVillage3D({
         };
       }
       if (camTransition) {
-        const k = 1 - Math.exp(-5.5 * dt);
+        const k = 1 - Math.exp(-7.2 * dt);
         camera.position.lerp(_goalPos.copy(camTransition.pos), k);
         controls.target.lerp(_goalTarget.copy(camTransition.target), k);
         if (camera.position.distanceTo(camTransition.pos) < 0.05) {
@@ -1166,6 +1619,9 @@ export function HeroVillage3D({
 
       if (babyGolemMesh) {
         babyGolemMesh.position.y = Math.abs(Math.sin(t * 3.1)) * 0.28;
+      }
+      for (const b of oreBabyGolems) {
+        b.mesh.position.y = b.baseY + Math.abs(Math.sin(t * 2.85 + b.phase)) * 0.16;
       }
 
       // Foreman reading blueprint & Bob swinging mallet
@@ -1201,6 +1657,8 @@ export function HeroVillage3D({
         puff.position.y = 1.06 + phase * 0.82;
         puff.scale.setScalar(0.76 + phase * 0.54);
       });
+      heroHoloRing.rotation.y = t * 0.85;
+      heroHoloRing.position.y = 1.48 + Math.sin(t * 2.1) * 0.08;
 
       // Subtle floating dust drift
       motes.rotation.y = t * 0.03;
@@ -1251,6 +1709,11 @@ export function HeroVillage3D({
       disposeObjectTree(charterZone);
       disposeObjectTree(worldZone);
       disposeObjectTree(watchZone);
+      disposeObjectTree(architectZone);
+      disposeObjectTree(builderKitZone);
+      disposeObjectTree(trailKitZone);
+      disposeObjectTree(westGolemTerrace);
+      disposeObjectTree(eastGolemTerrace);
       disposeObjectTree(golemGroup);
       golemTextures.forEach((tx) => tx.dispose());
       leader.dispose();
@@ -1540,7 +2003,11 @@ export function HeroVillage3D({
   return (
     <section
       aria-label="Golden-hour Minecraft village showcase"
-      className="relative w-full h-[380px] sm:h-[440px] lg:h-[490px] rounded-2xl overflow-hidden border border-morning-border dark:border-dusk-border bg-[#efe3cb] dark:bg-[#1b1a29]"
+      className={
+        isExpanded
+          ? 'fixed inset-0 z-50 w-screen h-screen rounded-none border-0 overflow-hidden bg-[#efe3cb] dark:bg-[#1b1a29]'
+          : 'relative w-full h-[480px] sm:h-[580px] lg:h-[680px] rounded-2xl overflow-hidden border border-morning-border dark:border-dusk-border bg-[#efe3cb] dark:bg-[#1b1a29]'
+      }
     >
       <div
         ref={mountRef}
@@ -1548,58 +2015,78 @@ export function HeroVillage3D({
         className="w-full h-full cursor-grab active:cursor-grabbing select-none"
       />
 
-      {/* Quiet minimal brand kicker in top-left */}
-      <div className="pointer-events-none absolute top-4 left-4 right-4 flex items-start justify-between gap-4">
-        <div className="bg-morning-surface/92 dark:bg-dusk-surface/92 border border-morning-border dark:border-dusk-border rounded-xl px-4 py-2.5 shadow-sm max-w-md">
-          <h1 className="text-lg sm:text-xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink leading-tight">
+      {/* Quiet minimal brand kicker in top-left + actions in top-right */}
+      <div className="pointer-events-none absolute top-3 left-3 right-3 sm:top-4 sm:left-4 sm:right-4 flex items-start justify-between gap-2 sm:gap-3">
+        <div className="bg-morning-surface/92 dark:bg-dusk-surface/92 border border-morning-border dark:border-dusk-border rounded-xl px-3 py-2 sm:px-4 sm:py-2.5 shadow-sm max-w-[230px] sm:max-w-md">
+          <h1 className="text-sm sm:text-xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink leading-tight">
             Eleven Standalone Fabric Mods
           </h1>
-          <p className="text-xs text-morning-sub dark:text-dusk-sub mt-0.5">
+          <p className="hidden sm:block text-xs text-morning-sub dark:text-dusk-sub mt-0.5">
             Villagers · Golems · Builders · Architect · Workforce · Relations · Charter · World · Watch · Field Kit · Trail Kit
           </p>
         </div>
 
-        {onSelectMod && focus !== 'overview' && (
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {onSelectMod && focus !== 'overview' && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsExpanded(false);
+                onSelectMod(
+                  focus === 'villagers'
+                    ? 'studio'
+                    : focus === 'golems'
+                      ? 'golem'
+                      : focus === 'builders'
+                        ? 'builder'
+                        : focus,
+                );
+              }}
+              className="pointer-events-auto px-3.5 py-2 text-xs font-semibold rounded-lg bg-pine-700 hover:bg-pine-800 text-white shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Open{' '}
+              {focus === 'villagers'
+                ? 'Villager Gender'
+                : focus === 'golems'
+                  ? 'Golem Family'
+                  : focus === 'builders'
+                    ? 'Builder Villager'
+                    : focus === 'architect'
+                      ? 'Grand Architect'
+                      : focus === 'charter'
+                        ? 'Charter & Life'
+                        : focus === 'world'
+                          ? 'World & Weather'
+                          : focus === 'workforce'
+                            ? 'Village Workforce'
+                            : focus === 'relations'
+                              ? 'Villager Relations'
+                              : focus === 'builderkit'
+                                ? 'Field Kit'
+                                : focus === 'trailkit'
+                                  ? 'Trail Kit'
+                                  : 'Watch & Hearth'}
+            </button>
+          )}
           <button
             type="button"
-            onClick={() =>
-              onSelectMod(
-                focus === 'villagers'
-                  ? 'studio'
-                  : focus === 'golems'
-                    ? 'golem'
-                    : focus === 'builders'
-                      ? 'builder'
-                      : focus,
-              )
-            }
-            className="pointer-events-auto px-3.5 py-2 text-xs font-semibold rounded-lg bg-pine-700 hover:bg-pine-800 text-white shadow-sm whitespace-nowrap shrink-0 cursor-pointer"
+            onClick={() => setIsExpanded((prev) => !prev)}
+            aria-label={isExpanded ? 'Exit fullscreen view' : 'Expand canvas to fullscreen'}
+            title={isExpanded ? 'Exit Fullscreen (Esc / F)' : 'Fullscreen (F)'}
+            className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-morning-border dark:border-dusk-border bg-morning-surface/95 dark:bg-dusk-surface/95 text-morning-ink dark:text-dusk-ink hover:bg-morning-muted dark:hover:bg-dusk-muted shadow-sm whitespace-nowrap shrink-0 cursor-pointer transition-colors"
           >
-            Open{' '}
-            {focus === 'villagers'
-              ? 'Villager Gender'
-              : focus === 'golems'
-                ? 'Golem Family'
-                : focus === 'builders'
-                  ? 'Builder Villager'
-                  : focus === 'charter'
-                    ? 'Charter & Life'
-                    : focus === 'world'
-                      ? 'World & Weather'
-                      : focus === 'workforce'
-                        ? 'Village Workforce'
-                        : focus === 'relations'
-                          ? 'Villager Relations'
-                          : 'Watch & Hearth'}
+            {isExpanded ? <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" /> : <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />}
+            <span>{isExpanded ? 'Exit Fullscreen' : 'Fullscreen'}</span>
           </button>
-        )}
+        </div>
       </div>
 
       {/* Collapsible bottom camera control dock (zero backdrop-blur over WebGL) */}
-      <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[94%]">
+      <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 max-w-[96%]">
         <button
           type="button"
           onClick={() => setDockCollapsed((c) => !c)}
+          title="Toggle View Controls (H)"
           className="px-2.5 py-0.5 text-[11px] font-medium rounded-md border border-morning-border dark:border-dusk-border bg-morning-surface/95 dark:bg-dusk-surface/95 text-morning-sub dark:text-dusk-sub hover:text-morning-ink dark:hover:text-dusk-ink inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
         >
           {dockCollapsed ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
@@ -1615,11 +2102,14 @@ export function HeroVillage3D({
                 ['villagers', 'Villagers'],
                 ['golems', 'Golems'],
                 ['builders', 'Builders'],
+                ['architect', 'Architect'],
+                ['workforce', 'Workforce'],
+                ['relations', 'Relations'],
                 ['charter', 'Charter'],
                 ['world', 'World'],
                 ['watch', 'Watch'],
-                ['workforce', 'Workforce'],
-                ['relations', 'Relations'],
+                ['builderkit', 'Field Kit'],
+                ['trailkit', 'Trail Kit'],
               ] as const
             ).map(([id, label]) => (
               <button

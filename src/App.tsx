@@ -8,6 +8,7 @@ import type {
   TopLevelTab,
 } from './types/mod';
 import type { GolemModConfig } from './types/golemMod';
+import type { GuideChapterId } from './types/modGuide';
 import {
   DEFAULT_CHARTER_MOD_CONFIG,
   DEFAULT_WATCH_MOD_CONFIG,
@@ -95,6 +96,7 @@ import { StudioHeaderNav } from './components/StudioHeaderNav';
 import { ModSpaceHeader } from './components/ModSpaceHeader';
 import { SubTabBar } from './components/SubTabBar';
 import { BuildGuideModal } from './components/BuildGuideModal';
+import { ModGuideBookView } from './components/ModGuideBookView';
 import { ZipPreviewDrawer } from './components/ZipPreviewDrawer';
 import { Archive, Download } from 'lucide-react';
 
@@ -187,6 +189,8 @@ export default function App() {
   const [isExportingArchitect, setIsExportingArchitect] = useState(false);
   const [isExportingBundle, setIsExportingBundle] = useState(false);
   const [buildGuideOpen, setBuildGuideOpen] = useState(false);
+  const [guideBookOpen, setGuideBookOpen] = useState(false);
+  const [guideBookChapter, setGuideBookChapter] = useState<GuideChapterId | undefined>(undefined);
   const [zipPreviewOpen, setZipPreviewOpen] = useState(false);
   const [golemZipPreviewOpen, setGolemZipPreviewOpen] = useState(false);
   const [charterZipPreviewOpen, setCharterZipPreviewOpen] = useState(false);
@@ -1040,6 +1044,10 @@ export default function App() {
             config={config}
             onNavigate={handleNavigate}
             onOpenBuilder={handleOpenBuilder}
+            onOpenGuideBook={(chapterId) => {
+              setGuideBookChapter(chapterId);
+              setGuideBookOpen(true);
+            }}
             customTextureUrl={customTextureUrl}
             customBabyMaleUrl={customBabyMaleUrl}
             customBabyFemaleUrl={customBabyFemaleUrl}
@@ -1280,6 +1288,16 @@ export default function App() {
         isExporting={isExporting}
         onExportBundle={handleExportBundleZip}
         isExportingBundle={isExportingBundle}
+      />
+
+      <ModGuideBookView
+        open={guideBookOpen}
+        initialChapterId={guideBookChapter}
+        onClose={() => setGuideBookOpen(false)}
+        onOpenWorkspace={(tab) => {
+          setActiveTopTab(tab);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
 
       <ZipPreviewDrawer

@@ -1,6 +1,7 @@
 package com.example.trailkit;
 
 import com.mojang.brigadier.CommandDispatcher;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -30,6 +31,12 @@ public final class TrailKitCommand {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
                 boolean active = PocketSatchelItem.toggleMagnet(player);
                 player.sendSystemMessage(Component.literal("§6[Pocket Satchel] §fMagnet ring " + (active ? "§aON" : "§7OFF") + "§f."));
+                return 1;
+            }))
+            .then(Commands.literal("guide").executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                TrailKitGuideBook.giveBook(player);
+                ServerPlayNetworking.send(player, new ModPayloads.OpenGuideS2C());
                 return 1;
             }))
         );

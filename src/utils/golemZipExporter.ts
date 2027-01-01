@@ -7,6 +7,7 @@ import {
   buildConvertedBabyGolemCanvas,
   buildConvertedFemaleGolemCanvas,
 } from './golemUvConverter';
+import { GOLEM_ORES, createRecoloredGolemCanvas } from './golemVariants';
 import type { ModZipManifest, ZipEntryGroup, ZipManifestEntry } from './zipExporter';
 
 const textEncoder = new TextEncoder();
@@ -139,11 +140,24 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
     { key: 'baby', resize: 'original' },
   ];
 
+  const baseSources: Partial<Record<'male' | 'female' | 'baby', HTMLImageElement | HTMLCanvasElement>> = {};
+  const variantDims: Partial<Record<'male' | 'female' | 'baby', string>> = {};
+
   for (const { key, resize } of variants) {
     const meta = GOLEM_TEXTURE_META[key];
     const url = GOLEM_TEXTURE_URLS[key];
     try {
       const result = await buildVariantTexture(key, url, resize);
+      variantDims[key] = result.dimensions;
+      if (key === 'female') {
+        const converted = await buildConvertedFemaleGolemCanvas(url, resize);
+        baseSources.female = converted.canvas;
+      } else if (key === 'baby') {
+        const converted = await buildConvertedBabyGolemCanvas(url, 1);
+        baseSources.baby = converted.canvas;
+      } else {
+        baseSources.male = await loadImageFromUrl(url);
+      }
       entries.push({
         path: `${textureDir}/${key}.png`,
         name: `${key}.png`,
@@ -165,6 +179,30 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
         sizeBytes: textEncoder.encode(fallbackText).byteLength,
         description: `Missing bundled texture notice for ${meta.label}.`,
         textContent: fallbackText,
+      });
+    }
+  }
+
+  // Bundle all 30 ore variant textures (10 non-iron ores × male/female/baby)
+  // so both the standalone Golem Family ZIP and the combined All-in-One Suite JAR include them!
+  const variantDir = `${textureDir}/variants`;
+  for (const ore of GOLEM_ORES) {
+    if (ore.id === 'iron') continue;
+    for (const key of ['male', 'female', 'baby'] as const) {
+      const src = baseSources[key];
+      if (!src) continue;
+      const recolored = createRecoloredGolemCanvas(src, ore.id);
+      const blob = await canvasToBlob(recolored);
+      entries.push({
+        path: `${variantDir}/${ore.id}_${key}.png`,
+        name: `${ore.id}_${key}.png`,
+        group: 'texture',
+        kind: 'png',
+        sizeBytes: blob.size,
+        description: `${ore.label} ${key} golem texture (${ore.blockLabel}) — synced for in-game & suite compilation.`,
+        blob,
+        previewDataUrl: recolored.toDataURL('image/png'),
+        dimensions: variantDims[key] ?? `${recolored.width}×${recolored.height} px`,
       });
     }
   }

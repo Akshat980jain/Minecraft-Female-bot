@@ -21,8 +21,11 @@ public abstract class BedBlockMixin {
     @Inject(method = "updateEntityMovementAfterFallOn", at = @At("HEAD"), require = 0)
     private void vr$checkDoubleBedPresence(BlockGetter level, Entity entity, CallbackInfo ci) {
         if (entity.level() instanceof ServerLevel serverLevel && entity instanceof Villager villager) {
+            if (!DoubleBedBlock.isMarriedCoupleMember(villager)) {
+                return;
+            }
             BlockPos pos = villager.blockPosition();
-            if (serverLevel.getBlockState(pos).getBlock() instanceof DoubleBedBlock) {
+            if (serverLevel.isLoaded(pos) && serverLevel.getBlockState(pos).getBlock() instanceof DoubleBedBlock) {
                 DoubleBedBlock.tryProvisionalClaim(serverLevel, pos, villager);
             }
         }

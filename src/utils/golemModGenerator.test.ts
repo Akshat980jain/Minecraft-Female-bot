@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   BUILDER_BLUEPRINTS,
   DEFAULT_GOLEM_MOD_CONFIG,
   GOLEM_FEATURE_CATALOG,
 } from './golemConfigDefaults';
 import { generateGolemModFiles } from './golemModGenerator';
+import {
+  computeGolemStats,
+  GOLEM_ORES,
+  GOLEM_SIZES,
+  recolorGolemImageData,
+} from './golemVariants';
 import {
   areCloseRelatives,
   canGolemsBreed,
@@ -250,7 +258,8 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   assert.ok(commonMixins.mixins.includes('GolemEntityNameMixin'));
 
   const rendererMixin = files.find((f) => f.name === 'IronGolemRendererMixin.java')!.content;
-  assert.ok(rendererMixin.includes('state.scale = 0.55f;'));
+  assert.ok(rendererMixin.includes('stageScale = 0.55f;'));
+  assert.ok(rendererMixin.includes('state.scale = stageScale * size.renderScale;'));
   assert.ok(rendererMixin.includes('require = 0'));
   assert.ok(rendererMixin.includes('state instanceof IronGolemRenderStateAccess'));
 
@@ -292,3 +301,83 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   assert.ok(legacyMixin.includes('displayClientMessage'));
 });
 
+test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flower saturation, and have 30 variant PNGs on disk', () => {
+  assert.equal(GOLEM_ORES.length, 11);
+  assert.equal(GOLEM_SIZES.length, 4);
+
+  const expectedOres = [
+    'iron', 'coal', 'copper', 'gold', 'redstone',
+    'lapis', 'quartz', 'amethyst', 'emerald', 'diamond', 'netherite',
+  ];
+  assert.deepEqual(GOLEM_ORES.map((o) => o.id), expectedOres);
+  assert.deepEqual(GOLEM_SIZES.map((s) => s.id), ['small', 'regular', 'big', 'large']);
+  assert.deepEqual(GOLEM_SIZES.map((s) => s.oreBlocks), [2, 4, 6, 9]);
+
+  // Stats progression check: Large Netherite > Regular Iron > Small Coal HP
+  const smallCoal = computeGolemStats('coal', 'small', 'ADULT', 'MALE');
+  const regIron = computeGolemStats('iron', 'regular', 'ADULT', 'MALE');
+  const largeNeth = computeGolemStats('netherite', 'large', 'ADULT', 'MALE');
+  assert.ok(smallCoal.maxHealth < regIron.maxHealth);
+  assert.ok(regIron.maxHealth < largeNeth.maxHealth);
+  assert.equal(regIron.maxHealth, 100);
+  assert.equal(largeNeth.fireImmune, true);
+  assert.equal(regIron.fireImmune, false);
+  assert.ok(smallCoal.moveSpeed > largeNeth.moveSpeed);
+
+  // Recoloring modifies neutral iron pixels while preserving saturated poppy red & vine green pixels
+  const pixels = new Uint8ClampedArray([
+    190, 186, 180, 255, // neutral iron body
+    210, 35, 35, 255,   // saturated red poppy
+    55, 145, 50, 255,   // saturated green vine
+  ]);
+  recolorGolemImageData(pixels, 'diamond');
+  // Neutral body shifted cyan/diamond (blue > red)
+  assert.ok(pixels[2] > pixels[0], `expected diamond pixel blue(${pixels[2]}) > red(${pixels[0]})`);
+  // Saturated poppy and vine untouched
+  assert.deepEqual([pixels[4], pixels[5], pixels[6]], [210, 35, 35]);
+  assert.deepEqual([pixels[8], pixels[9], pixels[10]], [55, 145, 50]);
+
+  // Generated files include Size × Ore enums, summoner, and GolemFamilyMod registration
+  const files = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
+  const names = new Set(files.map((f) => f.name));
+  assert.ok(names.has('GolemSize.java'));
+  assert.ok(names.has('GolemOre.java'));
+  assert.ok(names.has('GolemVariantSummoner.java'));
+  assert.ok(names.has('GolemBuildPlacer.java'));
+  const mainMod = files.find((f) => f.name === 'GolemFamilyMod.java')!.content;
+  assert.ok(mainMod.includes('GolemVariantSummoner.register();'));
+  const summoner = files.find((f) => f.name === 'GolemVariantSummoner.java')!.content;
+  assert.ok(summoner.includes('matchLarge'));
+  assert.ok(summoner.includes('matchBig'));
+  assert.ok(summoner.includes('matchRegular'));
+  assert.ok(summoner.includes('matchSmall'));
+  assert.ok(summoner.includes('matchBaby'));
+  assert.ok(summoner.includes('GolemLifeStage.BABY'));
+  assert.ok(summoner.includes('hasClearance'));
+  assert.ok(summoner.includes('GolemOre.IRON && match.size() == GolemSize.REGULAR'));
+
+  const command = files.find((f) => f.name === 'GolemFamilyCommand.java')!.content;
+  assert.ok(command.includes('Commands.literal("build")'));
+  assert.ok(command.includes('GolemBuildPlacer.buildStatue'));
+  assert.ok(command.includes('GolemBuildPlacer.buildSummonRig'));
+  assert.ok(command.includes('GolemBuildPlacer.buildFoundryPad'));
+
+  const registry = files.find((f) => f.name === 'BlueprintRegistry.java')!.content;
+  assert.ok(registry.includes('"golem_statue_regular"'));
+  assert.ok(registry.includes('"golem_statue_large"'));
+  assert.ok(registry.includes('"golem_foundry_pad"'));
+
+  // All 30 non-iron ore variant PNGs exist on disk in golemfamily-26.2/
+  const variantDir = path.join(
+    process.cwd(),
+    'golemfamily-26.2/src/client/resources/assets/golemfamily/textures/entity/iron_golem/variants',
+  );
+  for (const ore of GOLEM_ORES) {
+    if (ore.id === 'iron') continue;
+    for (const v of ['male', 'female', 'baby']) {
+      const p = path.join(variantDir, `${ore.id}_${v}.png`);
+      assert.ok(fs.existsSync(p), `Missing variant PNG: ${p}`);
+      assert.ok(fs.statSync(p).size > 200, `Variant PNG unexpectedly empty: ${p}`);
+    }
+  }
+});

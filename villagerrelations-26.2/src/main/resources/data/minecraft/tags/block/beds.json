@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "villagerrelations:white_double_bed",
+    "villagerrelations:orange_double_bed",
+    "villagerrelations:magenta_double_bed",
+    "villagerrelations:light_blue_double_bed",
+    "villagerrelations:yellow_double_bed",
+    "villagerrelations:lime_double_bed",
+    "villagerrelations:pink_double_bed",
+    "villagerrelations:gray_double_bed",
+    "villagerrelations:light_gray_double_bed",
+    "villagerrelations:cyan_double_bed",
+    "villagerrelations:purple_double_bed",
+    "villagerrelations:blue_double_bed",
+    "villagerrelations:brown_double_bed",
+    "villagerrelations:green_double_bed",
+    "villagerrelations:red_double_bed",
+    "villagerrelations:black_double_bed"
+  ]
+}

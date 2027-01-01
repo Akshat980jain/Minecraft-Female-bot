@@ -56,6 +56,7 @@ public final class SortingService {
 
     private static void insertIntoContainer(Container container, ItemStack incoming) {
         for (int i = 0; i < container.getContainerSize() && !incoming.isEmpty(); i++) {
+            if (!container.canPlaceItem(i, incoming)) continue;
             ItemStack slot = container.getItem(i);
             if (!slot.isEmpty() && ItemStack.isSameItemSameComponents(slot, incoming) && slot.getCount() < slot.getMaxStackSize()) {
                 int add = Math.min(incoming.getCount(), slot.getMaxStackSize() - slot.getCount());
@@ -64,6 +65,7 @@ public final class SortingService {
             }
         }
         for (int i = 0; i < container.getContainerSize() && !incoming.isEmpty(); i++) {
+            if (!container.canPlaceItem(i, incoming)) continue;
             if (container.getItem(i).isEmpty()) {
                 container.setItem(i, incoming.copy());
                 incoming.setCount(0);

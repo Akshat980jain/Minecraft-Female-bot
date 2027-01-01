@@ -9,6 +9,13 @@ import {
   buildConvertedBabyGolemCanvas,
   buildConvertedFemaleGolemCanvas,
 } from '../utils/golemUvConverter';
+import {
+  createRecoloredGolemCanvas,
+  getGolemOre,
+  getGolemSize,
+  type GolemOreId,
+  type GolemSizeId,
+} from '../utils/golemVariants';
 import { loadImageFromUrl } from '../utils/proceduralTextures';
 import {
   applyGoldenHourMood,
@@ -22,6 +29,8 @@ import {
 interface GolemViewer3DProps {
   cameraPreset?: 'threeQuarter' | 'front' | 'back' | 'closeup';
   focusVariant?: 'all' | 'male' | 'female' | 'baby';
+  sizeVariant?: GolemSizeId;
+  oreVariant?: GolemOreId;
   showNametags?: boolean;
   darkMode?: boolean;
   heightClass?: string;
@@ -49,8 +58,8 @@ function detectSoftwareGl(): boolean {
   }
 }
 
-function makeNearestTexture(img: HTMLImageElement): THREE.Texture {
-  const tex = new THREE.Texture(img);
+function makeNearestTexture(source: HTMLImageElement | HTMLCanvasElement): THREE.Texture {
+  const tex = new THREE.Texture(source);
   tex.magFilter = THREE.NearestFilter;
   tex.minFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
@@ -59,15 +68,38 @@ function makeNearestTexture(img: HTMLImageElement): THREE.Texture {
   return tex;
 }
 
+function updateModelMaterial(
+  model: ArticulatedModel | null,
+  texture: THREE.Texture,
+  ore: ReturnType<typeof getGolemOre>,
+): void {
+  if (!model) return;
+  model.group.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+      if (obj.material.name === 'golemBodyMaterial') {
+        obj.material.map = texture;
+        obj.material.metalness = ore.metalness;
+        obj.material.roughness = ore.roughness;
+        obj.material.emissive.setHex(ore.emissiveHex);
+        obj.material.emissiveIntensity = ore.emissiveIntensity;
+        obj.material.needsUpdate = true;
+      }
+    }
+  });
+}
+
 export function GolemViewer3D({
   cameraPreset = 'threeQuarter',
   focusVariant = 'all',
+  sizeVariant = 'regular',
+  oreVariant = 'iron',
   showNametags = true,
   darkMode = false,
   heightClass = 'h-[360px]',
 }: GolemViewer3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [modelsReady, setModelsReady] = useState(false);
   const [tags, setTags] = useState<{ male: TagPos; female: TagPos; baby: TagPos }>({
     male: { x: 0, y: 0, visible: false },
     female: { x: 0, y: 0, visible: false },
@@ -85,8 +117,13 @@ export function GolemViewer3D({
       female: ArticulatedModel | null;
       baby: ArticulatedModel | null;
     };
+    baseImages: {
+      male: HTMLImageElement;
+      female: HTMLImageElement;
+      baby: HTMLImageElement;
+    } | null;
+    textureCache: Map<string, THREE.Texture>;
     requestRender: () => void;
-    texturesToDispose: THREE.Texture[];
     lightRefs: GoldenHourLightRefs;
     pedestal: ReturnType<typeof createWarmStonePedestal>;
     grid: THREE.GridHelper;
@@ -103,7 +140,7 @@ export function GolemViewer3D({
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.5, 500);
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.5, 600);
     camera.position.set(28, 36, 108);
 
     const renderer = new THREE.WebGLRenderer({
@@ -125,35 +162,35 @@ export function GolemViewer3D({
     const lightRefs = createGoldenHourLighting(scene, renderer, {
       darkMode,
       isSoftwareGl,
-      shadowBounds: 65,
-      keyPosition: [48, 82, 64],
-      rimPosition: [-55, 42, -55],
-      fogNear: 150,
-      fogFar: 320,
+      shadowBounds: 90,
+      keyPosition: [54, 96, 72],
+      rimPosition: [-64, 48, -64],
+      fogNear: 180,
+      fogFar: 420,
     });
 
-    // Warm stone & brass-trimmed golden-hour plaza pedestal
+    // Warm stone & brass-trimmed golden-hour plaza pedestal (sized generously for Large 1.55× trio)
     const pedestal = createWarmStonePedestal({
-      topRadius: 52,
-      bottomRadius: 54,
-      height: 2.4,
+      topRadius: 68,
+      bottomRadius: 71,
+      height: 2.6,
       darkMode,
     });
     scene.add(pedestal.group);
 
     const pInit = getGoldenHourPalette(darkMode);
-    const grid = new THREE.GridHelper(88, 11, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
+    const grid = new THREE.GridHelper(120, 15, pInit.gridPrimaryHex, pInit.gridSecondaryHex);
     grid.position.y = 0.03;
     scene.add(grid);
 
-    const shadowTex = createRadialContactShadowTexture(0.3);
+    const shadowTex = createRadialContactShadowTexture(0.32);
     const shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(82, 34),
+      new THREE.PlaneGeometry(118, 50),
       new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
         depthWrite: false,
-        opacity: 0.65,
+        opacity: 0.62,
       }),
     );
     shadowPlane.rotation.x = -Math.PI / 2;
@@ -167,8 +204,8 @@ export function GolemViewer3D({
     controls.target.set(0, 21, 0);
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.08;
-    controls.minDistance = 30;
-    controls.maxDistance = 180;
+    controls.minDistance = 26;
+    controls.maxDistance = 280;
     controls.maxPolarAngle = Math.PI * 0.49;
     controls.update();
 
@@ -256,6 +293,8 @@ export function GolemViewer3D({
     });
     resizeObserver.observe(container);
 
+    const textureCache = new Map<string, THREE.Texture>();
+
     sceneRef.current = {
       scene,
       camera,
@@ -263,8 +302,9 @@ export function GolemViewer3D({
       controls,
       actorsGroup,
       models: { male: null, female: null, baby: null },
+      baseImages: null,
+      textureCache,
       requestRender,
-      texturesToDispose: [],
       lightRefs,
       pedestal,
       grid,
@@ -285,10 +325,14 @@ export function GolemViewer3D({
         if (cancelled || !sceneRef.current) return;
         const ctx = sceneRef.current;
 
+        ctx.baseImages = { male: maleImg, female: femaleImg, baby: babyImg };
+
         const maleTex = makeNearestTexture(maleImg);
         const femaleTex = makeNearestTexture(femaleImg);
         const babyTex = makeNearestTexture(babyImg);
-        ctx.texturesToDispose.push(maleTex, femaleTex, babyTex);
+        ctx.textureCache.set('iron_male', maleTex);
+        ctx.textureCache.set('iron_female', femaleTex);
+        ctx.textureCache.set('iron_baby', babyTex);
 
         const male = buildIronGolemModel(maleTex, { isFemale: false });
         male.group.position.set(-24, 0, -2);
@@ -304,6 +348,7 @@ export function GolemViewer3D({
 
         ctx.actorsGroup.add(male.group, female.group, baby.group);
         ctx.models = { male, female, baby };
+        setModelsReady(true);
         ctx.requestRender();
       })
       .catch((err) => {
@@ -323,7 +368,8 @@ export function GolemViewer3D({
       controls.dispose();
       if (sceneRef.current) {
         disposeObjectTree(sceneRef.current.actorsGroup);
-        sceneRef.current.texturesToDispose.forEach((t) => t.dispose());
+        sceneRef.current.textureCache.forEach((t) => t.dispose());
+        sceneRef.current.textureCache.clear();
       }
       envTex.dispose();
       shadowTex.dispose();
@@ -352,52 +398,104 @@ export function GolemViewer3D({
     ctx.requestRender();
   }, [darkMode]);
 
-  // Focus & camera presets
+  // Live Ore material + Size tier sync without rebuilding geometry or WebGL
+  useEffect(() => {
+    const ctx = sceneRef.current;
+    if (!ctx || !ctx.baseImages || !modelsReady) return;
+    const ore = getGolemOre(oreVariant);
+    const size = getGolemSize(sizeVariant);
+
+    const getVariantTex = (variant: 'male' | 'female' | 'baby'): THREE.Texture => {
+      const key = `${ore.id}_${variant}`;
+      const existing = ctx.textureCache.get(key);
+      if (existing) return existing;
+      const baseImg = ctx.baseImages![variant];
+      const canvas = createRecoloredGolemCanvas(baseImg, ore.id);
+      const tex = makeNearestTexture(canvas);
+      ctx.textureCache.set(key, tex);
+      return tex;
+    };
+
+    updateModelMaterial(ctx.models.male, getVariantTex('male'), ore);
+    updateModelMaterial(ctx.models.female, getVariantTex('female'), ore);
+    updateModelMaterial(ctx.models.baby, getVariantTex('baby'), ore);
+
+    const s = size.renderScale;
+    const spread = s > 1.0 ? 1 + (s - 1) * 0.72 : Math.max(0.84, s);
+
+    if (ctx.models.male) {
+      ctx.models.male.group.scale.setScalar(s);
+      ctx.models.male.group.position.set(-24 * spread, 0, -2);
+      ctx.models.male.nametagAnchorY = 47.5 * s;
+    }
+    if (ctx.models.female) {
+      ctx.models.female.group.scale.set(0.9 * s, 0.94 * s, 0.9 * s);
+      ctx.models.female.group.position.set(20 * spread, 0, -2);
+      ctx.models.female.nametagAnchorY = 45.5 * s;
+    }
+    if (ctx.models.baby) {
+      ctx.models.baby.group.scale.setScalar(0.55 * s);
+      ctx.models.baby.group.position.set(-2, 0, 10 * Math.max(0.92, spread));
+      ctx.models.baby.nametagAnchorY = 27 * s;
+    }
+
+    ctx.requestRender();
+  }, [oreVariant, sizeVariant, modelsReady]);
+
+  // Focus & camera presets (scales smoothly with active Size tier)
   useEffect(() => {
     const ctx = sceneRef.current;
     if (!ctx) return;
     const { male, female, baby } = ctx.models;
+    const size = getGolemSize(sizeVariant);
+    const camMult = size.renderScale > 1.0 ? 1 + (size.renderScale - 1) * 0.72 : Math.max(0.84, size.renderScale * 1.06);
+
     if (male) male.group.visible = focusVariant === 'all' || focusVariant === 'male';
     if (female) female.group.visible = focusVariant === 'all' || focusVariant === 'female';
     if (baby) baby.group.visible = focusVariant === 'all' || focusVariant === 'baby';
 
     let tx = 0;
-    let ty = 21;
+    let ty = 21 * size.renderScale;
     let tz = 0;
-    let dist = 108;
+    let dist = 112 * camMult;
 
     if (focusVariant === 'male' && male) {
       tx = male.group.position.x;
       tz = male.group.position.z;
-      dist = 78;
+      dist = 82 * camMult;
     } else if (focusVariant === 'female' && female) {
       tx = female.group.position.x;
       tz = female.group.position.z;
-      dist = 78;
+      dist = 82 * camMult;
     } else if (focusVariant === 'baby' && baby) {
       tx = baby.group.position.x;
-      ty = 12;
+      ty = 12 * size.renderScale;
       tz = baby.group.position.z;
-      dist = 54;
+      dist = 56 * camMult;
     }
 
     if (cameraPreset === 'front') {
-      ctx.camera.position.set(tx, ty + 8, tz + dist);
+      ctx.camera.position.set(tx, ty + 8 * camMult, tz + dist);
     } else if (cameraPreset === 'back') {
-      ctx.camera.position.set(tx, ty + 10, tz - dist);
+      ctx.camera.position.set(tx, ty + 10 * camMult, tz - dist);
     } else if (cameraPreset === 'closeup') {
       const closeY =
-        focusVariant === 'baby' ? 18.5 : focusVariant === 'female' ? 32.5 : 34.5;
-      const closeDist = focusVariant === 'baby' ? 36 : 48;
+        (focusVariant === 'baby' ? 18.5 : focusVariant === 'female' ? 32.5 : 34.5) * size.renderScale;
+      const closeDist = (focusVariant === 'baby' ? 36 : 48) * camMult;
       ty = closeY;
-      ctx.camera.position.set(tx + 9, closeY + 4, tz + closeDist);
+      ctx.camera.position.set(tx + 9 * camMult, closeY + 4 * camMult, tz + closeDist);
     } else {
-      ctx.camera.position.set(tx + 26, ty + 16, tz + dist);
+      ctx.camera.position.set(tx + 28 * camMult, ty + 17 * camMult, tz + dist);
     }
     ctx.controls.target.set(tx, ty, tz);
     ctx.controls.update();
     ctx.requestRender();
-  }, [cameraPreset, focusVariant]);
+  }, [cameraPreset, focusVariant, sizeVariant, modelsReady]);
+
+  const activeOre = getGolemOre(oreVariant);
+  const activeSize = getGolemSize(sizeVariant);
+  const sizePrefix = activeSize.id === 'regular' ? '' : `${activeSize.label} `;
+  const golemLabel = `${sizePrefix}${activeOre.label} Golem`;
 
   return (
     <div
@@ -411,7 +509,7 @@ export function GolemViewer3D({
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
           style={{ left: `${tags.male.x}px`, top: `${tags.male.y}px` }}
         >
-          Male Golem ♂
+          {golemLabel} ♂
         </div>
       )}
       {showNametags && tags.female.visible && (
@@ -419,7 +517,7 @@ export function GolemViewer3D({
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
           style={{ left: `${tags.female.x}px`, top: `${tags.female.y}px` }}
         >
-          Female Golem ♀
+          {golemLabel} ♀
         </div>
       )}
       {showNametags && tags.baby.visible && (
@@ -427,12 +525,23 @@ export function GolemViewer3D({
           className="pointer-events-none absolute -translate-x-1/2 -translate-y-full px-2 py-0.5 rounded-sm text-xs font-mono font-medium text-white bg-black/70 whitespace-nowrap"
           style={{ left: `${tags.baby.x}px`, top: `${tags.baby.y}px` }}
         >
-          Baby Golem
+          Baby {golemLabel}
         </div>
       )}
 
       <div className="pointer-events-none absolute top-3 left-3 text-xs text-slate-600 dark:text-slate-300 bg-white/85 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700/80 rounded-md px-2.5 py-1">
         Drag to orbit · Scroll to zoom
+      </div>
+
+      <div className="pointer-events-none absolute top-3 right-3 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-700/80 rounded-md px-2.5 py-1">
+        <span
+          className="w-2.5 h-2.5 rounded-[2px] border border-black/20"
+          style={{ backgroundColor: activeOre.swatchHex }}
+        />
+        <span>{activeSize.label} {activeOre.label}</span>
+        <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          {activeSize.renderScale.toFixed(2)}×
+        </span>
       </div>
 
       {!loadError && (

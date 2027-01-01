@@ -78,6 +78,30 @@ public final class BlueprintRegistry {
                 false,
                 Map.ofEntries(Map.entry(Identifier.parse("minecraft:stone_bricks"), 160), Map.entry(Identifier.parse("minecraft:iron_block"), 12), Map.entry(Identifier.parse("minecraft:moss_block"), 40), Map.entry(Identifier.parse("minecraft:lantern"), 12))
         ));
+        register(new Blueprint(
+                "golem_statue_regular",
+                "Ore Golem Monument",
+                5, 3, 7,
+                WorkerTier.SMALL,
+                false,
+                Map.ofEntries(Map.entry(Identifier.parse("minecraft:stone_bricks"), 12), Map.entry(Identifier.parse("minecraft:iron_block"), 11), Map.entry(Identifier.parse("minecraft:redstone_lamp"), 1))
+        ));
+        register(new Blueprint(
+                "golem_statue_large",
+                "Colossal Ore Golem Build",
+                5, 5, 10,
+                WorkerTier.LARGE,
+                false,
+                Map.ofEntries(Map.entry(Identifier.parse("minecraft:stone_bricks"), 25), Map.entry(Identifier.parse("minecraft:iron_block"), 38), Map.entry(Identifier.parse("minecraft:lantern"), 4))
+        ));
+        register(new Blueprint(
+                "golem_foundry_pad",
+                "Ore Golem Foundry Pad",
+                9, 9, 2,
+                WorkerTier.MEDIUM,
+                false,
+                Map.ofEntries(Map.entry(Identifier.parse("minecraft:stone_bricks"), 32), Map.entry(Identifier.parse("minecraft:iron_block"), 16), Map.entry(Identifier.parse("minecraft:lantern"), 4), Map.entry(Identifier.parse("minecraft:anvil"), 1))
+        ));
     }
 
     private BlueprintRegistry() {}

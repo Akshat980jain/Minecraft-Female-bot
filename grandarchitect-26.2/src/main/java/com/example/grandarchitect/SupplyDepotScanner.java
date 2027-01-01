@@ -21,13 +21,20 @@ public final class SupplyDepotScanner {
     public static List<BlockPos> findDepots(ServerLevel level, BlockPos tablePos) {
         int r = GrandArchitectMod.SUPPLY_SCAN_RADIUS;
         List<BlockPos> out = new ArrayList<>();
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int dx = -r; dx <= r; dx += 2) {
-            for (int dy = -6; dy <= 6; dy += 2) {
-                for (int dz = -r; dz <= r; dz += 2) {
-                    m.set(tablePos.getX() + dx, tablePos.getY() + dy, tablePos.getZ() + dz);
-                    if (level.getBlockState(m).is(ModBlocks.SUPPLY_DEPOT) || level.getBlockEntity(m) instanceof Container) {
-                        out.add(m.immutable());
+        int minCx = (tablePos.getX() - r) >> 4;
+        int maxCx = (tablePos.getX() + r) >> 4;
+        int minCz = (tablePos.getZ() - r) >> 4;
+        int maxCz = (tablePos.getZ() + r) >> 4;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (Map.Entry<BlockPos, BlockEntity> entry : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
+                    BlockPos pos = entry.getKey();
+                    if (Math.abs(pos.getX() - tablePos.getX()) > r) continue;
+                    if (Math.abs(pos.getZ() - tablePos.getZ()) > r) continue;
+                    if (Math.abs(pos.getY() - tablePos.getY()) > 6) continue;
+                    if (entry.getValue() instanceof Container || level.getBlockState(pos).is(ModBlocks.SUPPLY_DEPOT)) {
+                        out.add(pos.immutable());
                     }
                 }
             }

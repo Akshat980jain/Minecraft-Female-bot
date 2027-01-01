@@ -45,7 +45,7 @@ test('generateRelationsModFiles emits 62 files with live gradle, fabric.mod.json
     giveGuideBookOnJoin: false,
   });
 
-  assert.equal(files.length, 173);
+  assert.equal(files.length, 175);
   const byPath = new Map(files.map((f) => [f.path, f.content]));
 
   const gradleProps = byPath.get('gradle.properties') ?? '';
@@ -147,12 +147,40 @@ test('Villager Relations screens, recipes, gameplay hooks, render layers, and ca
   const mixinSrc = byPath.get('src/main/java/com/yourname/villagerrelations/mixin/VillagerEntityMixin.java') ?? '';
   assert.ok(mixinSrc.includes('implements VillagerRelationsAccess'));
   assert.equal((mixinSrc.match(/SynchedEntityData\.defineId\(Villager\.class,/g) ?? []).length, 11);
-  assert.ok(mixinSrc.includes('serverLevel.isLoaded(sleepPos)'));
+  assert.ok(mixinSrc.includes('DoubleBedBlock.tickCoupleBedAI(serverLevel, self)'));
   const rendererMixinSrc = byPath.get('src/client/java/com/yourname/villagerrelations/mixin/client/VillagerEntityRendererMixin.java') ?? '';
   assert.ok(rendererMixinSrc.includes('VillagerRelationsAccess'));
   assert.ok(!rendererMixinSrc.includes('RelationshipComponent.'));
   assert.ok(cradleSrc.includes('level.isLoaded(p)'));
   assert.ok(mainSrc.includes('OfficiantBrain.clearAll()'));
+  assert.ok(mainSrc.includes('DoubleBedBlock.evictSleeper('));
+  assert.ok(mainSrc.includes('DoubleBedBlock.clearAll()'));
+
+  // Couple-only functional double bed tag, AI, side-by-side pillow sleeping & guards
+  const bedsTag = JSON.parse(byPath.get('src/main/resources/data/minecraft/tags/block/beds.json') ?? '{}');
+  assert.equal(bedsTag.replace, false);
+  assert.equal(Array.isArray(bedsTag.values) ? bedsTag.values.length : 0, 16);
+  for (const color of [
+    'white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',
+    'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black',
+  ]) {
+    assert.ok(bedsTag.values.includes(`villagerrelations:${color}_double_bed`), `beds.json missing ${color}_double_bed`);
+  }
+  assert.ok(bedSrc.includes('isMarriedCoupleMember('));
+  assert.ok(bedSrc.includes('canVillagerSleepAt('));
+  assert.ok(bedSrc.includes('getHeadPos('));
+  assert.ok(bedSrc.includes('tickCoupleBedAI('));
+  assert.ok(bedSrc.includes('villager.startSleeping(headPos)'));
+  assert.ok(bedSrc.includes('alignSpouseOnPillow('));
+  assert.ok(bedSrc.includes('useWithoutItem('));
+  assert.ok(bedSrc.includes('level.isLoaded(sleepPos)'));
+  assert.ok(bedSrc.includes('level.isLoaded(headPos)'));
+  assert.ok(bedSrc.includes('level.isLoaded(p)'));
+  assert.ok(!bedSrc.includes('import java.util.HashSet;'));
+  const bedMixinSrc = byPath.get('src/main/java/com/yourname/villagerrelations/mixin/BedBlockMixin.java') ?? '';
+  assert.ok(bedMixinSrc.includes('DoubleBedBlock.isMarriedCoupleMember(villager)'));
+  assert.ok(relSrc.includes('ca.provisionalDoubleBedPos = null;'));
+  assert.ok(relSrc.includes('this.provisionalDoubleBedPos = null;'));
 
   // All 16 double beds use multipart blockstates with distinct rotated head & foot 2x2 models
   for (const color of ['white', 'red', 'blue', 'black']) {

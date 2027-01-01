@@ -31,7 +31,19 @@ public final class ModPayloads {
         }
     }
 
+    public record OpenGuideS2C() implements CustomPacketPayload {
+        public static final Type<OpenGuideS2C> TYPE = new Type<>(VillageWorldMod.id("open_guide"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpenGuideS2C> CODEC =
+            StreamCodec.of((buf, p) -> {}, buf -> new OpenGuideS2C());
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void registerServer() {
+        PayloadTypeRegistry.clientboundPlay().register(OpenGuideS2C.TYPE, OpenGuideS2C.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(WorldActionC2S.TYPE, WorldActionC2S.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(WorldActionC2S.TYPE, (pkt, context) -> {
             ServerPlayer player = context.player();

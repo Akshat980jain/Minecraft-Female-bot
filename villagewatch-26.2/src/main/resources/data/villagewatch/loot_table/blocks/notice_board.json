@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "villagewatch:notice_board"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "villagewatch:blocks/notice_board"
+}

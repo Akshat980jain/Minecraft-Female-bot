@@ -25,9 +25,14 @@ public final class VillageFestivalService {
         if (VillageCharterMod.ENABLE_FESTIVAL_FIREWORKS) {
             level.sendParticles(ParticleTypes.FIREWORK, pos.getX() + 0.5, pos.getY() + 4.5, pos.getZ() + 0.5, 22, 1.2, 0.8, 1.2, 0.08);
         }
+        if (VillageCharterMod.ENABLE_MARKET_DISCOUNTS) {
+            for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, new net.minecraft.world.phys.AABB(pos).inflate(48))) {
+                sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.HERO_OF_THE_VILLAGE, 2400, 0, true, false));
+            }
+        }
         if (initiator != null) {
             initiator.sendSystemMessage(Component.literal(
-                "§e[Festival Day] §fThe village bell rings! Market stalls are lively and families gather nearby."
+                "§e[Festival Day] §fThe village bell rings! Market discounts and celebrations are active nearby."
             ));
         }
     }

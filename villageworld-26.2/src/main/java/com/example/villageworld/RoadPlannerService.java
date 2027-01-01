@@ -5,7 +5,9 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public final class RoadPlannerService {
@@ -23,6 +25,7 @@ public final class RoadPlannerService {
                 if (Math.abs(dx) + Math.abs(dz) > radius + 4) continue;
                 for (int dy = -2; dy <= 2; dy++) {
                     BlockPos pos = center.offset(dx, dy, dz);
+                    if (!level.isLoaded(pos)) continue;
                     BlockState state = level.getBlockState(pos);
                     if (state.is(Blocks.DIRT_PATH)) {
                         BlockState road = ((dx + dz) % 2 == 0)
@@ -34,7 +37,8 @@ public final class RoadPlannerService {
                             && Math.abs(dx) % spacing == 0
                             && Math.abs(dz) % spacing == 0
                             && level.isEmptyBlock(pos.above())
-                            && level.isEmptyBlock(pos.above(2))) {
+                            && level.isEmptyBlock(pos.above(2))
+                            && !isAdjacentToDoorOrPost(level, pos.above())) {
                             level.setBlock(pos.above(), Blocks.OAK_FENCE.defaultBlockState(), 3);
                             level.setBlock(pos.above(2), ModBlocks.ROAD_LANTERN.defaultBlockState(), 3);
                             lanterns++;
@@ -57,5 +61,17 @@ public final class RoadPlannerService {
                 "§a[Road Planner] §fUpgraded §e" + upgraded + "§f path blocks, added §e" + bridges + "§f bridge planks, and placed §e" + lanterns + "§f road lanterns."
             ));
         }
+    }
+
+    private static boolean isAdjacentToDoorOrPost(ServerLevel level, BlockPos pos) {
+        for (Direction dir : Direction.Plane.HORIZONTAL) {
+            BlockPos n = pos.relative(dir);
+            if (!level.isLoaded(n)) continue;
+            BlockState ns = level.getBlockState(n);
+            if (ns.getBlock() instanceof DoorBlock || ns.is(Blocks.OAK_FENCE) || ns.is(ModBlocks.SURVEYORS_POST)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -59,24 +59,26 @@ public class VillagerRelations implements ModInitializer {
         HAS_VILLAGER_GENDER = loader.isModLoaded("villagergender");
         HAS_GOLEM_FAMILY = loader.isModLoaded("golemfamily");
         HAS_VILLAGER_BUILDER = loader.isModLoaded("villagerbuilder") || loader.isModLoaded("builder_villager");
-        HAS_FESTIVAL_ORGANIZER = loader.isModLoaded("festivalorganizer");
-        HAS_TOWN_BANKER = loader.isModLoaded("townbanker");
-        HAS_SIEGE_TINKER = loader.isModLoaded("siegetinker");
+        HAS_FESTIVAL_ORGANIZER = loader.isModLoaded("villagecharter") || loader.isModLoaded("festivalorganizer");
+        HAS_TOWN_BANKER = loader.isModLoaded("villageworkforce") || loader.isModLoaded("townbanker");
+        HAS_SIEGE_TINKER = loader.isModLoaded("villageworkforce") || loader.isModLoaded("siegetinker");
 
         MRRegistries.registerAll();
         VRPayloads.register();
         WeddingHallBlueprint.registerIfPresent();
 
-        // Prevent RelationshipComponent.SERVER_CACHE leaks across chunk unloads and world reloads
+        // Prevent cache leaks across chunk unloads and world reloads
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof Villager villager) {
                 RelationshipComponent.evict(villager.getUUID());
                 com.yourname.villagerrelations.profession.OfficiantBrain.clearForOfficiant(villager.getUUID());
+                com.yourname.villagerrelations.block.DoubleBedBlock.evictSleeper(villager.getUUID());
             }
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             RelationshipComponent.clearCache();
             com.yourname.villagerrelations.profession.OfficiantBrain.clearAll();
+            com.yourname.villagerrelations.block.DoubleBedBlock.clearAll();
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->

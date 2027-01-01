@@ -19,6 +19,9 @@ public final class WatchHornItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+        if (!VillageWatchMod.ENABLE_RAID_HORN) {
+            return InteractionResult.PASS;
+        }
         if (!SoundEvents.GOAT_HORN_SOUND_VARIANTS.isEmpty()) {
             level.playSound(null, player.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
         }

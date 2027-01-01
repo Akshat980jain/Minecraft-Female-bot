@@ -179,8 +179,42 @@ public final class BuilderKitMod implements ModInitializer {
                 return InteractionResult.SUCCESS;
             }
 
+            // Real Symmetry Wand block mirroring when placing any BlockItem with an active anchor
+            if (ENABLE_SYMMETRY_WAND
+                && !level.isClientSide()
+                && level instanceof ServerLevel serverLevel
+                && player instanceof ServerPlayer sp
+                && held.getItem() instanceof net.minecraft.world.item.BlockItem blockItem) {
+                SymmetryWandItem.Anchor anchor = ACTIVE_GUIDES.get(sp.getUUID());
+                if (anchor != null
+                    && !"off".equals(anchor.mode())
+                    && anchor.dimension().equals(serverLevel.dimension().identifier())) {
+                    BlockPos placePos = level.getBlockState(pos).canBeReplaced()
+                        ? pos
+                        : pos.relative(hitResult.getDirection());
+                    if (placePos.distSqr(anchor.center()) <= 48 * 48) {
+                        java.util.List<BlockPos> targets = mirrorPositions(anchor, placePos);
+                        net.minecraft.world.level.block.state.BlockState state = blockItem.getBlock().defaultBlockState();
+                        int mirrored = 0;
+                        for (BlockPos mp : targets) {
+                            if (mp.equals(placePos) || !serverLevel.isLoaded(mp) || !serverLevel.getBlockState(mp).canBeReplaced()) continue;
+                            if (!sp.getAbilities().instabuild && !consumeMatchingBlockItem(sp, blockItem)) break;
+                            serverLevel.setBlockAndUpdate(mp, state);
+                            serverLevel.sendParticles(ParticleTypes.END_ROD, mp.getX() + 0.5, mp.getY() + 0.5, mp.getZ() + 0.5, 2, 0.1, 0.1, 0.1, 0.01);
+                            mirrored++;
+                        }
+                        if (mirrored > 0) {
+                            sp.sendOverlayMessage(Component.literal("§bSymmetry §fmirrored §e" + mirrored + "§f block(s)"));
+                        }
+                    }
+                }
+            }
+
             return InteractionResult.PASS;
         });
+
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(BuilderKitMod::loadState);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(BuilderKitMod::saveAndClearState);
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (server.getTickCount() % 10 != 0) return;
@@ -199,8 +233,123 @@ public final class BuilderKitMod implements ModInitializer {
             }
         });
 
+        ModPayloads.registerServer();
+        BuilderKitGuideBook.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             BuilderKitCommand.register(dispatcher)
         );
+    }
+
+    private static java.util.List<BlockPos> mirrorPositions(SymmetryWandItem.Anchor anchor, BlockPos p) {
+        int cx = anchor.center().getX();
+        int cz = anchor.center().getZ();
+        int dx = p.getX() - cx;
+        int dz = p.getZ() - cz;
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        switch (anchor.mode()) {
+            case "mirror_x" -> out.add(new BlockPos(cx - dx, p.getY(), p.getZ()));
+            case "mirror_z" -> out.add(new BlockPos(p.getX(), p.getY(), cz - dz));
+            case "mirror_xz" -> {
+                out.add(new BlockPos(cx - dx, p.getY(), p.getZ()));
+                out.add(new BlockPos(p.getX(), p.getY(), cz - dz));
+                out.add(new BlockPos(cx - dx, p.getY(), cz - dz));
+            }
+            case "circle" -> {
+                out.add(new BlockPos(cx - dx, p.getY(), cz - dz));
+                out.add(new BlockPos(cx - dz, p.getY(), cz + dx));
+                out.add(new BlockPos(cx + dz, p.getY(), cz - dx));
+            }
+            default -> {}
+        }
+        return out;
+    }
+
+    private static boolean consumeMatchingBlockItem(ServerPlayer player, net.minecraft.world.item.Item item) {
+        int total = 0;
+        int size = player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(item)) total += s.getCount();
+        }
+        // Keep at least 1 so vanilla's own primary placement still succeeds
+        if (total < 2) return false;
+        for (int i = 0; i < size; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(item)) {
+                s.shrink(1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static java.nio.file.Path stateFile(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("builderkit_state.json");
+    }
+
+    private static void loadState(net.minecraft.server.MinecraftServer server) {
+        MARKER_LABELS.clear();
+        ACTIVE_GUIDES.clear();
+        CHALK_MARKERS.clear();
+        java.nio.file.Path file = stateFile(server);
+        if (!java.nio.file.Files.exists(file)) return;
+        try {
+            com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(
+                java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)
+            ).getAsJsonObject();
+            if (root.has("markers")) {
+                for (com.google.gson.JsonElement el : root.getAsJsonArray("markers")) {
+                    com.google.gson.JsonObject o = el.getAsJsonObject();
+                    MARKER_LABELS.put(new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt()), o.get("label").getAsInt());
+                }
+            }
+            if (root.has("chalk")) {
+                for (com.google.gson.JsonElement el : root.getAsJsonArray("chalk")) {
+                    com.google.gson.JsonObject o = el.getAsJsonObject();
+                    Identifier dim = Identifier.tryParse(o.get("dim").getAsString());
+                    if (dim != null) {
+                        addChalkMarker(dim, new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt()));
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            LOGGER.warn("Could not load builderkit_state.json: {}", ex.getMessage());
+        }
+    }
+
+    private static void saveAndClearState(net.minecraft.server.MinecraftServer server) {
+        try {
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            com.google.gson.JsonArray markersArr = new com.google.gson.JsonArray();
+            for (Map.Entry<BlockPos, Integer> e : MARKER_LABELS.entrySet()) {
+                com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                o.addProperty("x", e.getKey().getX());
+                o.addProperty("y", e.getKey().getY());
+                o.addProperty("z", e.getKey().getZ());
+                o.addProperty("label", e.getValue());
+                markersArr.add(o);
+            }
+            root.add("markers", markersArr);
+            com.google.gson.JsonArray chalkArr = new com.google.gson.JsonArray();
+            for (Map.Entry<Identifier, Map<BlockPos, Boolean>> dimEntry : CHALK_MARKERS.entrySet()) {
+                for (BlockPos p : dimEntry.getValue().keySet()) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                    o.addProperty("dim", dimEntry.getKey().toString());
+                    o.addProperty("x", p.getX());
+                    o.addProperty("y", p.getY());
+                    o.addProperty("z", p.getZ());
+                    chalkArr.add(o);
+                }
+            }
+            root.add("chalk", chalkArr);
+            java.nio.file.Path file = stateFile(server);
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Files.writeString(file, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            LOGGER.warn("Could not save builderkit_state.json: {}", ex.getMessage());
+        }
+        MARKER_LABELS.clear();
+        ACTIVE_GUIDES.clear();
+        CHALK_MARKERS.clear();
     }
 }

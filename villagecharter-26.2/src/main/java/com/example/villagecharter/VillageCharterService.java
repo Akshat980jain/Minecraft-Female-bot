@@ -45,9 +45,8 @@ public final class VillageCharterService {
 
     public static int countNearbyBeds(ServerLevel level, BlockPos center, int radius) {
         int count = 0;
-        int step = 2;
-        for (int dx = -radius; dx <= radius; dx += step) {
-            for (int dz = -radius; dz <= radius; dz += step) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 for (int dy = -6; dy <= 6; dy++) {
                     BlockPos p = center.offset(dx, dy, dz);
                     if (level.getBlockState(p).getBlock() instanceof BedBlock) {
@@ -159,13 +158,104 @@ public final class VillageCharterService {
     }
 
     public static void tickLevel(ServerLevel level, long serverTicks) {
-        if (!VillageCharterMod.ENABLE_TERRITORY_BORDERS) return;
         Set<BlockPos> halls = TOWN_HALLS.get(level.dimension());
         if (halls == null || halls.isEmpty()) return;
         if (serverTicks % 160 != 0) return;
         for (BlockPos pos : halls) {
             if (!level.isLoaded(pos)) continue;
-            level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5, 3, 0.3, 0.2, 0.3, 0.01);
+            if (VillageCharterMod.ENABLE_TERRITORY_BORDERS) {
+                level.sendParticles(ParticleTypes.WAX_ON, pos.getX() + 0.5, pos.getY() + 1.3, pos.getZ() + 0.5, 3, 0.3, 0.2, 0.3, 0.01);
+            }
+            if (VillageCharterMod.ENABLE_TOWN_PERKS) {
+                AABB zone = new AABB(pos).inflate(VillageCharterMod.BASE_BORDER_RADIUS, 16, VillageCharterMod.BASE_BORDER_RADIUS);
+                for (ServerPlayer sp : level.getEntitiesOfClass(ServerPlayer.class, zone)) {
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 200, 0, true, false));
+                }
+            }
+            if (VillageCharterMod.ENABLE_DOOR_NAMEPLATES) {
+                Map<BlockPos, String> claims = DOOR_CLAIMS.getOrDefault(level.dimension(), Map.of());
+                for (BlockPos door : claims.keySet()) {
+                    if (level.isLoaded(door) && door.closerThan(pos, VillageCharterMod.BASE_BORDER_RADIUS)) {
+                        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, door.getX() + 0.5, door.getY() + 1.8, door.getZ() + 0.5, 1, 0.15, 0.1, 0.15, 0.0);
+                    }
+                }
+            }
         }
+    }
+
+    private static java.nio.file.Path stateFile(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("villagecharter_state.json");
+    }
+
+    public static void loadState(net.minecraft.server.MinecraftServer server) {
+        TOWN_HALLS.clear();
+        DOOR_CLAIMS.clear();
+        java.nio.file.Path file = stateFile(server);
+        if (!java.nio.file.Files.exists(file)) return;
+        try {
+            com.google.gson.JsonObject root = com.google.gson.JsonParser.parseString(
+                java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8)
+            ).getAsJsonObject();
+            if (root.has("halls")) {
+                for (com.google.gson.JsonElement el : root.getAsJsonArray("halls")) {
+                    com.google.gson.JsonObject o = el.getAsJsonObject();
+                    net.minecraft.resources.Identifier dimId = net.minecraft.resources.Identifier.tryParse(o.get("dim").getAsString());
+                    if (dimId == null) continue;
+                    ResourceKey<Level> key = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimId);
+                    TOWN_HALLS.computeIfAbsent(key, k -> ConcurrentHashMap.newKeySet())
+                        .add(new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt()));
+                }
+            }
+            if (root.has("doors")) {
+                for (com.google.gson.JsonElement el : root.getAsJsonArray("doors")) {
+                    com.google.gson.JsonObject o = el.getAsJsonObject();
+                    net.minecraft.resources.Identifier dimId = net.minecraft.resources.Identifier.tryParse(o.get("dim").getAsString());
+                    if (dimId == null) continue;
+                    ResourceKey<Level> key = ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dimId);
+                    DOOR_CLAIMS.computeIfAbsent(key, k -> new ConcurrentHashMap<>())
+                        .put(new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt()), o.get("name").getAsString());
+                }
+            }
+        } catch (Exception ex) {
+            VillageCharterMod.LOGGER.warn("Could not load villagecharter_state.json: {}", ex.getMessage());
+        }
+    }
+
+    public static void saveAndClearState(net.minecraft.server.MinecraftServer server) {
+        try {
+            com.google.gson.JsonObject root = new com.google.gson.JsonObject();
+            com.google.gson.JsonArray hallsArr = new com.google.gson.JsonArray();
+            for (Map.Entry<ResourceKey<Level>, Set<BlockPos>> e : TOWN_HALLS.entrySet()) {
+                for (BlockPos p : e.getValue()) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                    o.addProperty("dim", e.getKey().identifier().toString());
+                    o.addProperty("x", p.getX());
+                    o.addProperty("y", p.getY());
+                    o.addProperty("z", p.getZ());
+                    hallsArr.add(o);
+                }
+            }
+            root.add("halls", hallsArr);
+            com.google.gson.JsonArray doorsArr = new com.google.gson.JsonArray();
+            for (Map.Entry<ResourceKey<Level>, Map<BlockPos, String>> e : DOOR_CLAIMS.entrySet()) {
+                for (Map.Entry<BlockPos, String> d : e.getValue().entrySet()) {
+                    com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+                    o.addProperty("dim", e.getKey().identifier().toString());
+                    o.addProperty("x", d.getKey().getX());
+                    o.addProperty("y", d.getKey().getY());
+                    o.addProperty("z", d.getKey().getZ());
+                    o.addProperty("name", d.getValue());
+                    doorsArr.add(o);
+                }
+            }
+            root.add("doors", doorsArr);
+            java.nio.file.Path file = stateFile(server);
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Files.writeString(file, new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(root), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception ex) {
+            VillageCharterMod.LOGGER.warn("Could not save villagecharter_state.json: {}", ex.getMessage());
+        }
+        TOWN_HALLS.clear();
+        DOOR_CLAIMS.clear();
     }
 }

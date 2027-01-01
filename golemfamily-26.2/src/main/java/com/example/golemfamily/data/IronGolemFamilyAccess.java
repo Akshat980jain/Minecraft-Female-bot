@@ -11,6 +11,12 @@ public interface IronGolemFamilyAccess {
     GolemLifeStage golemfamily$getLifeStage();
     void golemfamily$setLifeStage(GolemLifeStage stage);
 
+    GolemSize golemfamily$getSize();
+    void golemfamily$setSize(GolemSize size);
+
+    GolemOre golemfamily$getOre();
+    void golemfamily$setOre(GolemOre ore);
+
     String golemfamily$getFamilyId();
     void golemfamily$setFamilyId(String familyId);
 

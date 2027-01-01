@@ -46,7 +46,10 @@ public final class RoastingStickItem extends Item {
 
     private static boolean isCampfireNearby(ServerLevel level, BlockPos center) {
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -2, -5), center.offset(5, 2, 5))) {
-            if (level.getBlockState(pos).is(Blocks.CAMPFIRE) || level.getBlockState(pos).is(Blocks.SOUL_CAMPFIRE)) {
+            var state = level.getBlockState(pos);
+            if ((state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE))
+                && state.hasProperty(net.minecraft.world.level.block.CampfireBlock.LIT)
+                && state.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) {
                 return true;
             }
         }

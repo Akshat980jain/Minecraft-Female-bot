@@ -1,6 +1,7 @@
-import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import type { BuilderSubTab, ModConfig, StudioTab } from '../types/mod';
-import { SPECIALIST_SPECS, WORKFORCE_GUILDS } from '../types/workforceMod';
+import type { GuideChapterId } from '../types/modGuide';
 import { HeroVillage3D } from './HeroVillage3D';
 import { ModDioramaCard3D } from './ModDioramaCard3D';
 
@@ -11,6 +12,7 @@ interface OverviewViewProps {
     subTab?: BuilderSubTab,
     options?: { blueprintId?: string; openZip?: 'preview' | 'build' },
   ) => void;
+  onOpenGuideBook?: (chapterId?: GuideChapterId) => void;
   customTextureUrl: string | null;
   customBabyMaleUrl: string | null;
   customBabyFemaleUrl: string | null;
@@ -25,6 +27,7 @@ export function OverviewView({
   config,
   onNavigate,
   onOpenBuilder,
+  onOpenGuideBook,
   customTextureUrl,
   customBabyMaleUrl,
   customBabyFemaleUrl,
@@ -34,6 +37,8 @@ export function OverviewView({
   customInnkeeperSkinUrl,
   darkMode,
 }: OverviewViewProps) {
+  const [isHeroExpanded, setIsHeroExpanded] = useState(false);
+
   return (
     <div className="space-y-10">
       {/* Full-width interactive golden-hour Minecraft voxel village combining all 6 standalone mods */}
@@ -51,13 +56,17 @@ export function OverviewView({
         onSelectMod={(mod) => {
           if (mod === 'studio') onNavigate('inspector');
           else if (mod === 'golem') onNavigate('golem');
+          else if (mod === 'architect') onNavigate('architect');
           else if (mod === 'charter') onNavigate('charter');
           else if (mod === 'world') onNavigate('world');
           else if (mod === 'watch') onNavigate('watch');
           else if (mod === 'workforce') onNavigate('workforce');
           else if (mod === 'relations') onNavigate('relations');
+          else if (mod === 'builderkit') onNavigate('builderkit');
+          else if (mod === 'trailkit') onNavigate('trailkit');
           else onOpenBuilder('overview');
         }}
+        onExpandedChange={setIsHeroExpanded}
       />
 
       {/* All 8 genuine standalone Fabric mods — live Three.js diorama cards in a balanced 4×2 grid */}
@@ -71,9 +80,21 @@ export function OverviewView({
               Hover any mod diorama to see what it adds in Minecraft, or click to enter its dedicated workspace.
             </p>
           </div>
-          <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub whitespace-nowrap shrink-0">
-            11 mods · MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
-          </span>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0">
+            <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub whitespace-nowrap">
+              11 mods · MC {config.minecraftVersion} · Fabric {config.fabricLoaderVersion}
+            </span>
+            {onOpenGuideBook && (
+              <button
+                type="button"
+                onClick={() => onOpenGuideBook('intro')}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-pine-700 dark:text-amber-gold hover:underline whitespace-nowrap cursor-pointer"
+              >
+                <span>Open Guide Book</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 lg:gap-6">
@@ -88,6 +109,7 @@ export function OverviewView({
               'Gendered names, surnames, voice pitch & breeding',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             renderStrategy={config.renderStrategy}
             skinPalette={config.skinPalette}
             customTextureUrl={customTextureUrl}
@@ -107,6 +129,7 @@ export function OverviewView({
               '50/50 baby gender roll & family protection AI',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('golem')}
           />
 
@@ -121,6 +144,7 @@ export function OverviewView({
               '6 rotatable blueprints with live zone splitting',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onOpenBuilder('overview')}
           />
 
@@ -135,6 +159,7 @@ export function OverviewView({
               '4-phase crew scheduler & linked Supply Depot chests',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('architect')}
           />
 
@@ -149,6 +174,7 @@ export function OverviewView({
               '8-page Workforce Codex & standalone GitHub .jar CI/CD',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('workforce')}
           />
 
@@ -163,6 +189,7 @@ export function OverviewView({
               'Registry Board GUI, 16 Double Beds, 18 PNGs & 9 GameTests',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('relations')}
           />
           <ModDioramaCard3D
@@ -176,6 +203,7 @@ export function OverviewView({
               'Festival Pole, bell chimes & dusk fireworks',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             customSkinUrl={customHeraldSkinUrl}
             onOpen={() => onNavigate('charter')}
           />
@@ -191,6 +219,7 @@ export function OverviewView({
               'Storm Umbrella, dusk lanterns & campfire shelter',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             customSkinUrl={customBarnkeeperSkinUrl}
             onOpen={() => onNavigate('world')}
           />
@@ -206,6 +235,7 @@ export function OverviewView({
               'Brass Watch Horn, Hearth Stew & bounty board',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             customSkinUrl={customCaptainSkinUrl}
             customSecondarySkinUrl={customInnkeeperSkinUrl}
             onOpen={() => onNavigate('watch')}
@@ -222,6 +252,7 @@ export function OverviewView({
               'Torch Launcher & one-click stackable streetlamps',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('builderkit')}
           />
 
@@ -236,87 +267,83 @@ export function OverviewView({
               'Magnet quick-stash & starry-night picnic bonuses',
             ]}
             darkMode={darkMode}
+            paused={isHeroExpanded}
             onOpen={() => onNavigate('trailkit')}
           />
         </div>
       </section>
 
-      {/* Village Workforce live mod data overview */}
-      <section
-        aria-label="Village Workforce Directory"
-        className="rounded-2xl border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-surface p-6 sm:p-8 space-y-6"
-      >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-morning-border/70 dark:border-dusk-border/70 pb-5">
-          <div className="space-y-1.5">
-            <div className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
-              villageworkforce · 18 jobs · 4 guilds · 56 textures · 19 recipes
-            </div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink">
-              Village Workforce Directory
-            </h2>
-            <p className="text-sm text-morning-sub dark:text-dusk-sub max-w-2xl">
-              Every specialist ships with a crafted workstation, pixel-art top and side textures, a custom villager robe overlay, interactive GUI panels, and an 8-page Workforce Codex.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('workforce')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] dark:bg-[#dfb252] dark:hover:bg-[#ecc46c] dark:text-[#111923] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-auto"
-          >
-            <span>Open Workforce Mod</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {WORKFORCE_GUILDS.map((guild) => {
-            const members = SPECIALIST_SPECS.filter((s) => s.guild === guild.id);
-            return (
-              <div key={guild.id} className="space-y-3 min-w-0">
-                <div className="flex items-baseline justify-between gap-2 border-b border-morning-border/60 dark:border-dusk-border/60 pb-1.5">
-                  <h3 className="text-sm font-bold text-morning-ink dark:text-dusk-ink">
-                    {guild.shortLabel}
-                  </h3>
-                  <span className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
-                    {members.length} jobs
-                  </span>
-                </div>
-                <ul className="space-y-2">
-                  {members.map((m) => (
-                    <li key={m.id}>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('workforce')}
-                        className="w-full text-left group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pine-700 dark:focus-visible:outline-emerald-400 rounded-md"
-                      >
-                        <div className="text-xs font-semibold text-morning-ink dark:text-dusk-ink group-hover:text-pine-700 dark:group-hover:text-emerald-400 transition-colors">
-                          {m.name}
-                        </div>
-                        <div className="text-[11px] text-morning-sub dark:text-dusk-sub">
-                          {m.workstationName} · {m.subtitle}
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+      {/* Complete Mod Guide Book launch banner */}
+      {onOpenGuideBook && (
+        <section
+          aria-label="Complete Mod Guide Book"
+          className="rounded-2xl border border-morning-border dark:border-dusk-border bg-morning-surface dark:bg-dusk-surface p-6 sm:p-8 flex flex-col gap-5"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
+                12 chapters · 82 exact recipes · job-claiming guides · in-game books
               </div>
-            );
-          })}
-        </div>
+              <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink flex items-center gap-2.5">
+                <BookOpen className="w-5 h-5 text-pine-700 dark:text-amber-gold shrink-0" aria-hidden="true" />
+                <span>Complete Mod Guide Book</span>
+              </h2>
+              <p className="text-sm text-morning-sub dark:text-dusk-sub max-w-2xl leading-relaxed">
+                Step-by-step villager job claiming guides, exact 3×3 crafting recipes for every job block and item, commands, troubleshooting, and matching in-game books across all 11 standalone mods.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('intro')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] dark:bg-amber-gold dark:hover:bg-[#ecc46c] dark:text-[#111923] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start md:self-center"
+            >
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
+              <span>Open Guide Book</span>
+            </button>
+          </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-morning-border/70 dark:border-dusk-border/70 text-xs text-morning-sub dark:text-dusk-sub">
-          <span className="tabular-nums">
-            Workstation &amp; villager right-click GUIs · Persistent JSON treasury &amp; job state · Standalone GitHub Actions .jar build
-          </span>
-          <button
-            type="button"
-            onClick={() => onNavigate('workforce')}
-            className="font-medium text-pine-700 dark:text-emerald-400 hover:underline whitespace-nowrap cursor-pointer"
-          >
-            Inspect textures, recipes &amp; GUIs →
-          </button>
-        </div>
-      </section>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 border-t border-morning-border/70 dark:border-dusk-border/70 text-xs">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-morning-sub dark:text-dusk-sub">
+              Quick Chapters:
+            </span>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('intro')}
+              className="font-semibold text-morning-ink dark:text-dusk-ink hover:text-pine-700 dark:hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              How Jobs Work
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('villageworkforce')}
+              className="font-semibold text-morning-ink dark:text-dusk-ink hover:text-pine-700 dark:hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              Workforce (18 Jobs)
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('villagerrelations')}
+              className="font-semibold text-morning-ink dark:text-dusk-ink hover:text-pine-700 dark:hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              Relations &amp; Double Beds
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('grandarchitect')}
+              className="font-semibold text-morning-ink dark:text-dusk-ink hover:text-pine-700 dark:hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              Grand Architect
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenGuideBook('builder_villager')}
+              className="font-semibold text-morning-ink dark:text-dusk-ink hover:text-pine-700 dark:hover:text-amber-gold transition-colors cursor-pointer"
+            >
+              Builder Villager
+            </button>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

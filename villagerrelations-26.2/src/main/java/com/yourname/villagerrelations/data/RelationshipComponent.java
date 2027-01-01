@@ -281,6 +281,8 @@ public class RelationshipComponent {
         cb.affection = 0;
         ca.daysLowAffection = 0;
         cb.daysLowAffection = 0;
+        ca.provisionalDoubleBedPos = null;
+        cb.provisionalDoubleBedPos = null;
 
         String note = (reason == null || reason.isBlank()) ? "Divorce" : "Divorce: " + reason;
         ca.adjustStanding(-cfg.divorce.standingPenalty, note, worldDay);
@@ -297,22 +299,18 @@ public class RelationshipComponent {
         this.widowedSince = worldDay;
         this.mourningTicksRemaining = VRConfig.get().mourning.durationTicks;
         this.lastGravePos = gravePos;
+        this.provisionalDoubleBedPos = null;
         syncToTracker(survivor);
     }
 
     public void tickDaily(Villager self, ServerLevel level, long currentDay) {
         VRConfig cfg = VRConfig.get();
 
-        if (state == RelationshipState.WIDOWED) {
-            if (mourningTicksRemaining > 0) {
-                mourningTicksRemaining = Math.max(0, mourningTicksRemaining - 24000);
-            }
-            if (mourningTicksRemaining == 0) {
-                state = RelationshipState.SINGLE;
-                widowedSince = -1L;
-                lastGravePos = null;
-                syncToTracker(self);
-            }
+        if (state == RelationshipState.WIDOWED && mourningTicksRemaining == 0) {
+            state = RelationshipState.SINGLE;
+            widowedSince = -1L;
+            lastGravePos = null;
+            syncToTracker(self);
         }
 
         if (state == RelationshipState.COURTING || state == RelationshipState.MARRIED) {

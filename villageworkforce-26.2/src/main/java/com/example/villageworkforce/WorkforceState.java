@@ -23,6 +23,7 @@ public final class WorkforceState {
     public static final class StationData {
         public final BlockPos pos;
         public final String specialistId;
+        public String dimension = "minecraft:overworld";
         public boolean active = false;
         public int cyclesCompleted = 0;
         public String lastStatus = "Ready — configure controls and press Start.";
@@ -112,12 +113,19 @@ public final class WorkforceState {
         try {
             JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             villageTreasuryEmeralds = root.has("treasury") ? root.get("treasury").getAsInt() : 0;
+            JsonArray pausedArr = root.getAsJsonArray("pausedWorkers");
+            if (pausedArr != null) {
+                for (JsonElement el : pausedArr) {
+                    PAUSED_WORKERS.add(UUID.fromString(el.getAsString()));
+                }
+            }
             JsonArray arr = root.getAsJsonArray("stations");
             if (arr != null) {
                 for (JsonElement el : arr) {
                     JsonObject o = el.getAsJsonObject();
                     BlockPos pos = new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt());
                     StationData data = new StationData(pos, o.get("specialistId").getAsString());
+                    if (o.has("dim")) data.dimension = o.get("dim").getAsString();
                     data.active = o.has("active") && o.get("active").getAsBoolean();
                     data.cyclesCompleted = o.has("cycles") ? o.get("cycles").getAsInt() : 0;
                     if (o.has("status")) data.lastStatus = o.get("status").getAsString();
@@ -141,12 +149,16 @@ public final class WorkforceState {
                 Files.createDirectories(file.getParent());
                 JsonObject root = new JsonObject();
                 root.addProperty("treasury", villageTreasuryEmeralds);
+                JsonArray pausedArr = new JsonArray();
+                for (UUID id : PAUSED_WORKERS) pausedArr.add(id.toString());
+                root.add("pausedWorkers", pausedArr);
                 JsonArray arr = new JsonArray();
                 for (StationData d : STATIONS.values()) {
                     JsonObject o = new JsonObject();
                     o.addProperty("x", d.pos.getX());
                     o.addProperty("y", d.pos.getY());
                     o.addProperty("z", d.pos.getZ());
+                    o.addProperty("dim", d.dimension);
                     o.addProperty("specialistId", d.specialistId);
                     o.addProperty("active", d.active);
                     o.addProperty("cycles", d.cyclesCompleted);

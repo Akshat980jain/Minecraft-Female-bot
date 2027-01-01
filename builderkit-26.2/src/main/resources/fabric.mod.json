@@ -13,6 +13,9 @@
   "entrypoints": {
     "main": [
       "com.example.builderkit.BuilderKitMod"
+    ],
+    "client": [
+      "com.example.builderkit.BuilderKitClient"
     ]
   },
   "depends": {

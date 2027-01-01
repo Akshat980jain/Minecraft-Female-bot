@@ -80,7 +80,18 @@ public final class VillagerGenderCommand {
                 .then(Commands.literal("reload").executes(ctx -> { VillagerGenderConfig.load();
                     ctx.getSource().sendSuccess(() -> Component.literal("Reloaded villagergender configuration."), true);
                     return 1;
-                })))
+                }))));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+            dispatcher.register(Commands.literal("villagergender")
+                .then(Commands.literal("guide")
+                    .executes(ctx -> {
+                        if (ctx.getSource().getPlayer() instanceof net.minecraft.server.level.ServerPlayer sp) {
+                            VillagerGenderGuideBook.giveBook(sp);
+                            return 1;
+                        }
+                        ctx.getSource().sendFailure(Component.literal("Run this command as a player to receive the Guide Book."));
+                        return 0;
+                    })))
         );
     }
 

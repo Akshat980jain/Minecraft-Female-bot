@@ -37,6 +37,7 @@ public class VillagerGenderMod implements ModInitializer {
     public void onInitialize() {
         VillagerGenderConfig.load();
         VillagerGenderCommand.register();
+        VillagerGenderGuideBook.register();
         LOGGER.info("Initialized {} (female spawn chance: {}%, culture: english)", MOD_ID, (int) (FEMALE_SPAWN_CHANCE * 100));
     }
 }

@@ -36,22 +36,39 @@ public final class ToolbeltItem extends Item {
         return InteractionResult.SUCCESS;
     }
 
+    private static boolean isSupportedTool(ItemStack s) {
+        return !s.isEmpty() && (
+            s.is(ItemTags.PICKAXES) || s.is(ItemTags.AXES)
+            || s.is(ItemTags.SHOVELS) || s.is(ItemTags.HOES)
+            || s.is(net.minecraft.world.item.Items.SHEARS)
+        );
+    }
+
+    private static boolean sameToolKind(ItemStack a, ItemStack b) {
+        if (a.is(ItemTags.PICKAXES)) return b.is(ItemTags.PICKAXES);
+        if (a.is(ItemTags.AXES)) return b.is(ItemTags.AXES);
+        if (a.is(ItemTags.SHOVELS)) return b.is(ItemTags.SHOVELS);
+        if (a.is(ItemTags.HOES)) return b.is(ItemTags.HOES);
+        if (a.is(net.minecraft.world.item.Items.SHEARS)) return b.is(net.minecraft.world.item.Items.SHEARS);
+        return false;
+    }
+
     public static void tryAutoSwapLowDurability(ServerPlayer player) {
         ItemStack main = player.getMainHandItem();
-        if (main.isEmpty() || !main.isDamageableItem() || !main.is(ItemTags.PICKAXES)) return;
+        if (!isSupportedTool(main) || !main.isDamageableItem()) return;
         int remaining = main.getMaxDamage() - main.getDamageValue();
         if (remaining > TrailKitMod.LOW_DURABILITY_THRESHOLD) return;
 
         int invSize = player.getInventory().getContainerSize();
         for (int i = 0; i < invSize; i++) {
             ItemStack candidate = player.getInventory().getItem(i);
-            if (candidate == main || candidate.isEmpty() || !candidate.is(ItemTags.PICKAXES) || !candidate.isDamageableItem()) continue;
+            if (candidate == main || candidate.isEmpty() || !candidate.isDamageableItem() || !sameToolKind(main, candidate)) continue;
             int backupRemaining = candidate.getMaxDamage() - candidate.getDamageValue();
             if (backupRemaining > TrailKitMod.LOW_DURABILITY_THRESHOLD) {
                 player.getInventory().setItem(i, main.copy());
                 player.setItemInHand(InteractionHand.MAIN_HAND, candidate.copy());
                 player.level().playSound(null, player.blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.PLAYERS, 0.9f, 1.25f);
-                player.sendSystemMessage(Component.literal("§a[Toolbelt Guard] §fSaved low pickaxe (§c" + remaining + "§f left) — swapped in fresh backup!"));
+                player.sendSystemMessage(Component.literal("§a[Toolbelt Guard] §fSaved low tool (§c" + remaining + "§f left) — swapped in fresh backup!"));
                 return;
             }
         }
@@ -61,7 +78,7 @@ public final class ToolbeltItem extends Item {
         int size = player.getInventory().getContainerSize();
         for (int i = 9; i < size; i++) {
             ItemStack s = player.getInventory().getItem(i);
-            if (!s.isEmpty() && (s.is(ItemTags.PICKAXES) || s.is(ItemTags.AXES) || s.is(ItemTags.SHOVELS))) {
+            if (isSupportedTool(s)) {
                 return i;
             }
         }

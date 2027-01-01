@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "builder_villager:builders_workbench"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "builder_villager:blocks/builders_workbench"
+}
