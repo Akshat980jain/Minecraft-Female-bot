@@ -428,6 +428,8 @@ public enum GolemSize {
       description: 'All 11 vanilla ore variants with source blocks, repair items, stat multipliers, armor, knockback resistance, and fire immunity.',
       content: `package ${pkg}.data;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import ${idImport};
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -436,7 +438,7 @@ import net.minecraft.world.level.block.Blocks;
 public enum GolemOre {
     IRON("iron", "Iron", Blocks.IRON_BLOCK, Items.IRON_INGOT, 1.00, 1.00, 1.00, 0.0, 1.0, false),
     COAL("coal", "Coal", Blocks.COAL_BLOCK, Items.COAL, 0.80, 0.88, 1.08, 0.0, 0.6, false),
-    COPPER("copper", "Copper", Blocks.COPPER_BLOCK, Items.COPPER_INGOT, 0.92, 0.96, 1.12, 2.0, 0.8, false),
+    COPPER("copper", "Copper", BuiltInRegistries.BLOCK.getValue(${idClass}.fromNamespaceAndPath("minecraft", "copper_block")), Items.COPPER_INGOT, 0.92, 0.96, 1.12, 2.0, 0.8, false),
     GOLD("gold", "Gold", Blocks.GOLD_BLOCK, Items.GOLD_INGOT, 0.85, 0.95, 1.20, 2.0, 0.7, false),
     REDSTONE("redstone", "Redstone", Blocks.REDSTONE_BLOCK, Items.REDSTONE, 0.98, 1.15, 1.05, 1.0, 0.9, false),
     LAPIS("lapis", "Lapis Lazuli", Blocks.LAPIS_BLOCK, Items.LAPIS_LAZULI, 1.05, 1.02, 1.02, 3.0, 0.9, false),

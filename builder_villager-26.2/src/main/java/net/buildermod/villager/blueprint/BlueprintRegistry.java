@@ -2,6 +2,7 @@ package net.buildermod.villager.blueprint;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -374,7 +375,7 @@ public final class BlueprintRegistry {
             for (int z = 0; z < l; z++) {
                 addBlock(plan, origin, facing, w, l, x, 0, z, Blocks.STONE_BRICKS.defaultBlockState(), false, zone);
                 if (x == midX && z >= 1 && z <= l - 3) {
-                    addBlock(plan, origin, facing, w, l, x, 1, z, Blocks.RED_CARPET.defaultBlockState(), false, zone);
+                    addBlock(plan, origin, facing, w, l, x, 1, z, BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_carpet")).defaultBlockState(), false, zone);
                 }
             }
         }

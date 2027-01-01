@@ -367,6 +367,21 @@ test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flo
   assert.ok(registry.includes('"golem_statue_large"'));
   assert.ok(registry.includes('"golem_foundry_pad"'));
 
+  // Regression guards for MC 26.2 Blocks API changes (WeatheringCopperCollection & removed RED_CARPET field)
+  const generatedGolemOre = files.find((f) => f.name === 'GolemOre.java')!.content;
+  assert.equal(generatedGolemOre.includes('Blocks.COPPER_BLOCK'), false, 'Generated GolemOre.java must resolve minecraft:copper_block via BuiltInRegistries.BLOCK');
+  assert.ok(generatedGolemOre.includes('BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", "copper_block"))'));
+  const diskGolemOre = fs.readFileSync(
+    path.join(process.cwd(), 'golemfamily-26.2/src/main/java/com/example/golemfamily/data/GolemOre.java'),
+    'utf8',
+  );
+  assert.equal(diskGolemOre.includes('Blocks.COPPER_BLOCK'), false, 'On-disk GolemOre.java must not use Blocks.COPPER_BLOCK');
+  const diskBuilderRegistry = fs.readFileSync(
+    path.join(process.cwd(), 'builder_villager-26.2/src/main/java/net/buildermod/villager/blueprint/BlueprintRegistry.java'),
+    'utf8',
+  );
+  assert.equal(diskBuilderRegistry.includes('Blocks.RED_CARPET'), false, 'On-disk builder BlueprintRegistry.java must not use removed Blocks.RED_CARPET');
+
   // All 30 non-iron ore variant PNGs exist on disk in golemfamily-26.2/
   const variantDir = path.join(
     process.cwd(),
