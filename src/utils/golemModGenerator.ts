@@ -292,11 +292,294 @@ public class GolemFamilyMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        GolemSpawnEggs.register();
         GolemVariantSummoner.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 GolemFamilyCommand.register(dispatcher)
         );
         LOGGER.info("[${cfg.modName}] Loaded standalone mod id '{}' for MC ${cfg.minecraftVersion}.", MOD_ID);
+    }
+}
+`,
+    },
+    {
+      path: `src/main/java/${pkgPath}/GolemSpawnEggItem.java`,
+      name: 'GolemSpawnEggItem.java',
+      language: 'java',
+      category: 'common',
+      description: 'Custom Spawn Egg item for all 11 ores x 5 tiers (Baby, Small, Regular, Big, Large) with Sneak-for-Female.',
+      content: `package ${pkg};
+
+import ${pkg}.data.GolemGender;
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
+import ${pkg}.data.IronGolemFamilyAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.${entityTypesClass};
+import ${ironGolemImport};
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+public class GolemSpawnEggItem extends Item {
+    private final GolemOre ore;
+    private final GolemSize size;
+    private final GolemLifeStage lifeStage;
+
+    public GolemSpawnEggItem(Properties properties, GolemOre ore, GolemSize size, GolemLifeStage lifeStage) {
+        super(properties);
+        this.ore = ore;
+        this.size = size;
+        this.lifeStage = lifeStage;
+    }
+
+    public GolemOre getOre() { return ore; }
+    public GolemSize getSize() { return size; }
+    public GolemLifeStage getLifeStage() { return lifeStage; }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) {
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos clicked = context.getClickedPos();
+        BlockPos spawnPos = level.getBlockState(clicked).canBeReplaced()
+                ? clicked
+                : clicked.relative(context.getClickedFace());
+
+        IronGolem golem = ${entityTypesClass}.IRON_GOLEM.create(serverLevel, EntitySpawnReason.SPAWN_ITEM_USE);
+        if (golem == null) {
+            return InteractionResult.FAIL;
+        }
+
+        Player player = context.getPlayer();
+        float yaw = player != null ? player.getYRot() + 180.0f : 0.0f;
+        double sx = spawnPos.getX() + 0.5;
+        double sy = spawnPos.getY() + 0.05;
+        double sz = spawnPos.getZ() + 0.5;
+        golem.${posMethod}(sx, sy, sz, yaw, 0.0f);
+        golem.setPlayerCreated(true);
+
+        IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
+        GolemGender gender = (player != null && player.isShiftKeyDown())
+                ? GolemGender.FEMALE
+                : (serverLevel.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                        ? GolemGender.FEMALE
+                        : GolemGender.MALE);
+        access.${modId}$setGender(gender);
+        access.${modId}$setOre(ore);
+        access.${modId}$setSize(size);
+        access.${modId}$setLifeStage(lifeStage);
+        if (lifeStage == GolemLifeStage.BABY) {
+            access.${modId}$setAgeTicks(0);
+        }
+        golem.setHealth(golem.getMaxHealth());
+
+        serverLevel.addFreshEntity(golem);
+        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, sx, sy + 1.0 * size.renderScale, sz, 10, 0.4, 0.5, 0.4, 0.05);
+        serverLevel.sendParticles(ParticleTypes.ENCHANT, sx, sy + 1.2 * size.renderScale, sz, 8, 0.35, 0.35, 0.35, 0.06);
+        float pitch = lifeStage == GolemLifeStage.BABY ? 1.55f : (size == GolemSize.LARGE ? 0.75f : (size == GolemSize.SMALL ? 1.35f : 1.0f));
+        golem.playSound(SoundEvents.ANVIL_USE, 0.65f, pitch);
+
+        ItemStack stack = context.getItemInHand();
+        if (player != null && !player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            String label = lifeStage == GolemLifeStage.BABY
+                    ? "Baby " + ore.displayName + " Golem"
+                    : size.displayName + " " + ore.displayName + " Golem";
+            ${overlayMsg('serverPlayer', `Component.literal("Spawned " + label + " (" + gender.name() + ", " + Math.round(golem.getMaxHealth()) + " HP)!")`)};
+        }
+        return InteractionResult.SUCCESS;
+    }
+}
+`,
+    },
+    {
+      path: `src/main/java/${pkgPath}/GolemSpawnEggs.java`,
+      name: 'GolemSpawnEggs.java',
+      language: 'java',
+      category: 'common',
+      description: 'Registers all 55 Ore Golem Spawn Eggs (11 ores x Baby, Small, Regular, Big, Large) and Creative tabs.',
+      content: isLegacyLoom
+        ? `package ${pkg};
+
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import ${idImport};
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class GolemSpawnEggs {
+    private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
+    private static final List<Item> ALL = new ArrayList<>(55);
+    public static CreativeModeTab MOD_TAB;
+
+    private GolemSpawnEggs() {}
+
+    public static String eggItemId(GolemOre ore, GolemSize size, boolean isBaby) {
+        if (isBaby) return "baby_" + ore.id + "_golem_spawn_egg";
+        if (size == GolemSize.REGULAR) return ore.id + "_golem_spawn_egg";
+        return size.id + "_" + ore.id + "_golem_spawn_egg";
+    }
+
+    public static Item get(GolemOre ore, GolemSize size, boolean isBaby) {
+        return BY_ID.get(eggItemId(ore, size, isBaby));
+    }
+
+    public static List<Item> all() {
+        return ALL;
+    }
+
+    public static void register() {
+        if (!ALL.isEmpty()) return;
+        for (GolemOre ore : GolemOre.values()) {
+            registerEgg(eggItemId(ore, GolemSize.REGULAR, true), ore, GolemSize.REGULAR, GolemLifeStage.BABY);
+        }
+        for (GolemSize size : GolemSize.values()) {
+            for (GolemOre ore : GolemOre.values()) {
+                registerEgg(eggItemId(ore, size, false), ore, size, GolemLifeStage.ADULT);
+            }
+        }
+        Item tabIcon = get(GolemOre.DIAMOND, GolemSize.REGULAR, false);
+        MOD_TAB = Registry.register(
+                BuiltInRegistries.CREATIVE_MODE_TAB,
+                ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, "main"),
+                FabricItemGroup.builder()
+                        .title(Component.translatable("itemGroup." + GolemFamilyMod.MOD_ID + ".main"))
+                        .icon(() -> new ItemStack(tabIcon != null ? tabIcon : ALL.get(0)))
+                        .displayItems((parameters, output) -> ALL.forEach(output::accept))
+                        .build()
+        );
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> {
+            for (Item egg : ALL) entries.accept(egg);
+        });
+    }
+
+    private static void registerEgg(String path, GolemOre ore, GolemSize size, GolemLifeStage stage) {
+        ResourceKey<Item> key = ResourceKey.create(
+                Registries.ITEM,
+                ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, path)
+        );
+        Item item = Registry.register(
+                BuiltInRegistries.ITEM,
+                key,
+                new GolemSpawnEggItem(new Item.Properties().setId(key), ore, size, stage)
+        );
+        BY_ID.put(path, item);
+        ALL.add(item);
+    }
+}
+`
+        : `package ${pkg};
+
+import ${pkg}.data.GolemLifeStage;
+import ${pkg}.data.GolemOre;
+import ${pkg}.data.GolemSize;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import ${idImport};
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class GolemSpawnEggs {
+    private static final Map<String, Item> BY_ID = new LinkedHashMap<>();
+    private static final List<Item> ALL = new ArrayList<>(55);
+    public static CreativeModeTab MOD_TAB;
+
+    private GolemSpawnEggs() {}
+
+    public static String eggItemId(GolemOre ore, GolemSize size, boolean isBaby) {
+        if (isBaby) return "baby_" + ore.id + "_golem_spawn_egg";
+        if (size == GolemSize.REGULAR) return ore.id + "_golem_spawn_egg";
+        return size.id + "_" + ore.id + "_golem_spawn_egg";
+    }
+
+    public static Item get(GolemOre ore, GolemSize size, boolean isBaby) {
+        return BY_ID.get(eggItemId(ore, size, isBaby));
+    }
+
+    public static List<Item> all() {
+        return ALL;
+    }
+
+    public static void register() {
+        if (!ALL.isEmpty()) return;
+        for (GolemOre ore : GolemOre.values()) {
+            registerEgg(eggItemId(ore, GolemSize.REGULAR, true), ore, GolemSize.REGULAR, GolemLifeStage.BABY);
+        }
+        for (GolemSize size : GolemSize.values()) {
+            for (GolemOre ore : GolemOre.values()) {
+                registerEgg(eggItemId(ore, size, false), ore, size, GolemLifeStage.ADULT);
+            }
+        }
+        Item tabIcon = get(GolemOre.DIAMOND, GolemSize.REGULAR, false);
+        MOD_TAB = Registry.register(
+                BuiltInRegistries.CREATIVE_MODE_TAB,
+                ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, "main"),
+                FabricCreativeModeTab.builder()
+                        .title(Component.translatable("itemGroup." + GolemFamilyMod.MOD_ID + ".main"))
+                        .icon(() -> new ItemStack(tabIcon != null ? tabIcon : ALL.get(0)))
+                        .displayItems((parameters, output) -> ALL.forEach(output::accept))
+                        .build()
+        );
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries -> {
+            for (Item egg : ALL) entries.accept(egg);
+        });
+    }
+
+    private static void registerEgg(String path, GolemOre ore, GolemSize size, GolemLifeStage stage) {
+        ResourceKey<Item> key = ResourceKey.create(
+                Registries.ITEM,
+                ${idClass}.fromNamespaceAndPath(GolemFamilyMod.MOD_ID, path)
+        );
+        Item item = Registry.register(
+                BuiltInRegistries.ITEM,
+                key,
+                new GolemSpawnEggItem(new Item.Properties().setId(key), ore, size, stage)
+        );
+        BY_ID.put(path, item);
+        ALL.add(item);
     }
 }
 `,

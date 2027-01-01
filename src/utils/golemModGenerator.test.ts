@@ -15,6 +15,10 @@ import {
   recolorGolemImageData,
 } from './golemVariants';
 import {
+  buildGolemSpawnEggRgba,
+  GOLEM_SPAWN_EGGS,
+} from './golemSpawnEggs';
+import {
   areCloseRelatives,
   canGolemsBreed,
   canStartBuildOrder,
@@ -394,5 +398,88 @@ test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flo
       assert.ok(fs.existsSync(p), `Missing variant PNG: ${p}`);
       assert.ok(fs.statSync(p).size > 200, `Variant PNG unexpectedly empty: ${p}`);
     }
+  }
+});
+
+test('all 55 ore golem spawn eggs exist across generator, legacy MC 1.21.5, and on-disk assets', () => {
+  assert.equal(GOLEM_SPAWN_EGGS.length, 55);
+  const uniqueIds = new Set(GOLEM_SPAWN_EGGS.map((e) => e.itemId));
+  assert.equal(uniqueIds.size, 55, 'Spawn egg item IDs must be unique');
+
+  // Verify 16×16 RGBA generation has non-transparent opaque pixels
+  const sampleRgba = buildGolemSpawnEggRgba('diamond', 'baby');
+  assert.equal(sampleRgba.length, 16 * 16 * 4);
+  let opaqueCount = 0;
+  for (let i = 3; i < sampleRgba.length; i += 4) {
+    if (sampleRgba[i] === 255) opaqueCount++;
+  }
+  assert.ok(opaqueCount > 80, `Expected >80 opaque pixels in egg sprite, got ${opaqueCount}`);
+
+  // MC 26.2 generated project
+  const files = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
+  const fileMap = new Map(files.map((f) => [f.path, f.content]));
+  assert.ok(fileMap.has('src/main/java/com/example/golemfamily/GolemSpawnEggItem.java'));
+  assert.ok(fileMap.has('src/main/java/com/example/golemfamily/GolemSpawnEggs.java'));
+
+  const mainMod = fileMap.get('src/main/java/com/example/golemfamily/GolemFamilyMod.java')!;
+  assert.ok(mainMod.includes('GolemSpawnEggs.register();'));
+
+  const eggItem = fileMap.get('src/main/java/com/example/golemfamily/GolemSpawnEggItem.java')!;
+  assert.ok(eggItem.includes('EntitySpawnReason.SPAWN_ITEM_USE'));
+  assert.equal(eggItem.includes('EntitySpawnReason.SPAWN_EGG'), false, 'Must use SPAWN_ITEM_USE, not removed SPAWN_EGG');
+  assert.ok(eggItem.includes('isShiftKeyDown()'));
+
+  const eggsReg = fileMap.get('src/main/java/com/example/golemfamily/GolemSpawnEggs.java')!;
+  assert.ok(eggsReg.includes('CreativeModeTabEvents.modifyOutputEvent'));
+  assert.ok(eggsReg.includes('FabricCreativeModeTab.builder()'));
+
+  const langJson = JSON.parse(fileMap.get('src/main/resources/assets/golemfamily/lang/en_us.json')!);
+  assert.ok(langJson['itemGroup.golemfamily.main']);
+
+  assert.ok(eggsReg.includes('return "baby_" + ore.id + "_golem_spawn_egg";'));
+  assert.ok(eggsReg.includes('if (size == GolemSize.REGULAR) return ore.id + "_golem_spawn_egg";'));
+  assert.ok(eggsReg.includes('return size.id + "_" + ore.id + "_golem_spawn_egg";'));
+  assert.ok(eggsReg.includes('GolemOre.values()'));
+  assert.ok(eggsReg.includes('GolemSize.values()'));
+
+  for (const egg of GOLEM_SPAWN_EGGS) {
+    assert.ok(
+      fileMap.has(`src/main/resources/assets/golemfamily/items/${egg.itemId}.json`),
+      `Missing generated items/${egg.itemId}.json`,
+    );
+    assert.ok(
+      fileMap.has(`src/main/resources/assets/golemfamily/models/item/${egg.itemId}.json`),
+      `Missing generated models/item/${egg.itemId}.json`,
+    );
+    assert.equal(langJson[`item.golemfamily.${egg.itemId}`], egg.label);
+  }
+
+  // Legacy MC 1.21.5 must emit FabricItemGroup / ItemGroupEvents instead of CreativeModeTabEvents
+  const legacyFiles = generateGolemModFiles({
+    ...DEFAULT_GOLEM_MOD_CONFIG,
+    targetMcVersion: '1.21.5',
+    minecraftVersion: '1.21.5',
+    fabricLoaderVersion: '0.16.14',
+    loomVersion: '1.10.5',
+    javaTarget: '21',
+  });
+  const legacyEggsReg = legacyFiles.find((f) => f.name === 'GolemSpawnEggs.java')!.content;
+  assert.ok(legacyEggsReg.includes('ItemGroupEvents.modifyEntriesEvent'));
+  assert.ok(legacyEggsReg.includes('FabricItemGroup.builder()'));
+  assert.equal(legacyEggsReg.includes('CreativeModeTabEvents'), false);
+
+  // On-disk assets in golemfamily-26.2/
+  const diskAssets = path.join(process.cwd(), 'golemfamily-26.2/src/main/resources/assets/golemfamily');
+  const diskLang = JSON.parse(fs.readFileSync(path.join(diskAssets, 'lang/en_us.json'), 'utf8'));
+  assert.ok(diskLang['itemGroup.golemfamily.main']);
+  for (const egg of GOLEM_SPAWN_EGGS) {
+    const pngPath = path.join(diskAssets, 'textures/item', `${egg.itemId}.png`);
+    const itemDefPath = path.join(diskAssets, 'items', `${egg.itemId}.json`);
+    const modelPath = path.join(diskAssets, 'models/item', `${egg.itemId}.json`);
+    assert.ok(fs.existsSync(pngPath), `Missing on-disk spawn egg PNG: ${pngPath}`);
+    assert.ok(fs.statSync(pngPath).size > 80, `On-disk spawn egg PNG unexpectedly tiny: ${pngPath}`);
+    assert.ok(fs.existsSync(itemDefPath), `Missing on-disk item def: ${itemDefPath}`);
+    assert.ok(fs.existsSync(modelPath), `Missing on-disk model: ${modelPath}`);
+    assert.equal(diskLang[`item.golemfamily.${egg.itemId}`], egg.label);
   }
 });

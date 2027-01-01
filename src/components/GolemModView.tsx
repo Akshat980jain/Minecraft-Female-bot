@@ -42,6 +42,14 @@ import {
   type GolemOreId,
   type GolemSizeId,
 } from '../utils/golemVariants';
+import {
+  createGolemSpawnEggCanvas,
+  getGolemSpawnEggId,
+  getGolemSpawnEggLabel,
+  GOLEM_EGG_TIERS,
+  GOLEM_SPAWN_EGGS,
+  type GolemEggTier,
+} from '../utils/golemSpawnEggs';
 import { GolemSimulatorPanel } from './GolemSimulatorPanel';
 import { GolemViewer3D } from './GolemViewer3D';
 import { ModSpaceHeader } from './ModSpaceHeader';
@@ -122,6 +130,18 @@ export function GolemModView({
   const activeOre = getGolemOre(selectedOre);
   const activeStats = computeGolemStats(selectedOre, selectedSize, 'ADULT', 'MALE');
   const spawnCmd = `/${modId} spawn ${activeOre.id} ${activeSize.id}`;
+  const activeOreEggUrls = useMemo<Partial<Record<GolemEggTier, string>>>(() => {
+    if (typeof document === 'undefined') return {};
+    const map: Partial<Record<GolemEggTier, string>> = {};
+    for (const tier of GOLEM_EGG_TIERS) {
+      try {
+        map[tier.id] = createGolemSpawnEggCanvas(selectedOre, tier.id).toDataURL('image/png');
+      } catch {
+        // Ignore canvas errors in restricted contexts
+      }
+    }
+    return map;
+  }, [selectedOre]);
 
   const handleCopySpawnCmd = async () => {
     try {
@@ -600,6 +620,87 @@ export function GolemModView({
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
                   All 30 ore variant textures (Male, Female &amp; Baby), the 1-block Baby build, and <span className="font-mono">GolemBuildPlacer</span> ship inside both the individual <span className="font-mono">{modId}</span> ZIP and the All-in-One Suite bundle.
                 </p>
+              </div>
+            </div>
+
+            {/* Spawn Eggs (55 Total · Golem Family & Spawn Eggs Creative Tabs) */}
+            <div
+              data-testid="golem-spawn-eggs-card"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    {activeOre.label} Golem Spawn Eggs ({GOLEM_SPAWN_EGGS.length} Total · Zero Mod Conflicts)
+                  </div>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    All 55 eggs live in the <span className="font-semibold text-slate-800 dark:text-slate-200">Golem Family</span> and <span className="font-semibold text-slate-800 dark:text-slate-200">Spawn Eggs</span> Creative tabs. Right-click spawns 50/50 Male/Female · <span className="font-semibold text-slate-800 dark:text-slate-200">Sneak + right-click spawns Female</span>.
+                  </p>
+                </div>
+                <span className="text-[10px] font-medium text-pine-700 dark:text-emerald-400 shrink-0">
+                  No Copper Golem collision
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                {GOLEM_EGG_TIERS.map((tier) => {
+                  const eggId = getGolemSpawnEggId(selectedOre, tier.id);
+                  const eggLabel = getGolemSpawnEggLabel(activeOre.label, tier.id);
+                  const giveCmd = `/give @s ${modId}:${eggId}`;
+                  const isCopied = copiedBuildCmd === giveCmd;
+                  const isSelectedTier = !tier.isBaby && tier.sizeId === selectedSize;
+                  const iconSrc = activeOreEggUrls[tier.id];
+                  return (
+                    <button
+                      key={tier.id}
+                      type="button"
+                      data-testid={`golem-egg-${tier.id}`}
+                      onClick={() => handleCopyBuildCmd(giveCmd)}
+                      title={`Copy ${giveCmd}`}
+                      className={`group flex flex-col items-center gap-1.5 rounded-lg border p-2.5 text-center transition-colors cursor-pointer bg-white dark:bg-slate-900 ${
+                        isSelectedTier
+                          ? 'border-pine-700 dark:border-emerald-400 ring-1 ring-pine-600/30 dark:ring-emerald-400/30'
+                          : 'border-slate-200 dark:border-slate-800 hover:border-pine-500/60 dark:hover:border-emerald-500/60'
+                      }`}
+                    >
+                      <div className="w-11 h-11 rounded-md border border-slate-200 dark:border-slate-800 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] dark:bg-[repeating-conic-gradient(#1e293b_0%_25%,#0f172a_0%_50%)] bg-[length:10px_10px] flex items-center justify-center p-1">
+                        {iconSrc ? (
+                          <img
+                            src={iconSrc}
+                            alt={eggLabel}
+                            className="w-8 h-8 object-contain [image-rendering:pixelated]"
+                          />
+                        ) : (
+                          <span className="text-[10px] font-mono text-slate-400">16×16</span>
+                        )}
+                      </div>
+                      <div className="w-full min-w-0 space-y-0.5">
+                        <div className="text-[11px] font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                          {tier.label}{' '}
+                          <span className="font-mono text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                            {tier.scaleLabel}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-center gap-1 text-[10px] font-mono text-slate-600 dark:text-slate-400 group-hover:text-pine-700 dark:group-hover:text-emerald-400 truncate">
+                          {isCopied ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                              <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Copied!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-2.5 h-2.5 shrink-0" />
+                              <span className="truncate">/give</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                Example: /give @s {modId}:{getGolemSpawnEggId(selectedOre, selectedSize)}
               </div>
             </div>
           </section>

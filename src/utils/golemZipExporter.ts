@@ -8,6 +8,7 @@ import {
   buildConvertedFemaleGolemCanvas,
 } from './golemUvConverter';
 import { GOLEM_ORES, createRecoloredGolemCanvas } from './golemVariants';
+import { GOLEM_SPAWN_EGGS, createGolemSpawnEggCanvas } from './golemSpawnEggs';
 import type { ModZipManifest, ZipEntryGroup, ZipManifestEntry } from './zipExporter';
 
 const textEncoder = new TextEncoder();
@@ -205,6 +206,24 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
         dimensions: variantDims[key] ?? `${recolored.width}×${recolored.height} px`,
       });
     }
+  }
+
+  // Bundle all 55 Ore Golem Spawn Egg item textures (16×16 pixel PNGs)
+  const itemTexDir = `src/main/resources/assets/${modId}/textures/item`;
+  for (const egg of GOLEM_SPAWN_EGGS) {
+    const eggCanvas = createGolemSpawnEggCanvas(egg.oreId, egg.tier);
+    const eggBlob = await canvasToBlob(eggCanvas);
+    entries.push({
+      path: `${itemTexDir}/${egg.itemId}.png`,
+      name: `${egg.itemId}.png`,
+      group: 'texture',
+      kind: 'png',
+      sizeBytes: eggBlob.size,
+      description: `${egg.label} (16×16 px item texture).`,
+      blob: eggBlob,
+      previewDataUrl: eggCanvas.toDataURL('image/png'),
+      dimensions: '16×16 px',
+    });
   }
 
   // Generate 128x128 Fabric mod icon.png

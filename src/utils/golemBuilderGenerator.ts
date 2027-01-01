@@ -5,6 +5,7 @@ import {
   RECOMMENDED_BUILD_ORDER,
   WORKER_TIER_COUNTS,
 } from './golemConfigDefaults';
+import { GOLEM_SPAWN_EGGS } from './golemSpawnEggs';
 
 export function generateGolemBuilderAndDocs(
   cfg: GolemModConfig,
@@ -1013,13 +1014,55 @@ public class GolemJournalScreen extends Screen {
     });
   }
 
+  // Spawn egg item definitions & models (55 eggs: 11 ores × Baby, Small, Regular, Big, Large)
+  const eggLangEntries: Record<string, string> = {
+    [`itemGroup.${modId}.main`]: cfg.modName.replace(/\s*&.*$/, ''),
+  };
+  for (const egg of GOLEM_SPAWN_EGGS) {
+    eggLangEntries[`item.${modId}.${egg.itemId}`] = egg.label;
+    files.push({
+      path: `src/main/resources/assets/${modId}/items/${egg.itemId}.json`,
+      name: `${egg.itemId}.json`,
+      language: 'json',
+      category: 'data',
+      description: `MC 26.2 item model pointer for ${egg.label}.`,
+      content: JSON.stringify(
+        {
+          model: {
+            type: 'minecraft:model',
+            model: `${modId}:item/${egg.itemId}`,
+          },
+        },
+        null,
+        2,
+      ),
+    });
+    files.push({
+      path: `src/main/resources/assets/${modId}/models/item/${egg.itemId}.json`,
+      name: `${egg.itemId}.json`,
+      language: 'json',
+      category: 'data',
+      description: `Generated item model for ${egg.label}.`,
+      content: JSON.stringify(
+        {
+          parent: 'minecraft:item/generated',
+          textures: {
+            layer0: `${modId}:item/${egg.itemId}`,
+          },
+        },
+        null,
+        2,
+      ),
+    });
+  }
+
   // Language file en_us.json
   files.push({
     path: `src/main/resources/assets/${modId}/lang/en_us.json`,
     name: 'en_us.json',
     language: 'json',
     category: 'data',
-    description: 'English localization strings for screens, commands, advancements, and Builder workbench.',
+    description: 'English localization strings for screens, commands, advancements, spawn eggs, and Builder workbench.',
     content: JSON.stringify(
       {
         [`block.${modId}.builder_workbench`]: 'Builder Workbench',
@@ -1030,6 +1073,7 @@ public class GolemJournalScreen extends Screen {
         [`advancements.${modId}.golem_village.title`]: 'Foundry Hamlet',
         [`advancements.${modId}.golem_village.description`]: 'Reach the village golem threshold to establish a Golem Village.',
         [`text.${modId}.locked_by_other`]: 'Currently working for %s (read-only view).',
+        ...eggLangEntries,
       },
       null,
       2,
