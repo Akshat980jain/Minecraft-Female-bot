@@ -192,6 +192,8 @@ export function buildIronGolemModel(
   return {
     group,
     head,
+    rightArm,
+    leftArm,
     nametagAnchorY: (options?.isBaby ? 27 : options?.isFemale ? 45.5 : 47.5) * sizeScale,
   };
 }

@@ -18,12 +18,17 @@ public enum GolemOre {
     AMETHYST("amethyst", "Amethyst", Blocks.AMETHYST_BLOCK, Items.AMETHYST_SHARD, 1.06, 1.08, 1.08, 3.0, 0.95, false),
     EMERALD("emerald", "Emerald", Blocks.EMERALD_BLOCK, Items.EMERALD, 1.20, 1.14, 1.06, 4.0, 1.0, false),
     DIAMOND("diamond", "Diamond", Blocks.DIAMOND_BLOCK, Items.DIAMOND, 1.65, 1.42, 1.02, 8.0, 1.0, false),
-    NETHERITE("netherite", "Netherite", Blocks.NETHERITE_BLOCK, Items.NETHERITE_INGOT, 2.35, 1.75, 0.96, 12.0, 1.0, true);
+    NETHERITE("netherite", "Netherite", Blocks.NETHERITE_BLOCK, Items.NETHERITE_INGOT, 2.35, 1.75, 0.96, 12.0, 1.0, true),
+    BRONZE("bronze", "Bronze", null, null, 1.15, 1.12, 1.12, 3.0, 0.92, false, "golemfamily:bronze_block", "golemfamily:bronze_ingot"),
+    ROSE_GOLD("rose_gold", "Rose Gold", null, null, 1.08, 1.10, 1.22, 3.0, 0.85, false, "golemfamily:rose_gold_block", "golemfamily:rose_gold_ingot"),
+    STARFORGE("starforge", "Starforge", null, null, 2.65, 1.95, 1.06, 14.0, 1.0, true, "golemfamily:starforge_block", "golemfamily:starforge_ingot");
 
     public final String id;
     public final String displayName;
     public final Block sourceBlock;
     public final Item repairItem;
+    private final String blockIdOverride;
+    private final String repairItemIdOverride;
     public final double healthMult;
     public final double damageMult;
     public final double speedMult;
@@ -43,6 +48,23 @@ public enum GolemOre {
             double knockbackResist,
             boolean fireImmune
     ) {
+        this(id, displayName, sourceBlock, repairItem, healthMult, damageMult, speedMult, armor, knockbackResist, fireImmune, null, null);
+    }
+
+    GolemOre(
+            String id,
+            String displayName,
+            Block sourceBlock,
+            Item repairItem,
+            double healthMult,
+            double damageMult,
+            double speedMult,
+            double armor,
+            double knockbackResist,
+            boolean fireImmune,
+            String blockIdOverride,
+            String repairItemIdOverride
+    ) {
         this.id = id;
         this.displayName = displayName;
         this.sourceBlock = sourceBlock;
@@ -53,6 +75,24 @@ public enum GolemOre {
         this.armor = armor;
         this.knockbackResist = knockbackResist;
         this.fireImmune = fireImmune;
+        this.blockIdOverride = blockIdOverride;
+        this.repairItemIdOverride = repairItemIdOverride;
+    }
+
+    public Block getSourceBlock() {
+        if (this.sourceBlock != null) return this.sourceBlock;
+        if (this.blockIdOverride != null) {
+            return BuiltInRegistries.BLOCK.getValue(Identifier.parse(this.blockIdOverride));
+        }
+        return Blocks.IRON_BLOCK;
+    }
+
+    public Item getRepairItem() {
+        if (this.repairItem != null) return this.repairItem;
+        if (this.repairItemIdOverride != null) {
+            return BuiltInRegistries.ITEM.getValue(Identifier.parse(this.repairItemIdOverride));
+        }
+        return Items.IRON_INGOT;
     }
 
     public static GolemOre fromId(String raw) {
@@ -73,7 +113,7 @@ public enum GolemOre {
     public static GolemOre fromBlock(Block block) {
         if (block == null) return null;
         for (GolemOre ore : values()) {
-            if (ore.sourceBlock == block) {
+            if (ore.getSourceBlock() == block) {
                 return ore;
             }
         }

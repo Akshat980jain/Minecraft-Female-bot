@@ -23,25 +23,36 @@ import net.minecraft.world.level.Level;
 
 /**
  * Custom Spawn Egg item for any Ore × Size/Baby Iron Golem variant.
- * Right-click any block face to spawn (50/50 Male/Female).
- * Sneak + right-click explicitly spawns a Female golem for easy breeding pairs.
- * Zero collision with vanilla Copper Golems or other golem mods.
+ * Supports optional forced gender (Male / Female eggs) or 50/50 random with Sneak = Female.
  */
 public class GolemSpawnEggItem extends Item {
     private final GolemOre ore;
     private final GolemSize size;
     private final GolemLifeStage lifeStage;
+    private final GolemGender forcedGender;
 
     public GolemSpawnEggItem(Properties properties, GolemOre ore, GolemSize size, GolemLifeStage lifeStage) {
+        this(properties, ore, size, lifeStage, null);
+    }
+
+    public GolemSpawnEggItem(
+            Properties properties,
+            GolemOre ore,
+            GolemSize size,
+            GolemLifeStage lifeStage,
+            GolemGender forcedGender
+    ) {
         super(properties);
         this.ore = ore;
         this.size = size;
         this.lifeStage = lifeStage;
+        this.forcedGender = forcedGender;
     }
 
     public GolemOre getOre() { return ore; }
     public GolemSize getSize() { return size; }
     public GolemLifeStage getLifeStage() { return lifeStage; }
+    public GolemGender getForcedGender() { return forcedGender; }
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
@@ -69,11 +80,17 @@ public class GolemSpawnEggItem extends Item {
         golem.setPlayerCreated(true);
 
         IronGolemFamilyAccess access = (IronGolemFamilyAccess) golem;
-        GolemGender gender = (player != null && player.isShiftKeyDown())
-                ? GolemGender.FEMALE
-                : (serverLevel.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
-                        ? GolemGender.FEMALE
-                        : GolemGender.MALE);
+        GolemGender gender;
+        if (forcedGender != null) {
+            gender = forcedGender;
+        } else if (player != null && player.isShiftKeyDown()) {
+            gender = GolemGender.FEMALE;
+        } else {
+            gender = serverLevel.getRandom().nextDouble() < GolemFamilyMod.FEMALE_CHANCE
+                    ? GolemGender.FEMALE
+                    : GolemGender.MALE;
+        }
+
         access.golemfamily$setGender(gender);
         access.golemfamily$setOre(ore);
         access.golemfamily$setSize(size);
@@ -84,7 +101,10 @@ public class GolemSpawnEggItem extends Item {
         golem.setHealth(golem.getMaxHealth());
 
         serverLevel.addFreshEntity(golem);
-        serverLevel.sendParticles(ParticleTypes.HAPPY_VILLAGER, sx, sy + 1.0 * size.renderScale, sz, 10, 0.4, 0.5, 0.4, 0.05);
+        serverLevel.sendParticles(
+                gender == GolemGender.FEMALE ? ParticleTypes.CHERRY_LEAVES : ParticleTypes.HAPPY_VILLAGER,
+                sx, sy + 1.0 * size.renderScale, sz, 10, 0.4, 0.5, 0.4, 0.05
+        );
         serverLevel.sendParticles(ParticleTypes.ENCHANT, sx, sy + 1.2 * size.renderScale, sz, 8, 0.35, 0.35, 0.35, 0.06);
         float pitch = lifeStage == GolemLifeStage.BABY ? 1.55f : (size == GolemSize.LARGE ? 0.75f : (size == GolemSize.SMALL ? 1.35f : 1.0f));
         golem.playSound(SoundEvents.ANVIL_USE, 0.65f, pitch);

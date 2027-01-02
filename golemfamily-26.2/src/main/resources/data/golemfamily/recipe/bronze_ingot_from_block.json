@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "golemfamily:bronze_block"
+  ],
+  "result": {
+    "id": "golemfamily:bronze_ingot",
+    "count": 9
+  }
+}

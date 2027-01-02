@@ -7,18 +7,27 @@ import { CraftingIcon } from './CraftingIcon';
 interface CraftingGridCardProps {
   recipe: RawGuideRecipe;
   variants?: readonly RawGuideRecipe[];
+  groupTitle?: string;
+  selectorLabel?: string;
+  variantSuffix?: string;
   highlighted?: boolean;
   cardId?: string;
 }
 
-function extractColorName(recipeId: string): string {
-  const clean = recipeId.replace(/_double_bed$/, '');
-  return formatMinecraftIdLabel(clean);
+function formatVariantOptionLabel(recipeId: string, suffix?: string): string {
+  if (suffix === 'Double Bed') {
+    const clean = recipeId.replace(/_double_bed$/, '');
+    return `${formatMinecraftIdLabel(clean)} Double Bed`;
+  }
+  return formatMinecraftIdLabel(recipeId);
 }
 
 export function CraftingGridCard({
   recipe,
   variants,
+  groupTitle,
+  selectorLabel,
+  variantSuffix,
   highlighted = false,
   cardId,
 }: CraftingGridCardProps) {
@@ -67,7 +76,7 @@ export function CraftingGridCard({
 
   const outputName = formatMinecraftIdLabel(activeRecipe.resultId);
   const outputLabel = variants && variants.length > 1
-    ? `${outputName} (${variants.length} colors)`
+    ? `${outputName} (${variants.length} variants)`
     : outputName;
 
   const isShaped = activeRecipe.type === 'shaped';
@@ -86,7 +95,7 @@ export function CraftingGridCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h4 className="font-display text-sm sm:text-base font-bold text-morning-ink dark:text-dusk-ink leading-snug">
-            {variants && variants.length > 1 ? 'Double Bed (Any Color)' : outputName}
+            {variants && variants.length > 1 ? (groupTitle ?? 'Double Bed (Any Color)') : outputName}
           </h4>
           <p className="text-[11px] font-mono text-morning-sub dark:text-dusk-sub truncate mt-0.5">
             {activeRecipe.resultId}
@@ -97,14 +106,14 @@ export function CraftingGridCard({
         </span>
       </div>
 
-      {/* Optional Color/Variant Selector (used for 16 double beds) */}
+      {/* Optional Color/Variant Selector (double beds & golem spawn eggs) */}
       {variants && variants.length > 1 && (
         <div className="space-y-1.5">
           <label
             htmlFor={`${cardId ?? activeRecipe.id}-variant`}
             className="text-[11px] font-medium text-morning-sub dark:text-dusk-sub block"
           >
-            Choose bed wool color ({variants.length} matching recipes):
+            {selectorLabel ?? `Choose bed wool color (${variants.length} matching recipes):`}
           </label>
           <select
             id={`${cardId ?? activeRecipe.id}-variant`}
@@ -114,7 +123,7 @@ export function CraftingGridCard({
           >
             {variants.map((v) => (
               <option key={v.id} value={v.id}>
-                {extractColorName(v.id)} Double Bed
+                {formatVariantOptionLabel(v.id, variantSuffix)}
               </option>
             ))}
           </select>

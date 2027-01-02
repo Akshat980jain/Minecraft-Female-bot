@@ -78,14 +78,14 @@ public final class GolemFamilyGuideBook {
     public static ItemStack createGuideBookStack() {
         ItemStack stack = new ItemStack(Items.WRITTEN_BOOK);
         List<Filterable<Component>> pages = List.of(
-            page("Golem Family\n\n55 Spawn Eggs & Builds!\nBaby + 4 Adult Sizes x 11 Ores, Male, Female (flower crown), Elder, statues & rigs.\n\nRe-get this book:\n/golemfamily guide"),
-            page("Baby & Small Shapes\nPlace Carved Pumpkin LAST:\n\nBaby (0.55x, 1 blk)\n [P]\n [O]\n\nSmall (0.7x, 2 blk)\n [P]\n [O]\n [O]"),
-            page("Adult Shapes\nRegular (1.0x, 4 blk)\n  [P]\n [O][O][O]\n  [O]\n\nBig (6 blk) & Large (9 blk)\nTwin-leg T or 3x3 wall.\nNeeds open space!"),
-            page("11 Ore Variants\n\nIron, Coal, Copper, Gold, Redstone, Lapis, Quartz, Amethyst, Emerald, Diamond, Netherite.\n\nAll 30 ore textures (Male, Female & Baby) are bundled."),
-            page("Golem Builds\n\nPermanent statues:\n/golemfamily build statue <ore> [small|regular|large]\n\nSummon rigs:\n/golemfamily build rig <shape> <ore>\n\nForge pad:\n/golemfamily build pad <ore>"),
-            page("Poppy Breeding Flow\n\n1. Male + Female adults nearby.\n2. 18 Iron Ingots in ledger (or inventory).\n3. Offer Poppies to pair.\n4. Baby inherits ore (or 50/50 mixed) & rolls size near parents."),
-            page("Repair & Village\n\nRight-click with matching ingot/gem/shard to heal 25% HP (or grow Baby).\n\nNetherite is fireproof!\nReach 8 golems for:\n/golemfamily village"),
-            page("Spawn Eggs & Commands\n\nAll 55 eggs are in the Golem Family & Spawn Eggs tabs! Sneak+use = Female.\n\n/golemfamily info\n/golemfamily spawn <ore> <size> [male|female|baby]\n/golemfamily build <statue|rig|pad> ...\n/golemfamily guide")
+            page("Golem Family\n\n210 Spawn Eggs, 3 Mixed Alloys & Worker Golems!\n\n11 Vanilla Ores + Bronze, Rose Gold & Starforge alloys.\n\nRe-get this book:\n/golemfamily guide"),
+            page("Mixed Alloy Recipes\nBronze x2:\nCopper + Iron + Coal\n\nRose Gold x2:\nGold + Copper + Redstone\n\nStarforge x1:\nNetherite + Diamond + Gold + Lapis\n\n9 Ingots = Alloy Block"),
+            page("Command Baton & Jobs\nCraft: Stick + Copper + Gold Nugget\n\nClick a Golem to cycle:\nGuardian > Hauler >\nMason > Leveler\n\nOr run:\n/golemfamily job <role>"),
+            page("Hauler Golem\nMoves Single AND full Double Chests with ALL loot!\n\n1) Click chest w/ Baton\n2) Click destination\nIf full, spirals up to 6 blk for a safe open spot.\nDrops all loot if slain."),
+            page("Road Mason & Leveler\nMason: Auto-patches Creeper craters. Sneak+click 2 blocks for a cobble road/bridge!\n\nLeveler: Flattens hills & fills dips 1 block/swing in a safe 16-32 blk radius, skipping houses & chests!"),
+            page("14 Ore & Alloy Powers\nCoal: Fire 3s · Copper: Shock\nGold: Regen · Redstone: Blast\nLapis: Ward · Quartz: Glow\nAmethyst: Slow · Emerald: Heal\nDiamond: Frost · Netherite: 5s\nBronze: Tempo · Rose Gold: Mend\nStarforge: Cosmic Res II"),
+            page("Egg Survival Recipes\nBaby: Pumpkin + Ore + Egg\nSmall: Pumpkin + 2 Ore + Egg\nRegular: + Poppy\nBig: 3 Ore Blks + P + Egg\nLarge: 5 Blks + 2 Ore + P + Egg\n\nEgg + Blue Dye = Male\nEgg + Pink Dye = Female"),
+            page("Tabs & Commands\n70 Core Eggs + Alloys + Baton: Golem Family tab.\n140 M/F Eggs: Golem Family · M/F Eggs tab.\n\n/golemfamily haul <f> <t>\n/golemfamily mason repair\n/golemfamily leveler radius <16-32>")
         );
         stack.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
             Filterable.passThrough("Golem Family Handbook"),

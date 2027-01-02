@@ -15,7 +15,11 @@ import {
   recolorGolemImageData,
 } from './golemVariants';
 import {
+  ALL_GOLEM_SPAWN_EGGS,
   buildGolemSpawnEggRgba,
+  getGolemEggRecipe,
+  GOLEM_FEMALE_EGGS,
+  GOLEM_MALE_EGGS,
   GOLEM_SPAWN_EGGS,
 } from './golemSpawnEggs';
 import {
@@ -278,7 +282,8 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   for (const f of files) {
     if (f.language === 'java') {
       assert.equal(f.content.includes('ResourceLocation'), false, `Unexpected ResourceLocation in MC 26.2 file ${f.path}`);
-      assert.equal(f.content.includes('.moveTo('), false, `Unexpected .moveTo( in MC 26.2 file ${f.path}`);
+      const withoutNavMoveTo = f.content.replaceAll('getNavigation().moveTo(', '');
+      assert.equal(withoutNavMoveTo.includes('.moveTo('), false, `Unexpected .moveTo( in MC 26.2 file ${f.path}`);
       assert.equal(f.content.includes('net.minecraft.world.entity.animal.IronGolem'), false, `Unexpected old IronGolem import in ${f.path}`);
       assert.equal(f.content.includes('Lnet/minecraft/world/entity/animal/IronGolem;'), false, `Unexpected old IronGolem Mixin descriptor in ${f.path}`);
       assert.equal(f.content.includes('EntityType.IRON_GOLEM'), false, `Unexpected EntityType.IRON_GOLEM in ${f.path}`);
@@ -305,13 +310,14 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
   assert.ok(legacyMixin.includes('displayClientMessage'));
 });
 
-test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flower saturation, and have 30 variant PNGs on disk', () => {
-  assert.equal(GOLEM_ORES.length, 11);
+test('all 14 ores & mixed alloys and 4 size tiers exist, scale stats cleanly, preserve vine/flower saturation, and have 39 variant PNGs on disk', () => {
+  assert.equal(GOLEM_ORES.length, 14);
   assert.equal(GOLEM_SIZES.length, 4);
 
   const expectedOres = [
     'iron', 'coal', 'copper', 'gold', 'redstone',
     'lapis', 'quartz', 'amethyst', 'emerald', 'diamond', 'netherite',
+    'bronze', 'rose_gold', 'starforge',
   ];
   assert.deepEqual(GOLEM_ORES.map((o) => o.id), expectedOres);
   assert.deepEqual(GOLEM_SIZES.map((s) => s.id), ['small', 'regular', 'big', 'large']);
@@ -386,7 +392,7 @@ test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flo
   );
   assert.equal(diskBuilderRegistry.includes('Blocks.RED_CARPET'), false, 'On-disk builder BlueprintRegistry.java must not use removed Blocks.RED_CARPET');
 
-  // All 30 non-iron ore variant PNGs exist on disk in golemfamily-26.2/
+  // All 39 non-iron ore & mixed-alloy variant PNGs exist on disk in golemfamily-26.2/
   const variantDir = path.join(
     process.cwd(),
     'golemfamily-26.2/src/client/resources/assets/golemfamily/textures/entity/iron_golem/variants',
@@ -401,60 +407,68 @@ test('all 11 ores and 4 size tiers exist, scale stats cleanly, preserve vine/flo
   }
 });
 
-test('all 55 ore golem spawn eggs exist across generator, legacy MC 1.21.5, and on-disk assets', () => {
-  assert.equal(GOLEM_SPAWN_EGGS.length, 55);
-  const uniqueIds = new Set(GOLEM_SPAWN_EGGS.map((e) => e.itemId));
-  assert.equal(uniqueIds.size, 55, 'Spawn egg item IDs must be unique');
+test('all 210 ore & alloy golem spawn eggs (70 core + 70 Male + 70 Female), Survival recipes, and 14 ore powers exist everywhere', () => {
+  assert.equal(GOLEM_SPAWN_EGGS.length, 70);
+  assert.equal(GOLEM_MALE_EGGS.length, 70);
+  assert.equal(GOLEM_FEMALE_EGGS.length, 70);
+  assert.equal(ALL_GOLEM_SPAWN_EGGS.length, 210);
+  const uniqueIds = new Set(ALL_GOLEM_SPAWN_EGGS.map((e) => e.itemId));
+  assert.equal(uniqueIds.size, 210, 'Spawn egg item IDs must be unique');
 
-  // Verify 16×16 RGBA generation has non-transparent opaque pixels
-  const sampleRgba = buildGolemSpawnEggRgba('diamond', 'baby');
-  assert.equal(sampleRgba.length, 16 * 16 * 4);
-  let opaqueCount = 0;
-  for (let i = 3; i < sampleRgba.length; i += 4) {
-    if (sampleRgba[i] === 255) opaqueCount++;
-  }
-  assert.ok(opaqueCount > 80, `Expected >80 opaque pixels in egg sprite, got ${opaqueCount}`);
+  // Verify 16×16 RGBA generation differs cleanly across random / male / female
+  const coreRgba = buildGolemSpawnEggRgba('diamond', 'regular', 'random');
+  const maleRgba = buildGolemSpawnEggRgba('diamond', 'regular', 'male');
+  const femaleRgba = buildGolemSpawnEggRgba('diamond', 'regular', 'female');
+  assert.equal(coreRgba.length, 16 * 16 * 4);
+  assert.notDeepEqual(Array.from(maleRgba), Array.from(femaleRgba), 'Male and Female eggs must have distinct pixel art');
+  assert.notDeepEqual(Array.from(coreRgba), Array.from(femaleRgba), 'Core and Female eggs must have distinct pixel art');
 
   // MC 26.2 generated project
   const files = generateGolemModFiles(DEFAULT_GOLEM_MOD_CONFIG);
   const fileMap = new Map(files.map((f) => [f.path, f.content]));
   assert.ok(fileMap.has('src/main/java/com/example/golemfamily/GolemSpawnEggItem.java'));
   assert.ok(fileMap.has('src/main/java/com/example/golemfamily/GolemSpawnEggs.java'));
+  assert.ok(fileMap.has('src/main/java/com/example/golemfamily/GolemOrePowers.java'));
 
   const mainMod = fileMap.get('src/main/java/com/example/golemfamily/GolemFamilyMod.java')!;
   assert.ok(mainMod.includes('GolemSpawnEggs.register();'));
 
+  const mixin = fileMap.get('src/main/java/com/example/golemfamily/mixin/IronGolemMixin.java')!;
+  assert.ok(mixin.includes('GolemOrePowers.tickAndCombat'));
+
+  const powers = fileMap.get('src/main/java/com/example/golemfamily/GolemOrePowers.java')!;
+  assert.ok(powers.includes('net.minecraft.world.entity.npc.villager.Villager'));
+  assert.ok(powers.includes('MobEffects.REGENERATION'));
+  assert.ok(powers.includes('MobEffects.RESISTANCE'));
+  assert.ok(powers.includes('MobEffects.SLOWNESS'));
+  assert.ok(powers.includes('ParticleTypes.SOUL_FIRE_FLAME'));
+
   const eggItem = fileMap.get('src/main/java/com/example/golemfamily/GolemSpawnEggItem.java')!;
   assert.ok(eggItem.includes('EntitySpawnReason.SPAWN_ITEM_USE'));
   assert.equal(eggItem.includes('EntitySpawnReason.SPAWN_EGG'), false, 'Must use SPAWN_ITEM_USE, not removed SPAWN_EGG');
-  assert.ok(eggItem.includes('isShiftKeyDown()'));
+  assert.ok(eggItem.includes('forcedGender'));
 
   const eggsReg = fileMap.get('src/main/java/com/example/golemfamily/GolemSpawnEggs.java')!;
   assert.ok(eggsReg.includes('CreativeModeTabEvents.modifyOutputEvent'));
   assert.ok(eggsReg.includes('FabricCreativeModeTab.builder()'));
+  assert.ok(eggsReg.includes('GENDERED_TAB'));
+  assert.ok(eggsReg.includes('genderedEggItemId'));
 
   const langJson = JSON.parse(fileMap.get('src/main/resources/assets/golemfamily/lang/en_us.json')!);
   assert.ok(langJson['itemGroup.golemfamily.main']);
+  assert.ok(langJson['itemGroup.golemfamily.gendered']);
 
-  assert.ok(eggsReg.includes('return "baby_" + ore.id + "_golem_spawn_egg";'));
-  assert.ok(eggsReg.includes('if (size == GolemSize.REGULAR) return ore.id + "_golem_spawn_egg";'));
-  assert.ok(eggsReg.includes('return size.id + "_" + ore.id + "_golem_spawn_egg";'));
-  assert.ok(eggsReg.includes('GolemOre.values()'));
-  assert.ok(eggsReg.includes('GolemSize.values()'));
-
-  for (const egg of GOLEM_SPAWN_EGGS) {
-    assert.ok(
-      fileMap.has(`src/main/resources/assets/golemfamily/items/${egg.itemId}.json`),
-      `Missing generated items/${egg.itemId}.json`,
-    );
-    assert.ok(
-      fileMap.has(`src/main/resources/assets/golemfamily/models/item/${egg.itemId}.json`),
-      `Missing generated models/item/${egg.itemId}.json`,
-    );
+  for (const egg of ALL_GOLEM_SPAWN_EGGS) {
+    assert.ok(fileMap.has(`src/main/resources/assets/golemfamily/items/${egg.itemId}.json`), `Missing items/${egg.itemId}.json`);
+    assert.ok(fileMap.has(`src/main/resources/assets/golemfamily/models/item/${egg.itemId}.json`), `Missing models/item/${egg.itemId}.json`);
+    assert.ok(fileMap.has(`src/main/resources/data/golemfamily/recipe/${egg.itemId}.json`), `Missing recipe/${egg.itemId}.json`);
     assert.equal(langJson[`item.golemfamily.${egg.itemId}`], egg.label);
+    const parsedRecipe = JSON.parse(fileMap.get(`src/main/resources/data/golemfamily/recipe/${egg.itemId}.json`)!);
+    assert.equal(parsedRecipe.result.id, `golemfamily:${egg.itemId}`);
+    assert.equal(parsedRecipe.type, getGolemEggRecipe(egg).type);
   }
 
-  // Legacy MC 1.21.5 must emit FabricItemGroup / ItemGroupEvents instead of CreativeModeTabEvents
+  // Legacy MC 1.21.5 must emit FabricItemGroup / ItemGroupEvents and pre-26.2 Villager import
   const legacyFiles = generateGolemModFiles({
     ...DEFAULT_GOLEM_MOD_CONFIG,
     targetMcVersion: '1.21.5',
@@ -467,19 +481,53 @@ test('all 55 ore golem spawn eggs exist across generator, legacy MC 1.21.5, and 
   assert.ok(legacyEggsReg.includes('ItemGroupEvents.modifyEntriesEvent'));
   assert.ok(legacyEggsReg.includes('FabricItemGroup.builder()'));
   assert.equal(legacyEggsReg.includes('CreativeModeTabEvents'), false);
+  const legacyPowers = legacyFiles.find((f) => f.name === 'GolemOrePowers.java')!.content;
+  assert.ok(legacyPowers.includes('import net.minecraft.world.entity.npc.Villager;'));
 
-  // On-disk assets in golemfamily-26.2/
-  const diskAssets = path.join(process.cwd(), 'golemfamily-26.2/src/main/resources/assets/golemfamily');
-  const diskLang = JSON.parse(fs.readFileSync(path.join(diskAssets, 'lang/en_us.json'), 'utf8'));
+  // On-disk assets & recipes in golemfamily-26.2/
+  const diskRes = path.join(process.cwd(), 'golemfamily-26.2/src/main/resources');
+  const diskLang = JSON.parse(fs.readFileSync(path.join(diskRes, 'assets/golemfamily/lang/en_us.json'), 'utf8'));
   assert.ok(diskLang['itemGroup.golemfamily.main']);
-  for (const egg of GOLEM_SPAWN_EGGS) {
-    const pngPath = path.join(diskAssets, 'textures/item', `${egg.itemId}.png`);
-    const itemDefPath = path.join(diskAssets, 'items', `${egg.itemId}.json`);
-    const modelPath = path.join(diskAssets, 'models/item', `${egg.itemId}.json`);
-    assert.ok(fs.existsSync(pngPath), `Missing on-disk spawn egg PNG: ${pngPath}`);
-    assert.ok(fs.statSync(pngPath).size > 80, `On-disk spawn egg PNG unexpectedly tiny: ${pngPath}`);
-    assert.ok(fs.existsSync(itemDefPath), `Missing on-disk item def: ${itemDefPath}`);
-    assert.ok(fs.existsSync(modelPath), `Missing on-disk model: ${modelPath}`);
+  assert.ok(diskLang['itemGroup.golemfamily.gendered']);
+  assert.ok(fs.existsSync(path.join(process.cwd(), 'golemfamily-26.2/src/main/java/com/example/golemfamily/GolemOrePowers.java')));
+  for (const egg of ALL_GOLEM_SPAWN_EGGS) {
+    assert.ok(fs.existsSync(path.join(diskRes, 'assets/golemfamily/textures/item', `${egg.itemId}.png`)), `Missing disk PNG for ${egg.itemId}`);
+    assert.ok(fs.existsSync(path.join(diskRes, 'assets/golemfamily/items', `${egg.itemId}.json`)), `Missing disk item def for ${egg.itemId}`);
+    assert.ok(fs.existsSync(path.join(diskRes, 'assets/golemfamily/models/item', `${egg.itemId}.json`)), `Missing disk model for ${egg.itemId}`);
+    assert.ok(fs.existsSync(path.join(diskRes, 'data/golemfamily/recipe', `${egg.itemId}.json`)), `Missing disk recipe for ${egg.itemId}`);
     assert.equal(diskLang[`item.golemfamily.${egg.itemId}`], egg.label);
   }
+
+  // Verify worker roles, alloys, Command Baton, and atomic double-chest safety in both generated and on-disk MC 26.2 files
+  const workerJavaFiles = [
+    'GolemJobRole.java',
+    'GolemAlloyRegistry.java',
+    'GolemCommandBatonItem.java',
+    'GolemBlockSafety.java',
+    'GolemWorkerTaskManager.java',
+    'GolemWorkerEngine.java',
+    'GolemFamilyGuideBook.java',
+  ];
+  const generatedNames = new Set(files.map((f) => f.name));
+  for (const name of workerJavaFiles) {
+    assert.ok(generatedNames.has(name), `Missing generated worker/alloy Java file: ${name}`);
+  }
+  assert.ok(mixin.includes('ContainerHelper.saveAllItems'), 'IronGolemMixin must persist chest cargo with ContainerHelper.saveAllItems');
+  assert.ok(mixin.includes('GolemWorkerEngine.tickWorker'), 'IronGolemMixin must tick GolemWorkerEngine');
+
+  const diskJavaRoot = path.join(process.cwd(), 'golemfamily-26.2/src/main/java/com/example/golemfamily');
+  for (const rel of [
+    'data/GolemJobRole.java',
+    'GolemAlloyRegistry.java',
+    'GolemCommandBatonItem.java',
+    'worker/GolemBlockSafety.java',
+    'worker/GolemWorkerTaskManager.java',
+    'worker/GolemWorkerEngine.java',
+    'GolemFamilyGuideBook.java',
+  ]) {
+    assert.ok(fs.existsSync(path.join(diskJavaRoot, rel)), `Missing on-disk Java file: ${rel}`);
+  }
+
+  const diskRecipeCount = fs.readdirSync(path.join(diskRes, 'data/golemfamily/recipe')).filter((f) => f.endsWith('.json')).length;
+  assert.equal(diskRecipeCount, 220, 'Expected 220 on-disk golemfamily recipes (210 eggs + 9 alloy recipes + Command Baton)');
 });

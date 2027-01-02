@@ -2,13 +2,18 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   Check,
+  Compass,
   Copy,
   Download,
   FileCode,
   Flame,
+  Hammer,
   Layers,
+  Package,
   Search,
   ShieldCheck,
+  Sparkles,
+  Wand2,
 } from 'lucide-react';
 import type {
   GolemFeatureCategoryId,
@@ -43,13 +48,21 @@ import {
   type GolemSizeId,
 } from '../utils/golemVariants';
 import {
+  ALL_GOLEM_SPAWN_EGGS,
   createGolemSpawnEggCanvas,
+  getGolemOrePower,
   getGolemSpawnEggId,
   getGolemSpawnEggLabel,
   GOLEM_EGG_TIERS,
-  GOLEM_SPAWN_EGGS,
+  type GolemEggGender,
   type GolemEggTier,
 } from '../utils/golemSpawnEggs';
+import {
+  GOLEM_ALLOYS,
+  GOLEM_COMMAND_BATON_ID,
+  GOLEM_JOB_ROLES,
+} from '../utils/golemAlloysAndJobs';
+import { GolemEggGalleryModal } from './GolemEggGalleryModal';
 import { GolemSimulatorPanel } from './GolemSimulatorPanel';
 import { GolemViewer3D } from './GolemViewer3D';
 import { ModSpaceHeader } from './ModSpaceHeader';
@@ -101,6 +114,8 @@ export function GolemModView({
   const [showNametags, setShowNametags] = useState(true);
   const [cmdCopied, setCmdCopied] = useState(false);
   const [copiedBuildCmd, setCopiedBuildCmd] = useState<string | null>(null);
+  const [eggGender, setEggGender] = useState<GolemEggGender>('random');
+  const [isEggGalleryOpen, setIsEggGalleryOpen] = useState(false);
   const [convertedUrls, setConvertedUrls] = useState<{ female?: string; baby?: string }>({});
 
   useEffect(() => {
@@ -128,6 +143,7 @@ export function GolemModView({
   const femaleOutPx = 128 * resolveFemaleScale(config.femaleTextureExportSize);
   const activeSize = getGolemSize(selectedSize);
   const activeOre = getGolemOre(selectedOre);
+  const activeOrePower = getGolemOrePower(selectedOre);
   const activeStats = computeGolemStats(selectedOre, selectedSize, 'ADULT', 'MALE');
   const spawnCmd = `/${modId} spawn ${activeOre.id} ${activeSize.id}`;
   const activeOreEggUrls = useMemo<Partial<Record<GolemEggTier, string>>>(() => {
@@ -135,13 +151,13 @@ export function GolemModView({
     const map: Partial<Record<GolemEggTier, string>> = {};
     for (const tier of GOLEM_EGG_TIERS) {
       try {
-        map[tier.id] = createGolemSpawnEggCanvas(selectedOre, tier.id).toDataURL('image/png');
+        map[tier.id] = createGolemSpawnEggCanvas(selectedOre, tier.id, eggGender).toDataURL('image/png');
       } catch {
         // Ignore canvas errors in restricted contexts
       }
     }
     return map;
-  }, [selectedOre]);
+  }, [selectedOre, eggGender]);
 
   const handleCopySpawnCmd = async () => {
     try {
@@ -399,6 +415,11 @@ export function GolemModView({
                           style={{ backgroundColor: ore.swatchHex }}
                         />
                         {ore.label}
+                        {ore.isAlloy && (
+                          <span className="text-[9px] font-semibold uppercase tracking-wide px-1 py-0.2 rounded bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800/80">
+                            Alloy
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -618,34 +639,71 @@ export function GolemModView({
                   ))}
                 </div>
                 <p className="text-[10px] text-slate-500 dark:text-slate-400">
-                  All 30 ore variant textures (Male, Female &amp; Baby), the 1-block Baby build, and <span className="font-mono">GolemBuildPlacer</span> ship inside both the individual <span className="font-mono">{modId}</span> ZIP and the All-in-One Suite bundle.
+                  All 39 ore &amp; alloy variant textures (Male, Female &amp; Baby), the 1-block Baby build, and <span className="font-mono">GolemBuildPlacer</span> ship inside both the individual <span className="font-mono">{modId}</span> ZIP and the All-in-One Suite bundle.
                 </p>
               </div>
             </div>
 
-            {/* Spawn Eggs (55 Total · Golem Family & Spawn Eggs Creative Tabs) */}
+            {/* Spawn Eggs (210 Total: 70 Core + 70 Male + 70 Female · Survival Recipes & Ore Powers) */}
             <div
               data-testid="golem-spawn-eggs-card"
               className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3"
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                    {activeOre.label} Golem Spawn Eggs ({GOLEM_SPAWN_EGGS.length} Total · Zero Mod Conflicts)
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                      {activeOre.label} Golem Spawn Eggs ({ALL_GOLEM_SPAWN_EGGS.length} Total · Survival Craftable)
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                      <Sparkles className="w-3 h-3" />
+                      {activeOrePower.title} · {activeOrePower.particles}
+                    </span>
                   </div>
                   <p className="text-[11px] text-slate-600 dark:text-slate-400">
-                    All 55 eggs live in the <span className="font-semibold text-slate-800 dark:text-slate-200">Golem Family</span> and <span className="font-semibold text-slate-800 dark:text-slate-200">Spawn Eggs</span> Creative tabs. Right-click spawns 50/50 Male/Female · <span className="font-semibold text-slate-800 dark:text-slate-200">Sneak + right-click spawns Female</span>.
+                    70 Core eggs sit in <span className="font-semibold text-slate-800 dark:text-slate-200">Golem Family</span> &amp; <span className="font-semibold text-slate-800 dark:text-slate-200">Spawn Eggs</span> · 140 separate Male &amp; Female eggs live in <span className="font-semibold text-slate-800 dark:text-slate-200">Golem Family · M/F Eggs</span>. Craft Male (+ Blue Dye) or Female (+ Pink Dye) in Survival.
                   </p>
                 </div>
-                <span className="text-[10px] font-medium text-pine-700 dark:text-emerald-400 shrink-0">
-                  No Copper Golem collision
-                </span>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-[11px]">
+                    {(
+                      [
+                        ['random', 'Core'],
+                        ['male', '♂ Male'],
+                        ['female', '♀ Female'],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`golem-egg-gender-${id}`}
+                        onClick={() => setEggGender(id)}
+                        className={`px-2 py-0.5 rounded-md font-semibold cursor-pointer transition-colors ${
+                          eggGender === id
+                            ? 'bg-pine-700 text-white'
+                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="open-egg-gallery-btn"
+                    onClick={() => setIsEggGalleryOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold rounded-lg border border-pine-600 dark:border-emerald-500 text-pine-800 dark:text-emerald-300 bg-white dark:bg-slate-900 hover:bg-pine-50 dark:hover:bg-emerald-950/40 cursor-pointer transition-colors"
+                  >
+                    <Search className="w-3 h-3" />
+                    Browse All {ALL_GOLEM_SPAWN_EGGS.length} Eggs
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
                 {GOLEM_EGG_TIERS.map((tier) => {
-                  const eggId = getGolemSpawnEggId(selectedOre, tier.id);
-                  const eggLabel = getGolemSpawnEggLabel(activeOre.label, tier.id);
+                  const eggId = getGolemSpawnEggId(selectedOre, tier.id, eggGender);
+                  const eggLabel = getGolemSpawnEggLabel(activeOre.label, tier.id, eggGender);
                   const giveCmd = `/give @s ${modId}:${eggId}`;
                   const isCopied = copiedBuildCmd === giveCmd;
                   const isSelectedTier = !tier.isBaby && tier.sizeId === selectedSize;
@@ -676,6 +734,7 @@ export function GolemModView({
                       </div>
                       <div className="w-full min-w-0 space-y-0.5">
                         <div className="text-[11px] font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                          {eggGender === 'male' ? '♂ ' : eggGender === 'female' ? '♀ ' : ''}
                           {tier.label}{' '}
                           <span className="font-mono text-[10px] font-normal text-slate-500 dark:text-slate-400">
                             {tier.scaleLabel}
@@ -699,10 +758,211 @@ export function GolemModView({
                   );
                 })}
               </div>
-              <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate">
-                Example: /give @s {modId}:{getGolemSpawnEggId(selectedOre, selectedSize)}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                <span className="truncate">
+                  Example: /give @s {modId}:{getGolemSpawnEggId(selectedOre, selectedSize, eggGender)}
+                </span>
+                <span className="font-sans">
+                  {activeOrePower.description}
+                </span>
               </div>
             </div>
+            {/* Mixed Alloys & Golem Command Baton */}
+            <div
+              data-testid="golem-alloys-card"
+              className="rounded-xl border border-amber-200/90 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/15 p-4 space-y-3"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Mixed Alloys &amp; Golem Command Baton
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    Blend vanilla ores into 3 balanced alloys (ingots, blocks &amp; 45 alloy spawn eggs) and craft the Command Baton to direct worker golems.
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono text-amber-800 dark:text-amber-300 shrink-0">
+                  10 extra Survival recipes
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {GOLEM_ALLOYS.map((alloy) => {
+                  const giveCmd = `/give @s ${modId}:${alloy.ingotId} ${alloy.ingotCount}`;
+                  const isCopied = copiedBuildCmd === giveCmd;
+                  const spriteSrc = `/assets/recipes/golemfamily/${alloy.ingotId}.png`;
+                  return (
+                    <div
+                      key={alloy.id}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-md border border-slate-200 dark:border-slate-700 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] dark:bg-[repeating-conic-gradient(#1e293b_0%_25%,#0f172a_0%_50%)] bg-[length:8px_8px] flex items-center justify-center shrink-0">
+                          <img
+                            src={spriteSrc}
+                            alt={alloy.ingotLabel}
+                            className="w-7 h-7 object-contain [image-rendering:pixelated]"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                            {alloy.label}{' '}
+                            <span className="font-mono text-[10px] font-normal text-amber-700 dark:text-amber-300">
+                              ×{alloy.ingotCount}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            {alloy.mixSummary}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyBuildCmd(giveCmd)}
+                        className="mt-auto inline-flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-amber-500 text-[10px] font-mono text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+                      >
+                        <span className="truncate">{giveCmd}</span>
+                        {isCopied ? (
+                          <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+
+                {/* Command Baton Card */}
+                {(() => {
+                  const batonCmd = `/give @s ${modId}:${GOLEM_COMMAND_BATON_ID}`;
+                  const isCopied = copiedBuildCmd === batonCmd;
+                  return (
+                    <div className="rounded-lg border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 p-3 flex flex-col gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-10 h-10 rounded-md border border-slate-200 dark:border-slate-700 bg-[repeating-conic-gradient(#e2e8f0_0%_25%,#f8fafc_0%_50%)] dark:bg-[repeating-conic-gradient(#1e293b_0%_25%,#0f172a_0%_50%)] bg-[length:8px_8px] flex items-center justify-center shrink-0">
+                          <img
+                            src={`/assets/recipes/golemfamily/${GOLEM_COMMAND_BATON_ID}.png`}
+                            alt="Golem Command Baton"
+                            className="w-7 h-7 object-contain [image-rendering:pixelated]"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight flex items-center gap-1">
+                            <Wand2 className="w-3 h-3 text-pine-700 dark:text-emerald-400 shrink-0" />
+                            <span className="truncate">Command Baton</span>
+                          </div>
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                            Gold Nugget + Copper + Stick
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyBuildCmd(batonCmd)}
+                        className="mt-auto inline-flex items-center justify-between gap-1.5 px-2 py-1 rounded-md border border-emerald-300 dark:border-emerald-800 bg-pine-50/50 dark:bg-emerald-950/30 hover:border-pine-600 text-[10px] font-mono text-slate-800 dark:text-slate-100 cursor-pointer transition-colors"
+                      >
+                        <span className="truncate">{batonCmd}</span>
+                        {isCopied ? (
+                          <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })()}
+              </div>
+            </div>
+
+            {/* Worker Jobs Showcase Panel */}
+            <div
+              data-testid="golem-worker-jobs-card"
+              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 space-y-3"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+                    Golem Worker Jobs (Guardian · Hauler · Mason · Leveler)
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                    Right-click any golem with the Command Baton to cycle roles, or use commands below. Mason &amp; Leveler self-supply and visibly place 1 block per swing (~0.6s).
+                  </p>
+                </div>
+                <span className="text-[10px] font-mono text-pine-700 dark:text-emerald-400 shrink-0">
+                  Safe 16–32 blk radius protection
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {GOLEM_JOB_ROLES.map((job) => {
+                  const cmd = job.command.replace('/golemfamily', `/${modId}`);
+                  const isCopied = copiedBuildCmd === cmd;
+                  const RoleIcon =
+                    job.id === 'hauler'
+                      ? Package
+                      : job.id === 'mason'
+                        ? Hammer
+                        : job.id === 'leveler'
+                          ? Compass
+                          : ShieldCheck;
+                  return (
+                    <div
+                      key={job.id}
+                      data-testid={`golem-job-card-${job.id}`}
+                      className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-7 h-7 rounded-md flex items-center justify-center text-white shrink-0"
+                          style={{ backgroundColor: job.badgeColor }}
+                        >
+                          <RoleIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-tight">
+                            {job.label}
+                          </div>
+                          <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            {job.enumName}
+                          </div>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+                        {job.summary}
+                      </p>
+                      <div className="text-[10px] text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded px-2 py-1 leading-snug">
+                        <span className="font-semibold">Baton:</span> {job.batonHint}
+                      </div>
+                      <ul className="space-y-0.5 text-[10px] text-slate-600 dark:text-slate-400 pl-3 list-disc">
+                        {job.highlights.map((h) => (
+                          <li key={h}>{h}</li>
+                        ))}
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyBuildCmd(cmd)}
+                        className="mt-auto inline-flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-pine-500 text-[10px] font-mono text-slate-800 dark:text-slate-100 cursor-pointer transition-colors"
+                      >
+                        <span className="truncate">{cmd}</span>
+                        {isCopied ? (
+                          <Check className="w-3 h-3 text-emerald-600 shrink-0" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5 text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <GolemEggGalleryModal
+              isOpen={isEggGalleryOpen}
+              onClose={() => setIsEggGalleryOpen(false)}
+              modId={modId}
+              initialOre={selectedOre}
+              initialGender={eggGender}
+            />
           </section>
 
           {/* 3 Uploaded Golem Textures */}
@@ -710,10 +970,10 @@ export function GolemModView({
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  Bundled Golem Textures (Male, Female &amp; Baby + 30 Ore Variants)
+                  Bundled Golem Textures (Male, Female &amp; Baby + 39 Ore &amp; Alloy Variants)
                 </h2>
                 <p className="text-xs text-slate-600 dark:text-slate-400">
-                  Iron ships as the 3 core PNGs inside <span className="font-mono">assets/{modId}/textures/entity/iron_golem/</span>, and the 10 additional ores ship as 30 recolored PNGs inside <span className="font-mono">variants/</span> preserving vines, flowers, eyes, and blush.
+                  Iron ships as the 3 core PNGs inside <span className="font-mono">assets/{modId}/textures/entity/iron_golem/</span>, and the 13 additional ores &amp; mixed alloys ship as 39 recolored PNGs inside <span className="font-mono">variants/</span> preserving vines, flowers, eyes, and blush.
                 </p>
               </div>
               <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 shrink-0">

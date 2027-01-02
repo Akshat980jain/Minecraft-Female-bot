@@ -888,11 +888,170 @@ function renderVanillaSvgBody(path: string): React.ReactNode {
         </>
       );
     case 'small_flowers':
+    case 'poppy':
       return (
         <>
           <rect x="7" y="7" width="2" height="7" fill="#3d8226" />
-          <rect x="5" y="3" width="6" height="4" fill="#f24949" />
-          <rect x="7" y="4" width="2" height="2" fill="#ffd94a" />
+          <rect x="5" y="3" width="6" height="4" fill="#e62e2e" />
+          <rect x="6" y="2" width="4" height="1" fill="#ff5c5c" />
+          <rect x="7" y="4" width="2" height="2" fill="#1e1b18" />
+        </>
+      );
+    case 'carved_pumpkin':
+      return (
+        <>
+          <rect x="7" y="1" width="2" height="2" fill="#4f6d24" />
+          <rect x="2" y="3" width="12" height="11" fill="#d97b1e" />
+          <rect x="4" y="3" width="2" height="11" fill="#e58c2d" />
+          <rect x="10" y="3" width="2" height="11" fill="#c66912" />
+          <rect x="2" y="12" width="12" height="2" fill="#9c4f0a" />
+          <rect x="4" y="6" width="2" height="2" fill="#2b1708" />
+          <rect x="10" y="6" width="2" height="2" fill="#2b1708" />
+          <rect x="7" y="8" width="2" height="1" fill="#2b1708" />
+          <rect x="4" y="10" width="8" height="2" fill="#2b1708" />
+          <rect x="6" y="10" width="1" height="1" fill="#d97b1e" />
+          <rect x="9" y="11" width="1" height="1" fill="#d97b1e" />
+        </>
+      );
+    case 'egg':
+      return (
+        <>
+          <rect x="6" y="2" width="4" height="1" fill="#dcd4c0" />
+          <rect x="5" y="3" width="6" height="2" fill="#efe9d8" />
+          <rect x="4" y="5" width="8" height="5" fill="#f7f2e3" />
+          <rect x="4" y="10" width="8" height="2" fill="#e5dcc5" />
+          <rect x="5" y="12" width="6" height="2" fill="#d4cab2" />
+          <rect x="6" y="5" width="2" height="2" fill="#ffffff" />
+        </>
+      );
+    case 'pink_dye':
+      return (
+        <>
+          <rect x="5" y="4" width="6" height="2" fill="#f7a8c4" />
+          <rect x="4" y="6" width="8" height="5" fill="#ed7ba8" />
+          <rect x="5" y="11" width="6" height="2" fill="#c75482" />
+          <rect x="6" y="5" width="2" height="2" fill="#ffd6e5" />
+        </>
+      );
+    case 'coal':
+      return (
+        <>
+          <rect x="5" y="3" width="6" height="2" fill="#3a3a42" />
+          <rect x="4" y="5" width="8" height="6" fill="#24242a" />
+          <rect x="5" y="11" width="6" height="2" fill="#121216" />
+          <rect x="6" y="5" width="2" height="2" fill="#52525c" />
+        </>
+      );
+    case 'copper_ingot':
+      return (
+        <>
+          <rect x="3" y="7" width="10" height="5" fill="#b85d3b" />
+          <rect x="4" y="5" width="8" height="4" fill="#d97b54" />
+          <rect x="5" y="6" width="5" height="1" fill="#f0a886" />
+          <rect x="3" y="11" width="10" height="1" fill="#7d3b23" />
+        </>
+      );
+    case 'netherite_ingot':
+      return (
+        <>
+          <rect x="3" y="7" width="10" height="5" fill="#3b3438" />
+          <rect x="4" y="5" width="8" height="4" fill="#52494d" />
+          <rect x="5" y="6" width="5" height="1" fill="#756a6f" />
+          <rect x="3" y="11" width="10" height="1" fill="#211d20" />
+        </>
+      );
+    case 'coal_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#212126" />
+          <rect x="3" y="3" width="10" height="10" fill="#2e2e35" />
+          <rect x="4" y="4" width="3" height="3" fill="#3e3e47" />
+          <rect x="9" y="9" width="3" height="3" fill="#151519" />
+          <rect x="2" y="12" width="12" height="2" fill="#111114" />
+        </>
+      );
+    case 'copper_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#b85e3c" />
+          <rect x="3" y="3" width="10" height="10" fill="#cf724e" />
+          <rect x="3" y="3" width="4" height="4" fill="#e69270" />
+          <rect x="9" y="9" width="3" height="3" fill="#8e4429" />
+          <rect x="2" y="12" width="12" height="2" fill="#7c3a22" />
+        </>
+      );
+    case 'gold_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#e3ae1f" />
+          <rect x="3" y="3" width="10" height="10" fill="#f7cf3e" />
+          <rect x="4" y="4" width="4" height="4" fill="#fff094" />
+          <rect x="2" y="12" width="12" height="2" fill="#b8840f" />
+        </>
+      );
+    case 'redstone_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#8f1812" />
+          <rect x="3" y="3" width="10" height="10" fill="#c7261c" />
+          <rect x="4" y="4" width="4" height="3" fill="#f05a4f" />
+          <rect x="2" y="12" width="12" height="2" fill="#630f0b" />
+        </>
+      );
+    case 'lapis_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#1d3f8f" />
+          <rect x="3" y="3" width="10" height="10" fill="#2c59bf" />
+          <rect x="4" y="4" width="3" height="3" fill="#5284e8" />
+          <rect x="9" y="7" width="2" height="2" fill="#152e6b" />
+          <rect x="2" y="12" width="12" height="2" fill="#13285c" />
+        </>
+      );
+    case 'quartz_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#d9d2c5" />
+          <rect x="3" y="3" width="10" height="10" fill="#f0ebe1" />
+          <rect x="4" y="4" width="5" height="2" fill="#ffffff" />
+          <rect x="2" y="12" width="12" height="2" fill="#bfb6a6" />
+        </>
+      );
+    case 'amethyst_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#6f439c" />
+          <rect x="3" y="3" width="10" height="10" fill="#9263c7" />
+          <rect x="4" y="4" width="4" height="4" fill="#c799f7" />
+          <rect x="9" y="9" width="3" height="3" fill="#523075" />
+          <rect x="2" y="12" width="12" height="2" fill="#462866" />
+        </>
+      );
+    case 'emerald_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#16873d" />
+          <rect x="3" y="3" width="10" height="10" fill="#2bc45e" />
+          <rect x="4" y="4" width="4" height="4" fill="#7ff2a4" />
+          <rect x="2" y="12" width="12" height="2" fill="#0d5e29" />
+        </>
+      );
+    case 'diamond_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#2ba3a8" />
+          <rect x="3" y="3" width="10" height="10" fill="#58e3e8" />
+          <rect x="4" y="4" width="4" height="4" fill="#aefafa" />
+          <rect x="2" y="12" width="12" height="2" fill="#1c787c" />
+        </>
+      );
+    case 'netherite_block':
+      return (
+        <>
+          <rect x="2" y="2" width="12" height="12" fill="#352f33" />
+          <rect x="3" y="3" width="10" height="10" fill="#4a4247" />
+          <rect x="4" y="4" width="4" height="4" fill="#695f65" />
+          <rect x="2" y="12" width="12" height="2" fill="#211d20" />
         </>
       );
     default:

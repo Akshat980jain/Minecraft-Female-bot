@@ -5,7 +5,12 @@ import {
   RECOMMENDED_BUILD_ORDER,
   WORKER_TIER_COUNTS,
 } from './golemConfigDefaults';
-import { GOLEM_SPAWN_EGGS } from './golemSpawnEggs';
+import { ALL_GOLEM_SPAWN_EGGS, getGolemEggRecipe } from './golemSpawnEggs';
+import {
+  GOLEM_ALLOYS,
+  GOLEM_COMMAND_BATON_ID,
+  getGolemExtraRecipes,
+} from './golemAlloysAndJobs';
 
 export function generateGolemBuilderAndDocs(
   cfg: GolemModConfig,
@@ -343,7 +348,7 @@ public final class GolemBuildPlacer {
 
     public static int buildStatue(ServerLevel level, BlockPos base, Direction facing, GolemOre ore, String scaleId) {
         String tier = scaleId == null ? "regular" : scaleId.toLowerCase();
-        BlockState oreState = ore.sourceBlock.defaultBlockState();
+        BlockState oreState = ore.getSourceBlock().defaultBlockState();
         BlockState baseStone = Blocks.STONE_BRICKS.defaultBlockState();
         BlockState cobble = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
         BlockState eyeState = Blocks.REDSTONE_LAMP.defaultBlockState();
@@ -1014,11 +1019,114 @@ public class GolemJournalScreen extends Screen {
     });
   }
 
-  // Spawn egg item definitions & models (55 eggs: 11 ores × Baby, Small, Regular, Big, Large)
+  // Spawn egg item definitions, models & Survival recipes (210 eggs: 70 core + 70 Male + 70 Female)
   const eggLangEntries: Record<string, string> = {
     [`itemGroup.${modId}.main`]: cfg.modName.replace(/\s*&.*$/, ''),
+    [`itemGroup.${modId}.gendered`]: `${cfg.modName.replace(/\s*&.*$/, '')} · M/F Eggs`,
+    [`item.${modId}.${GOLEM_COMMAND_BATON_ID}`]: 'Golem Command Baton',
   };
-  for (const egg of GOLEM_SPAWN_EGGS) {
+
+  // Mixed alloy blocks, ingots, blockstates, loot tables, and Command Baton definitions
+  for (const alloy of GOLEM_ALLOYS) {
+    eggLangEntries[`block.${modId}.${alloy.blockId}`] = alloy.blockLabel;
+    eggLangEntries[`item.${modId}.${alloy.ingotId}`] = alloy.ingotLabel;
+    files.push(
+      {
+        path: `src/main/resources/assets/${modId}/items/${alloy.ingotId}.json`,
+        name: `${alloy.ingotId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `MC 26.2 item pointer for ${alloy.ingotLabel}.`,
+        content: JSON.stringify({ model: { type: 'minecraft:model', model: `${modId}:item/${alloy.ingotId}` } }, null, 2),
+      },
+      {
+        path: `src/main/resources/assets/${modId}/models/item/${alloy.ingotId}.json`,
+        name: `${alloy.ingotId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `Item model for ${alloy.ingotLabel}.`,
+        content: JSON.stringify({ parent: 'minecraft:item/generated', textures: { layer0: `${modId}:item/${alloy.ingotId}` } }, null, 2),
+      },
+      {
+        path: `src/main/resources/assets/${modId}/items/${alloy.blockId}.json`,
+        name: `${alloy.blockId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `MC 26.2 block item pointer for ${alloy.blockLabel}.`,
+        content: JSON.stringify({ model: { type: 'minecraft:model', model: `${modId}:block/${alloy.blockId}` } }, null, 2),
+      },
+      {
+        path: `src/main/resources/assets/${modId}/models/block/${alloy.blockId}.json`,
+        name: `${alloy.blockId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `Cube block model for ${alloy.blockLabel}.`,
+        content: JSON.stringify({ parent: 'minecraft:block/cube_all', textures: { all: `${modId}:block/${alloy.blockId}` } }, null, 2),
+      },
+      {
+        path: `src/main/resources/assets/${modId}/blockstates/${alloy.blockId}.json`,
+        name: `${alloy.blockId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `Blockstate for ${alloy.blockLabel}.`,
+        content: JSON.stringify({ variants: { '': { model: `${modId}:block/${alloy.blockId}` } } }, null, 2),
+      },
+      {
+        path: `src/main/resources/data/${modId}/loot_table/blocks/${alloy.blockId}.json`,
+        name: `${alloy.blockId}.json`,
+        language: 'json',
+        category: 'data',
+        description: `Self-drop loot table for ${alloy.blockLabel}.`,
+        content: JSON.stringify(
+          {
+            type: 'minecraft:block',
+            pools: [
+              {
+                rolls: 1,
+                bonus_rolls: 0,
+                entries: [{ type: 'minecraft:item', name: `${modId}:${alloy.blockId}` }],
+                conditions: [{ condition: 'minecraft:survives_explosion' }],
+              },
+            ],
+          },
+          null,
+          2,
+        ),
+      },
+    );
+  }
+
+  files.push(
+    {
+      path: `src/main/resources/assets/${modId}/items/${GOLEM_COMMAND_BATON_ID}.json`,
+      name: `${GOLEM_COMMAND_BATON_ID}.json`,
+      language: 'json',
+      category: 'data',
+      description: 'MC 26.2 item pointer for Golem Command Baton.',
+      content: JSON.stringify({ model: { type: 'minecraft:model', model: `${modId}:item/${GOLEM_COMMAND_BATON_ID}` } }, null, 2),
+    },
+    {
+      path: `src/main/resources/assets/${modId}/models/item/${GOLEM_COMMAND_BATON_ID}.json`,
+      name: `${GOLEM_COMMAND_BATON_ID}.json`,
+      language: 'json',
+      category: 'data',
+      description: 'Handheld model for Golem Command Baton.',
+      content: JSON.stringify({ parent: 'minecraft:item/handheld', textures: { layer0: `${modId}:item/${GOLEM_COMMAND_BATON_ID}` } }, null, 2),
+    },
+  );
+
+  for (const extra of getGolemExtraRecipes(modId)) {
+    files.push({
+      path: `src/main/resources/data/${modId}/recipe/${extra.id}.json`,
+      name: `${extra.id}.json`,
+      language: 'json',
+      category: 'data',
+      description: `Crafting recipe for ${extra.id}.`,
+      content: JSON.stringify(extra.json, null, 2),
+    });
+  }
+
+  for (const egg of ALL_GOLEM_SPAWN_EGGS) {
     eggLangEntries[`item.${modId}.${egg.itemId}`] = egg.label;
     files.push({
       path: `src/main/resources/assets/${modId}/items/${egg.itemId}.json`,
@@ -1054,6 +1162,15 @@ public class GolemJournalScreen extends Screen {
         2,
       ),
     });
+    const recipe = getGolemEggRecipe(egg, modId);
+    files.push({
+      path: `src/main/resources/data/${modId}/recipe/${egg.itemId}.json`,
+      name: `${egg.itemId}.json`,
+      language: 'json',
+      category: 'data',
+      description: `Survival crafting recipe for ${egg.label} (${recipe.summary}).`,
+      content: JSON.stringify(recipe.json, null, 2),
+    });
   }
 
   // Language file en_us.json
@@ -1062,7 +1179,7 @@ public class GolemJournalScreen extends Screen {
     name: 'en_us.json',
     language: 'json',
     category: 'data',
-    description: 'English localization strings for screens, commands, advancements, spawn eggs, and Builder workbench.',
+    description: 'English localization strings for screens, commands, advancements, alloys, baton, spawn eggs, and Builder workbench.',
     content: JSON.stringify(
       {
         [`block.${modId}.builder_workbench`]: 'Builder Workbench',

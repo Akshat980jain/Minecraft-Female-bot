@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "golemfamily:item/male_small_lapis_golem_spawn_egg"
+  }
+}

@@ -16,6 +16,7 @@ public class GolemFamilyMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        GolemAlloyRegistry.register();
         GolemSpawnEggs.register();
         GolemFamilyGuideBook.register();
         GolemVariantSummoner.register();

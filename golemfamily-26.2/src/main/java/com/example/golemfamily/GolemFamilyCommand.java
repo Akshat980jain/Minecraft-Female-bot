@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.example.golemfamily.data.GolemGender;
+import com.example.golemfamily.data.GolemJobRole;
 import com.example.golemfamily.data.GolemLifeStage;
 import com.example.golemfamily.data.GolemOre;
 import com.example.golemfamily.data.GolemSize;
@@ -259,6 +260,145 @@ public final class GolemFamilyCommand {
                                             BlockPos origin = BlockPos.containing(src.getPosition()).below();
                                             int count = GolemBuildPlacer.buildFoundryPad(src.getLevel(), origin, ore);
                                             src.sendSuccess(() -> Component.literal("Built " + ore.displayName + " Golem Foundry Pad (" + count + " blocks)."), false);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("job")
+                        .then(Commands.argument("role", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    GolemJobRole role = GolemJobRole.fromId(StringArgumentType.getString(ctx, "role"));
+                                    AABB box = AABB.ofSize(src.getPosition(), 20.0, 12.0, 20.0);
+                                    IronGolem nearest = src.getLevel().getEntitiesOfClass(IronGolem.class, box).stream()
+                                            .min(Comparator.comparingDouble(g -> g.distanceToSqr(src.getPosition())))
+                                            .orElse(null);
+                                    if (nearest == null) {
+                                        src.sendFailure(Component.literal("No iron golem within 10 blocks."));
+                                        return 0;
+                                    }
+                                    IronGolemFamilyAccess a = (IronGolemFamilyAccess) nearest;
+                                    a.golemfamily$setJobRole(role);
+                                    if (role == GolemJobRole.MASON || role == GolemJobRole.LEVELER) {
+                                        a.golemfamily$setWorkAnchor(nearest.blockPosition(), nearest.blockPosition().getY(), a.golemfamily$getWorkRadius());
+                                        a.golemfamily$setWorkerActive(true);
+                                    } else {
+                                        a.golemfamily$setWorkerActive(false);
+                                    }
+                                    src.sendSuccess(() -> Component.literal("Assigned nearest golem job: " + role.displayName), false);
+                                    return 1;
+                                })))
+                .then(Commands.literal("haul")
+                        .then(Commands.argument("fx", IntegerArgumentType.integer())
+                                .then(Commands.argument("fy", IntegerArgumentType.integer())
+                                        .then(Commands.argument("fz", IntegerArgumentType.integer())
+                                                .then(Commands.argument("tx", IntegerArgumentType.integer())
+                                                        .then(Commands.argument("ty", IntegerArgumentType.integer())
+                                                                .then(Commands.argument("tz", IntegerArgumentType.integer())
+                                                                        .executes(ctx -> {
+                                                                            CommandSourceStack src = ctx.getSource();
+                                                                            BlockPos from = new BlockPos(
+                                                                                    IntegerArgumentType.getInteger(ctx, "fx"),
+                                                                                    IntegerArgumentType.getInteger(ctx, "fy"),
+                                                                                    IntegerArgumentType.getInteger(ctx, "fz")
+                                                                            );
+                                                                            BlockPos to = new BlockPos(
+                                                                                    IntegerArgumentType.getInteger(ctx, "tx"),
+                                                                                    IntegerArgumentType.getInteger(ctx, "ty"),
+                                                                                    IntegerArgumentType.getInteger(ctx, "tz")
+                                                                            );
+                                                                            IronGolem hauler = GolemCommandBatonItem.findNearestByRole(src.getLevel(), from, GolemJobRole.HAULER, 48.0);
+                                                                            if (hauler == null) {
+                                                                                src.sendFailure(Component.literal("No Hauler golem within 48 blocks of source chest."));
+                                                                                return 0;
+                                                                            }
+                                                                            java.util.UUID owner = src.getEntity() != null ? src.getEntity().getUUID() : null;
+                                                                            ((IronGolemFamilyAccess) hauler).golemfamily$assignHaulTask(from, to, owner);
+                                                                            src.sendSuccess(() -> Component.literal("Dispatched Hauler to move chest from " + from.toShortString() + " to " + to.toShortString()), false);
+                                                                            return 1;
+                                                                        }))))))))
+                .then(Commands.literal("mason")
+                        .then(Commands.literal("repair")
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    BlockPos here = BlockPos.containing(src.getPosition());
+                                    IronGolem mason = GolemCommandBatonItem.findNearestByRole(src.getLevel(), here, GolemJobRole.MASON, 48.0);
+                                    if (mason == null) {
+                                        src.sendFailure(Component.literal("No Mason golem within 48 blocks."));
+                                        return 0;
+                                    }
+                                    IronGolemFamilyAccess a = (IronGolemFamilyAccess) mason;
+                                    a.golemfamily$setWorkAnchor(here, here.getY() - 1, 20);
+                                    a.golemfamily$setWorkerActive(true);
+                                    src.sendSuccess(() -> Component.literal("Mason is now patching craters around " + here.toShortString() + "!"), false);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("stop")
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    IronGolem mason = GolemCommandBatonItem.findNearestByRole(src.getLevel(), BlockPos.containing(src.getPosition()), GolemJobRole.MASON, 48.0);
+                                    if (mason == null) return 0;
+                                    IronGolemFamilyAccess a = (IronGolemFamilyAccess) mason;
+                                    a.golemfamily$setWorkerActive(false);
+                                    a.golemfamily$clearMasonRoute();
+                                    src.sendSuccess(() -> Component.literal("Mason paused."), false);
+                                    return 1;
+                                })))
+                .then(Commands.literal("leveler")
+                        .then(Commands.literal("start")
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    BlockPos here = BlockPos.containing(src.getPosition());
+                                    IronGolem lv = GolemCommandBatonItem.findNearestByRole(src.getLevel(), here, GolemJobRole.LEVELER, 48.0);
+                                    if (lv == null) {
+                                        src.sendFailure(Component.literal("No Leveler golem within 48 blocks."));
+                                        return 0;
+                                    }
+                                    IronGolemFamilyAccess a = (IronGolemFamilyAccess) lv;
+                                    a.golemfamily$setWorkAnchor(here, here.getY() - 1, a.golemfamily$getWorkRadius());
+                                    a.golemfamily$setWorkerActive(true);
+                                    src.sendSuccess(() -> Component.literal("Leveler started at Y=" + (here.getY() - 1) + ", safe radius=" + a.golemfamily$getWorkRadius()), false);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("stop")
+                                .executes(ctx -> {
+                                    CommandSourceStack src = ctx.getSource();
+                                    IronGolem lv = GolemCommandBatonItem.findNearestByRole(src.getLevel(), BlockPos.containing(src.getPosition()), GolemJobRole.LEVELER, 48.0);
+                                    if (lv == null) return 0;
+                                    ((IronGolemFamilyAccess) lv).golemfamily$setWorkerActive(false);
+                                    src.sendSuccess(() -> Component.literal("Leveler paused."), false);
+                                    return 1;
+                                }))
+                        .then(Commands.literal("radius")
+                                .then(Commands.argument("blocks", IntegerArgumentType.integer(16, 32))
+                                        .executes(ctx -> {
+                                            CommandSourceStack src = ctx.getSource();
+                                            int r = IntegerArgumentType.getInteger(ctx, "blocks");
+                                            BlockPos here = BlockPos.containing(src.getPosition());
+                                            IronGolem lv = GolemCommandBatonItem.findNearestByRole(src.getLevel(), here, GolemJobRole.LEVELER, 48.0);
+                                            if (lv == null) {
+                                                src.sendFailure(Component.literal("No Leveler golem within 48 blocks."));
+                                                return 0;
+                                            }
+                                            IronGolemFamilyAccess a = (IronGolemFamilyAccess) lv;
+                                            BlockPos anchor = a.golemfamily$getWorkAnchor() != null ? a.golemfamily$getWorkAnchor() : here;
+                                            a.golemfamily$setWorkAnchor(anchor, a.golemfamily$getTargetY(), r);
+                                            src.sendSuccess(() -> Component.literal("Leveler safe radius set to " + r + " blocks."), false);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("y")
+                                .then(Commands.argument("targetY", IntegerArgumentType.integer(-60, 310))
+                                        .executes(ctx -> {
+                                            CommandSourceStack src = ctx.getSource();
+                                            int y = IntegerArgumentType.getInteger(ctx, "targetY");
+                                            BlockPos here = BlockPos.containing(src.getPosition());
+                                            IronGolem lv = GolemCommandBatonItem.findNearestByRole(src.getLevel(), here, GolemJobRole.LEVELER, 48.0);
+                                            if (lv == null) {
+                                                src.sendFailure(Component.literal("No Leveler golem within 48 blocks."));
+                                                return 0;
+                                            }
+                                            IronGolemFamilyAccess a = (IronGolemFamilyAccess) lv;
+                                            BlockPos anchor = a.golemfamily$getWorkAnchor() != null ? a.golemfamily$getWorkAnchor() : here;
+                                            a.golemfamily$setWorkAnchor(anchor, y, a.golemfamily$getWorkRadius());
+                                            src.sendSuccess(() -> Component.literal("Leveler target ground Y set to " + y + "."), false);
                                             return 1;
                                         }))))
                 .then(Commands.literal("guide")

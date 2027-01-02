@@ -158,11 +158,28 @@ export function ModDioramaCard3D({
   pausedRef.current = paused;
   const resumeTickRef = useRef<(() => void) | null>(null);
   const renderOnceRef = useRef<(() => void) | null>(null);
+  const [nearViewport, setNearViewport] = useState(false);
   const activeOverlay = hovered || focused;
 
   useEffect(() => {
     const container = mountRef.current;
-    if (!container) return;
+    if (!container || nearViewport) return;
+    const preObs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setNearViewport(true);
+          preObs.disconnect();
+        }
+      },
+      { rootMargin: '260px', threshold: 0.01 },
+    );
+    preObs.observe(container);
+    return () => preObs.disconnect();
+  }, [nearViewport]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container || !nearViewport) return;
 
     const isSoftwareGl = detectSoftwareGl();
     const width = container.clientWidth || 320;
@@ -1215,7 +1232,7 @@ export function ModDioramaCard3D({
       (id) => {
         frameId = id;
       },
-      120,
+      isSoftwareGl ? 850 : 120,
     );
 
     const scheduleNext = () => {
@@ -1340,7 +1357,7 @@ export function ModDioramaCard3D({
       renderer.dispose();
       lightRefsRef.current = null;
     };
-  }, [kind, renderStrategy, skinPalette, customTextureUrl, customBabyMaleUrl, customBabyFemaleUrl, customSkinUrl, customSecondarySkinUrl]);
+  }, [nearViewport, kind, renderStrategy, skinPalette, customTextureUrl, customBabyMaleUrl, customBabyFemaleUrl, customSkinUrl, customSecondarySkinUrl]);
 
   useEffect(() => {
     if (!paused) {

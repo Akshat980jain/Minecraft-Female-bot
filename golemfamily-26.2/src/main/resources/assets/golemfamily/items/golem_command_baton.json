@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "golemfamily:item/golem_command_baton"
+  }
+}

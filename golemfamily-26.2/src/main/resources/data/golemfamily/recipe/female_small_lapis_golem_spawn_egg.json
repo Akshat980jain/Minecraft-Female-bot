@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "golemfamily:small_lapis_golem_spawn_egg",
+    "minecraft:pink_dye"
+  ],
+  "result": {
+    "id": "golemfamily:female_small_lapis_golem_spawn_egg",
+    "count": 1
+  }
+}

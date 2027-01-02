@@ -11,7 +11,10 @@ export type GolemOreId =
   | 'amethyst'
   | 'emerald'
   | 'diamond'
-  | 'netherite';
+  | 'netherite'
+  | 'bronze'
+  | 'rose_gold'
+  | 'starforge';
 
 export interface GolemSizeSpec {
   id: GolemSizeId;
@@ -51,6 +54,8 @@ export interface GolemOreSpec {
   fireImmune: boolean;
   role: string;
   ability: string;
+  isAlloy?: boolean;
+  mixSummary?: string;
 }
 
 export const GOLEM_SIZES: GolemSizeSpec[] = [
@@ -384,6 +389,87 @@ export const GOLEM_ORES: GolemOreSpec[] = [
     role: 'Endgame Titan',
     ability: 'Fire & lava immune juggernaut with maximum armor and HP.',
   },
+  {
+    id: 'bronze',
+    enumName: 'BRONZE',
+    label: 'Bronze',
+    blockId: 'golemfamily:bronze_block',
+    blockLabel: 'Block of Bronze',
+    repairItemId: 'golemfamily:bronze_ingot',
+    repairLabel: 'Bronze Ingot',
+    swatchHex: '#b87643',
+    tintHex: 0xb87643,
+    shadowHex: 0x5c361a,
+    highlightHex: 0xe8b47d,
+    healthMult: 1.15,
+    damageMult: 1.12,
+    speedMult: 1.12,
+    armor: 3,
+    knockbackResist: 0.92,
+    metalness: 0.72,
+    roughness: 0.34,
+    emissiveHex: 0x3b220e,
+    emissiveIntensity: 0.08,
+    fireImmune: false,
+    role: 'Mixed Alloy · Vanguard',
+    ability: 'Shieldwall Tempo — crisp Resistance bursts with brisk patrol speed.',
+    isAlloy: true,
+    mixSummary: 'Copper + Iron + Coal',
+  },
+  {
+    id: 'rose_gold',
+    enumName: 'ROSE_GOLD',
+    label: 'Rose Gold',
+    blockId: 'golemfamily:rose_gold_block',
+    blockLabel: 'Block of Rose Gold',
+    repairItemId: 'golemfamily:rose_gold_ingot',
+    repairLabel: 'Rose Gold Ingot',
+    swatchHex: '#e08982',
+    tintHex: 0xe08982,
+    shadowHex: 0x7d3a3c,
+    highlightHex: 0xffcfc4,
+    healthMult: 1.08,
+    damageMult: 1.10,
+    speedMult: 1.22,
+    armor: 3,
+    knockbackResist: 0.85,
+    metalness: 0.78,
+    roughness: 0.24,
+    emissiveHex: 0x6e2a38,
+    emissiveIntensity: 0.14,
+    fireImmune: false,
+    role: 'Mixed Alloy · Mender',
+    ability: 'Luminous Mender — fastest alloy; pulses Regeneration to nearby allies.',
+    isAlloy: true,
+    mixSummary: 'Gold + Copper + Redstone',
+  },
+  {
+    id: 'starforge',
+    enumName: 'STARFORGE',
+    label: 'Starforge',
+    blockId: 'golemfamily:starforge_block',
+    blockLabel: 'Block of Starforge',
+    repairItemId: 'golemfamily:starforge_ingot',
+    repairLabel: 'Starforge Ingot',
+    swatchHex: '#3ec7db',
+    tintHex: 0x354d6e,
+    shadowHex: 0x12192b,
+    highlightHex: 0x9ef6ff,
+    healthMult: 2.65,
+    damageMult: 1.95,
+    speedMult: 1.06,
+    armor: 14,
+    knockbackResist: 1.0,
+    metalness: 0.85,
+    roughness: 0.18,
+    emissiveHex: 0x19a3c4,
+    emissiveIntensity: 0.28,
+    fireImmune: true,
+    role: 'Apex Alloy · Sovereign',
+    ability: 'Celestial Sovereign — fireproof shockwave defender granting Resistance II.',
+    isAlloy: true,
+    mixSummary: 'Netherite + Diamond + Gold + Lapis',
+  },
 ];
 
 export function getGolemSize(id: GolemSizeId): GolemSizeSpec {
@@ -502,6 +588,27 @@ const ORE_RAMP_STOPS: Record<Exclude<GolemOreId, 'iron'>, [RgbTuple, RgbTuple, R
     [0x46, 0x38, 0x41],
     [0x67, 0x54, 0x5f],
     [0x96, 0x80, 0x8c],
+  ],
+  bronze: [
+    [0x3a, 0x21, 0x0f],
+    [0x6e, 0x3f, 0x1e],
+    [0xa8, 0x67, 0x36],
+    [0xd4, 0x95, 0x5b],
+    [0xf2, 0xcb, 0x99],
+  ],
+  rose_gold: [
+    [0x54, 0x20, 0x24],
+    [0x94, 0x42, 0x47],
+    [0xd4, 0x76, 0x74],
+    [0xf2, 0xa8, 0x9f],
+    [0xff, 0xe0, 0xd4],
+  ],
+  starforge: [
+    [0x0d, 0x14, 0x24],
+    [0x1e, 0x34, 0x57],
+    [0x2e, 0x6f, 0x99],
+    [0x54, 0xc7, 0xdb],
+    [0xe6, 0xf6, 0xa8],
   ],
 };
 
@@ -761,6 +868,46 @@ export function recolorGolemImageData(
           nr += brushed;
           ng += brushed * 0.88;
           nb += brushed * 0.96;
+        }
+      } else if (oreId === 'bronze') {
+        // Forged copper-iron grain with crisp brass rivet dots in recessed joints
+        if (t < 0.25 && h1 > 0.72) {
+          nr = 0xd9;
+          ng = 0x9c;
+          nb = 0x52;
+        } else {
+          const hammered = (h2 - 0.5) * 13;
+          nr += hammered;
+          ng += hammered * 0.78;
+          nb += hammered * 0.5;
+        }
+      } else if (oreId === 'rose_gold') {
+        // Smooth rose-gilded luster with soft coral-champagne glints on lit plates
+        if (t > 0.74 && h1 > 0.88) {
+          nr = 0xff;
+          ng = 0xdf;
+          nb = 0xd6;
+        } else {
+          const sheen = (h2 - 0.5) * 11;
+          nr += sheen;
+          ng += sheen * 0.72;
+          nb += sheen * 0.76;
+        }
+      } else if (oreId === 'starforge') {
+        // Dark cosmic nether-steel plates dotted with luminous cyan/gold star specks
+        if (t < 0.24 && h1 > 0.74) {
+          nr = h2 > 0.55 ? 0x54 : 0x2f;
+          ng = h2 > 0.55 ? 0xe0 : 0xa3;
+          nb = h2 > 0.55 ? 0xf2 : 0xc9;
+        } else if (t > 0.7 && h1 > 0.9) {
+          nr = h2 > 0.5 ? 0xff : 0xb5;
+          ng = h2 > 0.5 ? 0xf3 : 0xfc;
+          nb = h2 > 0.5 ? 0xbd : 0xff;
+        } else {
+          const forge = (h2 - 0.5) * 12;
+          nr += forge * 0.75;
+          ng += forge * 0.9;
+          nb += forge * 1.15;
         }
       }
     }

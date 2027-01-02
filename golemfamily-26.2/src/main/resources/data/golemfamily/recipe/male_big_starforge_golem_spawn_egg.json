@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "golemfamily:big_starforge_golem_spawn_egg",
+    "minecraft:blue_dye"
+  ],
+  "result": {
+    "id": "golemfamily:male_big_starforge_golem_spawn_egg",
+    "count": 1
+  }
+}

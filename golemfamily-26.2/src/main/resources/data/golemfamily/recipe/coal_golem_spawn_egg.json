@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "OEO",
+    " F "
+  ],
+  "key": {
+    "P": "minecraft:carved_pumpkin",
+    "O": "minecraft:coal",
+    "E": "minecraft:egg",
+    "F": "minecraft:poppy"
+  },
+  "result": {
+    "id": "golemfamily:coal_golem_spawn_egg",
+    "count": 1
+  }
+}

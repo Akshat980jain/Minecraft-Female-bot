@@ -179,7 +179,7 @@ public final class GolemVariantSummoner {
         for (int dy = 1; dy <= 3; dy++) {
             for (int d = -1; d <= 1; d++) {
                 BlockPos pos = headPos.offset(ax * d, -dy, az * d);
-                if (level.getBlockState(pos).getBlock() != ore.sourceBlock) return null;
+                if (level.getBlockState(pos).getBlock() != ore.getSourceBlock()) return null;
                 blocks.add(pos);
             }
         }

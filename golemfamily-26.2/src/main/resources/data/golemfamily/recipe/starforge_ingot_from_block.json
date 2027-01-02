@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "golemfamily:starforge_block"
+  ],
+  "result": {
+    "id": "golemfamily:starforge_ingot",
+    "count": 9
+  }
+}

@@ -19,7 +19,7 @@ public final class GolemBuildPlacer {
 
     public static int buildStatue(ServerLevel level, BlockPos base, Direction facing, GolemOre ore, String scaleId) {
         String tier = scaleId == null ? "regular" : scaleId.toLowerCase();
-        BlockState oreState = ore.sourceBlock.defaultBlockState();
+        BlockState oreState = ore.getSourceBlock().defaultBlockState();
         BlockState baseStone = Blocks.STONE_BRICKS.defaultBlockState();
         BlockState cobble = Blocks.MOSSY_COBBLESTONE.defaultBlockState();
         BlockState eyeState = Blocks.REDSTONE_LAMP.defaultBlockState();

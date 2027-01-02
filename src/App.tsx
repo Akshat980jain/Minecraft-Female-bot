@@ -976,7 +976,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-morning-canvas dark:bg-dusk-canvas text-morning-ink dark:text-dusk-ink">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-morning-canvas dark:bg-dusk-canvas text-morning-ink dark:text-dusk-ink">
       {/* Compact 3-zone Top Bar: Brand · Grouped Nav Dropdowns · Single Export Menu */}
       <header className="sticky top-0 z-30 border-b border-morning-border dark:border-dusk-border bg-morning-surface/96 dark:bg-dusk-surface/96">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-8">

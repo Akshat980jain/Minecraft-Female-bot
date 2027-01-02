@@ -4,6 +4,7 @@ import type { BuilderSubTab, ModConfig, StudioTab } from '../types/mod';
 import type { GuideChapterId } from '../types/modGuide';
 import { HeroVillage3D } from './HeroVillage3D';
 import { ModDioramaCard3D } from './ModDioramaCard3D';
+import { ModContentsAndUniformsSection } from './ModContentsAndUniformsSection';
 
 interface OverviewViewProps {
   config: ModConfig;
@@ -41,33 +42,35 @@ export function OverviewView({
 
   return (
     <div className="space-y-10">
-      {/* Full-width interactive golden-hour Minecraft voxel village combining all 6 standalone mods */}
-      <HeroVillage3D
-        darkMode={darkMode}
-        renderStrategy={config.renderStrategy}
-        skinPalette={config.skinPalette}
-        customTextureUrl={customTextureUrl}
-        customBabyMaleUrl={customBabyMaleUrl}
-        customBabyFemaleUrl={customBabyFemaleUrl}
-        customHeraldSkinUrl={customHeraldSkinUrl}
-        customBarnkeeperSkinUrl={customBarnkeeperSkinUrl}
-        customCaptainSkinUrl={customCaptainSkinUrl}
-        customInnkeeperSkinUrl={customInnkeeperSkinUrl}
-        onSelectMod={(mod) => {
-          if (mod === 'studio') onNavigate('inspector');
-          else if (mod === 'golem') onNavigate('golem');
-          else if (mod === 'architect') onNavigate('architect');
-          else if (mod === 'charter') onNavigate('charter');
-          else if (mod === 'world') onNavigate('world');
-          else if (mod === 'watch') onNavigate('watch');
-          else if (mod === 'workforce') onNavigate('workforce');
-          else if (mod === 'relations') onNavigate('relations');
-          else if (mod === 'builderkit') onNavigate('builderkit');
-          else if (mod === 'trailkit') onNavigate('trailkit');
-          else onOpenBuilder('overview');
-        }}
-        onExpandedChange={setIsHeroExpanded}
-      />
+      {/* Full-width interactive golden-hour Minecraft voxel village combining all 11 standalone mods */}
+      <div className="w-[min(100vw-1.5rem,1840px)] sm:w-[min(100vw-2.5rem,1840px)] relative left-1/2 -translate-x-1/2">
+        <HeroVillage3D
+          darkMode={darkMode}
+          renderStrategy={config.renderStrategy}
+          skinPalette={config.skinPalette}
+          customTextureUrl={customTextureUrl}
+          customBabyMaleUrl={customBabyMaleUrl}
+          customBabyFemaleUrl={customBabyFemaleUrl}
+          customHeraldSkinUrl={customHeraldSkinUrl}
+          customBarnkeeperSkinUrl={customBarnkeeperSkinUrl}
+          customCaptainSkinUrl={customCaptainSkinUrl}
+          customInnkeeperSkinUrl={customInnkeeperSkinUrl}
+          onSelectMod={(mod) => {
+            if (mod === 'studio') onNavigate('inspector');
+            else if (mod === 'golem') onNavigate('golem');
+            else if (mod === 'architect') onNavigate('architect');
+            else if (mod === 'charter') onNavigate('charter');
+            else if (mod === 'world') onNavigate('world');
+            else if (mod === 'watch') onNavigate('watch');
+            else if (mod === 'workforce') onNavigate('workforce');
+            else if (mod === 'relations') onNavigate('relations');
+            else if (mod === 'builderkit') onNavigate('builderkit');
+            else if (mod === 'trailkit') onNavigate('trailkit');
+            else onOpenBuilder('overview');
+          }}
+          onExpandedChange={setIsHeroExpanded}
+        />
+      </div>
 
       {/* All 8 genuine standalone Fabric mods — live Three.js diorama cards in a balanced 4×2 grid */}
       <section aria-label="Standalone Minecraft Mods" className="space-y-5">
@@ -273,6 +276,20 @@ export function OverviewView({
         </div>
       </section>
 
+      {/* Every villager uniform, workstation, biome robe, alloy golem, and full mod inventory */}
+      <ModContentsAndUniformsSection
+        onNavigate={onNavigate}
+        onOpenBuilder={onOpenBuilder}
+        onOpenGuideBook={onOpenGuideBook}
+        customTextureUrl={customTextureUrl}
+        customBabyMaleUrl={customBabyMaleUrl}
+        customBabyFemaleUrl={customBabyFemaleUrl}
+        customHeraldSkinUrl={customHeraldSkinUrl}
+        customBarnkeeperSkinUrl={customBarnkeeperSkinUrl}
+        customCaptainSkinUrl={customCaptainSkinUrl}
+        customInnkeeperSkinUrl={customInnkeeperSkinUrl}
+      />
+
       {/* Complete Mod Guide Book launch banner */}
       {onOpenGuideBook && (
         <section
@@ -282,7 +299,7 @@ export function OverviewView({
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5 min-w-0">
               <div className="text-xs font-mono text-morning-sub dark:text-dusk-sub tabular-nums">
-                12 chapters · 82 exact recipes · job-claiming guides · in-game books
+                12 chapters · 302 exact recipes · job-claiming guides · in-game books
               </div>
               <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-morning-ink dark:text-dusk-ink flex items-center gap-2.5">
                 <BookOpen className="w-5 h-5 text-pine-700 dark:text-amber-gold shrink-0" aria-hidden="true" />

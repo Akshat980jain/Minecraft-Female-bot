@@ -34,12 +34,78 @@ interface RecipeDisplayGroup {
   key: string;
   primary: RawGuideRecipe;
   variants?: readonly RawGuideRecipe[];
+  groupTitle?: string;
+  selectorLabel?: string;
+  variantSuffix?: string;
 }
+
+function classifyGolemEggGroup(recipeId: string): string | null {
+  if (recipeId.startsWith('male_')) return 'golem_egg_male';
+  if (recipeId.startsWith('female_')) return 'golem_egg_female';
+  if (recipeId.endsWith('_golem_spawn_egg')) {
+    if (recipeId.startsWith('baby_')) return 'golem_egg_baby';
+    if (recipeId.startsWith('small_')) return 'golem_egg_small';
+    if (recipeId.startsWith('big_')) return 'golem_egg_big';
+    if (recipeId.startsWith('large_')) return 'golem_egg_large';
+    return 'golem_egg_regular';
+  }
+  return null;
+}
+
+const GOLEM_EGG_GROUP_META: Readonly<Record<string, { title: string; label: string }>> = {
+  golem_egg_baby: { title: 'Baby Ore Golem Spawn Egg', label: 'Choose ore/alloy variant (14 recipes):' },
+  golem_egg_small: { title: 'Small Ore Golem Spawn Egg', label: 'Choose ore/alloy variant (14 recipes):' },
+  golem_egg_regular: { title: 'Regular Ore Golem Spawn Egg', label: 'Choose ore/alloy variant (14 recipes):' },
+  golem_egg_big: { title: 'Big Ore Golem Spawn Egg', label: 'Choose ore/alloy variant (14 recipes):' },
+  golem_egg_large: { title: 'Large Ore Golem Spawn Egg', label: 'Choose ore/alloy variant (14 recipes):' },
+  golem_egg_male: { title: 'Male Golem Spawn Egg (Blue Dye)', label: 'Choose Male egg recipe (70 recipes):' },
+  golem_egg_female: { title: 'Female Golem Spawn Egg (Pink Dye)', label: 'Choose Female egg recipe (70 recipes):' },
+};
+
+const GOLEM_EGG_GROUP_ORDER = [
+  'golem_egg_baby',
+  'golem_egg_small',
+  'golem_egg_regular',
+  'golem_egg_big',
+  'golem_egg_large',
+  'golem_egg_male',
+  'golem_egg_female',
+] as const;
 
 function buildRecipeGroups(recipes: readonly RawGuideRecipe[]): RecipeDisplayGroup[] {
   const groups: RecipeDisplayGroup[] = [];
   const doubleBeds = recipes.filter((r) => r.group === 'villagerrelations_double_bed');
   let addedDoubleBed = false;
+
+  const golemBuckets = new Map<string, RawGuideRecipe[]>();
+  const hasGolemEggs = recipes.some((r) => r.modId === 'golemfamily' && classifyGolemEggGroup(r.id) !== null);
+
+  if (hasGolemEggs) {
+    for (const r of recipes) {
+      const bucket = r.modId === 'golemfamily' ? classifyGolemEggGroup(r.id) : null;
+      if (bucket) {
+        const list = golemBuckets.get(bucket) ?? [];
+        list.push(r);
+        golemBuckets.set(bucket, list);
+      } else {
+        groups.push({ key: r.id, primary: r });
+      }
+    }
+    for (const key of GOLEM_EGG_GROUP_ORDER) {
+      const list = golemBuckets.get(key);
+      if (!list || list.length === 0) continue;
+      const meta = GOLEM_EGG_GROUP_META[key];
+      const ironDefault = list.find((item) => item.id.includes('iron_golem_spawn_egg')) ?? list[0];
+      groups.push({
+        key,
+        primary: ironDefault,
+        variants: list,
+        groupTitle: meta?.title,
+        selectorLabel: meta?.label,
+      });
+    }
+    return groups;
+  }
 
   for (const r of recipes) {
     if (r.group === 'villagerrelations_double_bed') {
@@ -49,6 +115,9 @@ function buildRecipeGroups(recipes: readonly RawGuideRecipe[]): RecipeDisplayGro
           key: 'double_bed_group',
           primary: red,
           variants: doubleBeds,
+          groupTitle: 'Double Bed (Any Color)',
+          selectorLabel: `Choose bed wool color (${doubleBeds.length} matching recipes):`,
+          variantSuffix: 'Double Bed',
         });
         addedDoubleBed = true;
       }
@@ -658,6 +727,9 @@ export function ModGuideBookView({
                         cardId={`guide-recipe-${group.key}`}
                         recipe={group.primary}
                         variants={group.variants}
+                        groupTitle={group.groupTitle}
+                        selectorLabel={group.selectorLabel}
+                        variantSuffix={group.variantSuffix}
                         highlighted={highlightedRecipeId === group.key}
                       />
                     ))}

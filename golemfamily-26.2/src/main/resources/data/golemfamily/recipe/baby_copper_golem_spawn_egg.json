@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    " O ",
+    " E "
+  ],
+  "key": {
+    "P": "minecraft:carved_pumpkin",
+    "O": "minecraft:copper_ingot",
+    "E": "minecraft:egg"
+  },
+  "result": {
+    "id": "golemfamily:baby_copper_golem_spawn_egg",
+    "count": 1
+  }
+}

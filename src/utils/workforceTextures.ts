@@ -967,7 +967,7 @@ function drawWorkstationSide(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
 /* ─────────────────────────── Villager Robe Overlays (64×64) ─────────────────────────── */
 
 function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec) {
-  const rand = makeRng(hashSeed(`villager:${spec.id}`));
+  const rand = makeRng(hashSeed(`villager:v2:${spec.id}`));
   ctx.clearRect(0, 0, 64, 64);
 
   const robePal = [spec.robeHex, shade(spec.robeHex, -14), shade(spec.robeHex, 10)] as const;
@@ -975,38 +975,442 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
   const trimHi = shade(spec.trimHex, 24);
   const trimDark = shade(spec.trimHex, -28);
 
-  // Chest / torso overlay UV (16,20)-(44,38)
-  fillDither(ctx, rand, robePal, 16, 20, 28, 18);
-  // Robe lower skirt wrap UV (0,38)-(28,58)
-  fillDither(ctx, rand, robePal, 0, 38, 28, 20);
-  // Vertical fabric folds on skirt for depth
-  for (let x = 4; x < 28; x += 6) {
-    shadow(ctx, x, 38, 1, 20, 0.2);
-    glint(ctx, x + 1, 39, 1, 18, 0.12);
+  // Helper painters aligned to exact Minecraft Villager 64×64 UVs:
+  // - Head overlay: Top (40,0,8,8), Sides/Front/Back (32,8,32,10) [Front = 40,8,8,10; Eyebrows y=12; Eyes y=13]
+  // - Inner body: Top (22,20,8,6), Front (22,26,8,12), Sides/Back (16,26,28,12)
+  // - Outer robe (y=4..24): Top (6,38,8,6), Front (6,44,8,20), Sides (0,44,6,20) & (14,44,6,20), Back (20,44,8,20)
+  // - Folded sleeves: Upper arms (44,26,16,8) [cuffs y=32..33], Forearm bridge (40,42,20,4) [front center = 44,42,8,4]
+  const paintBaseUniform = (
+    shirtHex: string,
+    coatPal: readonly string[],
+    bootHex: string,
+    sleevePal: readonly string[] = coatPal,
+    cuffHex: string = spec.trimHex,
+    gloveHex?: string,
+  ) => {
+    const shirtPal = [shirtHex, shade(shirtHex, -10), shade(shirtHex, 10)] as const;
+    // Inner torso shirt + collar
+    fillDither(ctx, rand, shirtPal, 16, 20, 28, 18);
+    // Full outer robe wrap (0..28, 38..64) so lower tunic & trousers replace vanilla brown cleanly
+    fillDither(ctx, rand, coatPal, 0, 38, 28, 21);
+    // Boot upper, darker outsole & crisp cuff highlight + shoelace pixels
+    fillDither(ctx, rand, [bootHex, shade(bootHex, -12), shade(bootHex, 8)], 0, 58, 28, 4);
+    px(ctx, 0, 62, shade(bootHex, -26), 28, 2);
+    px(ctx, 6, 58, shade(bootHex, 24), 8, 1);
+    px(ctx, 8, 59, '#dfd5be', 1, 2);
+    px(ctx, 11, 59, '#dfd5be', 1, 2);
+    shadow(ctx, 0, 57, 28, 1, 0.34);
+    // Tailored hip pocket flaps + seam stitch lines + vertical coat folds
+    shadow(ctx, 6, 54, 3, 4, 0.2);
+    shadow(ctx, 11, 54, 3, 4, 0.2);
+    glint(ctx, 6, 54, 3, 1, 0.18);
+    glint(ctx, 11, 54, 3, 1, 0.18);
+    for (const x of [3, 9, 16, 23]) {
+      shadow(ctx, x, 44, 1, 13, 0.15);
+      glint(ctx, x + 1, 45, 1, 11, 0.09);
+    }
+    // Sleeves (44,22..60,34) + double-piped cuffs + clasped forearm bridge (40,38..60,46)
+    fillDither(ctx, rand, sleevePal, 44, 22, 16, 12);
+    px(ctx, 44, 31, shade(cuffHex, 20), 16, 1);
+    px(ctx, 44, 32, cuffHex, 16, 1);
+    px(ctx, 44, 33, shade(cuffHex, -26), 16, 1);
+    fillDither(ctx, rand, sleevePal, 40, 38, 20, 8);
+    px(ctx, 40, 42, shade(cuffHex, -22), 20, 1);
+    px(ctx, 40, 43, cuffHex, 20, 1);
+    px(ctx, 40, 44, shade(cuffHex, 18), 20, 1);
+    if (gloveHex) {
+      px(ctx, 46, 42, shade(gloveHex, -18), 4, 4);
+      px(ctx, 46, 42, gloveHex, 4, 3);
+      px(ctx, 47, 42, shade(gloveHex, 20), 2, 2);
+      shadow(ctx, 47, 44, 2, 1, 0.25);
+    }
+  };
+
+  const paintBelt = (beltHex: string, buckleHex: string, y = 51) => {
+    px(ctx, 0, y, shade(beltHex, -28), 28, 3);
+    px(ctx, 0, y, beltHex, 28, 2);
+    px(ctx, 0, y, shade(beltHex, 18), 28, 1);
+    for (let x = 2; x < 28; x += 4) px(ctx, x, y + 1, shade(beltHex, 26), 1, 1);
+    px(ctx, 8, y, shade(buckleHex, -26), 4, 3);
+    px(ctx, 9, y, buckleHex, 2, 2);
+    px(ctx, 9, y, shade(buckleHex, 32), 1, 1);
+    px(ctx, 9, y + 1, '#3a2b14', 1, 1);
+    // Sync inner body belt too (22, 30)
+    px(ctx, 16, 30, beltHex, 28, 2);
+    px(ctx, 24, 30, buckleHex, 4, 2);
+  };
+
+  const paintCap = (crownHex: string, bandHex: string, browHeight = 3, frontEmblem?: string) => {
+    const pal = [crownHex, shade(crownHex, -14), shade(crownHex, 12)] as const;
+    fillDither(ctx, rand, pal, 32, 0, 32, 8);
+    fillDither(ctx, rand, pal, 32, 8, 32, browHeight);
+    glint(ctx, 41, 8, 6, 1, 0.16);
+    const bandY = 8 + browHeight - 1;
+    px(ctx, 32, bandY, shade(bandHex, -22), 32, 1);
+    px(ctx, 32, bandY - 1, bandHex, 32, 1);
+    if (frontEmblem) {
+      px(ctx, 42, 8, shade(frontEmblem, -26), 4, 3);
+      px(ctx, 43, 9, frontEmblem, 2, 2);
+      px(ctx, 43, 9, '#ffffff', 1, 1);
+    }
+  };
+
+  switch (spec.id) {
+    case 'master_miner': {
+      // Slate denim mining overalls over charcoal shirt + glowing headlamp yellow hard hat
+      paintBaseUniform('#2c323b', ['#314357', '#293848', '#3a4e64'], '#1c1917', ['#343b45', '#2a3038'], '#d97706', '#4a3525');
+      // Brass shoulder straps & apron bib
+      px(ctx, 7, 44, '#3a4e64', 6, 8);
+      px(ctx, 7, 44, BRASS[1], 1, 7);
+      px(ctx, 12, 44, BRASS[1], 1, 7);
+      px(ctx, 7, 49, BRASS_HI, 1, 1);
+      px(ctx, 12, 49, BRASS_HI, 1, 1);
+      // Coal smudge & chest nugget pocket
+      px(ctx, 8, 46, '#1f2937', 4, 2);
+      px(ctx, 9, 46, '#facc15', 2, 1);
+      paintBelt('#422a16', BRASS_HI, 51);
+      // Glowing yellow ribbed hard hat + brass headlamp over forehead
+      paintCap('#eab308', '#ca8a04', 4);
+      px(ctx, 42, 8, '#374151', 4, 3);
+      px(ctx, 43, 9, '#fef08a', 2, 2);
+      break;
+    }
+
+    case 'road_engineer': {
+      // Navy work trousers/shirt + bright high-vis lime safety vest w/ silver reflective rails + orange hard hat
+      paintBaseUniform('#1e3a5f', ['#1e293b', '#263449', '#192231'], '#292524', ['#1e3a5f', '#284973'], '#f97316', '#78350f');
+      // High-vis lime vest across torso + back
+      fillDither(ctx, rand, ['#84cc16', '#65a30d', '#a3e635'], 6, 44, 8, 10);
+      fillDither(ctx, rand, ['#84cc16', '#65a30d'], 20, 44, 8, 10);
+      // Silver reflective rail stripes on front & back
+      px(ctx, 6, 47, '#e2e8f0', 8, 1);
+      px(ctx, 6, 51, '#e2e8f0', 8, 1);
+      px(ctx, 8, 44, '#f8fafc', 1, 10);
+      px(ctx, 11, 44, '#f8fafc', 1, 10);
+      px(ctx, 20, 47, '#e2e8f0', 8, 1);
+      paintBelt('#334155', '#38bdf8', 53);
+      // Safety orange helmet + cyan visor stripe
+      paintCap('#ea580c', '#c2410c', 4, '#38bdf8');
+      px(ctx, 40, 11, '#1e293b', 8, 1);
+      break;
+    }
+
+    case 'landscape_architect': {
+      // Quilted moss-sage field jacket, terracotta seed pouches & cream rolled sleeves
+      paintBaseUniform('#fef3c7', ['#3f6212', '#365314', '#4d7c0f'], '#451a03', ['#d6ccb8', '#c8bc9e'], '#84cc16');
+      // Criss-cross linen harness + terracotta seed pockets
+      px(ctx, 7, 44, '#d6c7a9', 1, 8);
+      px(ctx, 12, 44, '#d6c7a9', 1, 8);
+      px(ctx, 9, 44, '#bef264', 2, 2); // mossy neck kerchief
+      px(ctx, 6, 53, '#9a3412', 3, 4);
+      px(ctx, 11, 53, '#9a3412', 3, 4);
+      paintBelt('#5c3d1e', '#a3e635', 51);
+      // Earthy green sun-cap w/ blossom badge
+      paintCap('#4d7c0f', '#a16207', 3, '#f472b6');
+      break;
+    }
+
+    case 'redstone_machinist': {
+      // Oil-dark tinkerer trenchcoat, glowing redstone chest core & copper brass goggles on forehead
+      paintBaseUniform('#374151', ['#1f2937', '#181f29', '#2b3544'], '#111827', ['#2b3544', '#1f2937'], '#ef4444', '#991b1b');
+      // Redstone copper harness straps
+      px(ctx, 7, 44, '#b45309', 1, 8);
+      px(ctx, 12, 44, '#b45309', 1, 8);
+      // Glowing redstone capacitor gauge on chest
+      px(ctx, 8, 45, '#451a03', 4, 4);
+      px(ctx, 9, 46, '#dc2626', 2, 2);
+      px(ctx, 9, 46, '#fca5a5', 1, 1);
+      paintBelt('#78350f', '#ef4444', 51);
+      // Brass cap + forehead welding goggles (dual cyan lenses bridged in brass!)
+      paintCap('#7f1d1d', '#b45309', 3);
+      px(ctx, 32, 10, '#374151', 32, 1);
+      px(ctx, 40, 9, BRASS[1], 8, 3);
+      px(ctx, 41, 10, '#38bdf8', 2, 2);
+      px(ctx, 45, 10, '#38bdf8', 2, 2);
+      px(ctx, 41, 10, '#e0f2fe', 1, 1);
+      px(ctx, 45, 10, '#e0f2fe', 1, 1);
+      break;
+    }
+
+    case 'lumberjack': {
+      // Classic crimson-and-black buffalo plaid flannel shirt + leather suspenders + pine-green trousers!
+      paintBaseUniform('#991b1b', ['#1f3d2b', '#183022', '#264b35'], '#3b2312', ['#b91c1c', '#1c1917'], '#d97706', '#5c3d1e');
+      // Buffalo plaid grid on chest (6..13, 44..51), sides, back & sleeves
+      const drawPlaid = (x0: number, y0: number, w: number, h: number) => {
+        for (let y = y0; y < y0 + h; y++) {
+          for (let x = x0; x < x0 + w; x++) {
+            const gx = Math.floor(x / 2) % 2;
+            const gy = Math.floor(y / 2) % 2;
+            px(ctx, x, y, gx === gy ? '#b91c1c' : gx === 1 ? '#7f1d1d' : '#18181b');
+          }
+        }
+      };
+      drawPlaid(0, 44, 28, 9);
+      drawPlaid(44, 26, 16, 7);
+      drawPlaid(40, 42, 20, 4);
+      // Heavy leather suspenders + brass buckles
+      px(ctx, 7, 44, '#5c3d1e', 1, 8);
+      px(ctx, 12, 44, '#5c3d1e', 1, 8);
+      px(ctx, 7, 50, BRASS_HI, 1, 1);
+      px(ctx, 12, 50, BRASS_HI, 1, 1);
+      paintBelt('#3c2415', BRASS_HI, 52);
+      // Fur-trimmed crimson trapper cap with ear flaps down sides
+      paintCap('#b91c1c', '#451a03', 3);
+      px(ctx, 32, 10, '#d6b48a', 32, 2); // furry brow trim
+      px(ctx, 37, 11, '#7c2d12', 3, 4); // right ear flap
+      px(ctx, 48, 11, '#7c2d12', 3, 4); // left ear flap
+      break;
+    }
+
+    case 'quartermaster': {
+      // Crisp navy guild coat with diagonal leather courier satchel strap & emerald seal clasp
+      paintBaseUniform('#f1f5f9', ['#1e293b', '#273549', '#17202e'], '#1c1917', ['#273549', '#1e293b'], '#fbbf24');
+      // Open crimson lapels showing ivory collared shirt
+      px(ctx, 9, 44, '#f8fafc', 2, 6);
+      px(ctx, 8, 44, '#b91c1c', 1, 7);
+      px(ctx, 11, 44, '#b91c1c', 1, 7);
+      // Diagonal courier satchel strap + emerald wax seal
+      for (let i = 0; i < 8; i++) {
+        px(ctx, 6 + i, 44 + i, '#78350f', 2, 1);
+      }
+      px(ctx, 9, 47, '#10b981', 2, 2);
+      paintBelt('#451a03', BRASS_HI, 51);
+      paintCap('#1e293b', '#b91c1c', 3, '#fbbf24');
+      break;
+    }
+
+    case 'shipwright': {
+      // Horizontal navy/white Breton striped sailor shirt under waxed teal harbor coat + officer cap
+      paintBaseUniform('#f8fafc', ['#164e63', '#0e7490', '#155e75'], '#1c1917', ['#f8fafc', '#1e3a8a'], '#f8fafc');
+      // Sailor stripes on inner chest & cuffs/sleeves
+      for (let y = 44; y <= 50; y++) {
+        px(ctx, 8, y, y % 2 === 0 ? '#f8fafc' : '#1e3a8a', 4, 1);
+      }
+      for (let y = 26; y < 33; y++) {
+        px(ctx, 44, y, y % 2 === 0 ? '#f8fafc' : '#1e3a8a', 16, 1);
+      }
+      for (let y = 42; y < 46; y++) {
+        px(ctx, 40, y, y % 2 === 0 ? '#f8fafc' : '#1e3a8a', 20, 1);
+      }
+      paintBelt('#a16207', BRASS_HI, 51);
+      // White naval captain cap crown with dark visor rim & gold anchor dot
+      paintCap('#f8fafc', '#0f172a', 3, '#eab308');
+      px(ctx, 40, 10, '#0f172a', 8, 1);
+      break;
+    }
+
+    case 'master_baker': {
+      // Crisp double-breasted white chef jacket + crimson neckerchief + warm tan flour apron + chef toque
+      paintBaseUniform('#ffffff', ['#f8fafc', '#f1f5f9', '#e2e8f0'], '#3f2e21', ['#ffffff', '#e2e8f0'], '#dc2626');
+      // Crimson neckerchief knot at collar
+      px(ctx, 8, 44, '#dc2626', 4, 2);
+      px(ctx, 9, 46, '#b91c1c', 2, 2);
+      // Double-breasted button rows
+      for (const y of [47, 49, 51]) {
+        px(ctx, 8, y, '#475569', 1, 1);
+        px(ctx, 11, y, '#475569', 1, 1);
+      }
+      // Warm tan flour apron lower half
+      fillDither(ctx, rand, ['#d9a05b', '#e5b270', '#c88c48'], 6, 52, 8, 10);
+      paintBelt('#b45309', '#f8fafc', 51);
+      // Tall crisp white pleated toque band
+      paintCap('#ffffff', '#e2e8f0', 4);
+      for (const pxX of [41, 43, 45]) {
+        px(ctx, pxX, 8, '#cbd5e1', 1, 3);
+      }
+      break;
+    }
+
+    case 'town_banker': {
+      // Tailored emerald waistcoat + crimson tie + gold pocket-watch chain + silk top-hat band & brass monocle!
+      paintBaseUniform('#f8fafc', ['#064e3b', '#065f46', '#047857'], '#18181b', ['#064e3b', '#054434'], '#fbbf24');
+      // White vest triangle + red cravat tie
+      px(ctx, 8, 44, '#f8fafc', 4, 5);
+      px(ctx, 9, 44, '#dc2626', 2, 6);
+      // Diagonal gold watch chain
+      px(ctx, 7, 50, '#fbbf24', 2, 1);
+      px(ctx, 9, 51, '#facc15', 2, 1);
+      px(ctx, 11, 50, '#fbbf24', 2, 1);
+      paintBelt('#18181b', '#fbbf24', 52);
+      // Dark silk hat band w/ emerald ribbon + brass monocle frame over eye!
+      paintCap('#18181b', '#10b981', 3, '#fbbf24');
+      // Brass monocle ring around right eye (x=41..42, y=12..13) + drop chain
+      px(ctx, 41, 12, '#fbbf24', 2, 1);
+      px(ctx, 40, 13, '#fbbf24', 1, 3);
+      px(ctx, 43, 13, '#fbbf24', 1, 1);
+      px(ctx, 41, 14, '#f59e0b', 2, 1);
+      break;
+    }
+
+    case 'postal_carrier': {
+      // Cobalt postman uniform + crisp airmail red-white-blue trim + diagonal brown leather mailbag strap
+      paintBaseUniform('#e0f2fe', ['#1d4ed8', '#2563eb', '#1e40af'], '#1e293b', ['#2563eb', '#1d4ed8'], '#f8fafc');
+      // Airmail stripes on forearms
+      px(ctx, 40, 42, '#ef4444', 20, 1);
+      px(ctx, 40, 43, '#f8fafc', 20, 1);
+      px(ctx, 40, 44, '#1d4ed8', 20, 1);
+      // Diagonal leather mailbag strap
+      for (let i = 0; i < 8; i++) {
+        px(ctx, 13 - i, 44 + i, '#78350f', 2, 1);
+      }
+      px(ctx, 8, 45, '#f8fafc', 4, 2); // crisp collar
+      paintBelt('#451a03', '#f8fafc', 52);
+      paintCap('#1d4ed8', '#e0f2fe', 3, '#ef4444');
+      break;
+    }
+
+    case 'beekeeper': {
+      // Quilted cream canvas bee suit + honey-amber sash + delicate veil mesh weave over face
+      paintBaseUniform('#fef3c7', ['#efe4c8', '#e7d8b5', '#f5ebd1'], '#5c3d1e', ['#efe4c8', '#dfcfa8'], '#f59e0b', '#78350f');
+      // Honey-comb pocket & gold sash
+      px(ctx, 7, 46, '#f59e0b', 6, 3);
+      px(ctx, 9, 46, '#fde047', 2, 2);
+      paintBelt('#b45309', '#facc15', 51);
+      // Warm straw crown + fine checkerboard protective face veil (keeping eyes visible!)
+      paintCap('#d9ba57', '#b45309', 3);
+      for (let y = 11; y <= 16; y++) {
+        for (let x = 40; x < 48; x++) {
+          if ((x + y) % 2 === 0 && !(y === 13 && (x === 41 || x === 46))) {
+            px(ctx, x, y, 'rgba(255,250,235,0.58)');
+          }
+        }
+      }
+      break;
+    }
+
+    case 'fisherman_captain': {
+      // Bright yellow waterproof oilskin raincoat + storm sou'wester hat + dark green rubber deck boots
+      paintBaseUniform('#1e3a8a', ['#eab308', '#ca8a04', '#facc15'], '#14532d', ['#eab308', '#ca8a04'], '#0f172a');
+      // Navy striped sweater peeking at neck + vertical storm placket buttons
+      px(ctx, 8, 44, '#1e3a8a', 4, 2);
+      px(ctx, 8, 45, '#f8fafc', 4, 1);
+      for (let y = 47; y <= 57; y += 2) {
+        px(ctx, 9, y, '#0f172a', 2, 1);
+      }
+      // Tall green sea boots (y=56..63)
+      fillDither(ctx, rand, ['#14532d', '#166534'], 0, 56, 28, 8);
+      paintBelt('#0f172a', '#94a3b8', 51);
+      paintCap('#eab308', '#1e3a8a', 4);
+      break;
+    }
+
+    case 'herbalist': {
+      // Deep forest-moss apothecary robe + diagonal leather bandolier carrying glowing red, green & cyan elixir vials
+      paintBaseUniform('#3f2e21', ['#14532d', '#166534', '#0f3d21'], '#291c12', ['#166534', '#14532d'], '#a855f7');
+      // Leather potion bandolier + 3 bright elixir vials across chest
+      for (let i = 0; i < 8; i++) {
+        px(ctx, 6 + i, 44 + i, '#5c3d1e', 2, 1);
+      }
+      px(ctx, 7, 45, '#f43f5e', 1, 2); // ruby vial
+      px(ctx, 9, 47, '#38bdf8', 1, 2); // mana vial
+      px(ctx, 11, 49, '#4ade80', 1, 2); // herb vial
+      // Plum hem embroidery
+      px(ctx, 0, 57, '#7e22ce', 28, 2);
+      paintBelt('#451a03', '#34d399', 52);
+      // Deep forest botanical hood framing head sides & brow
+      paintCap('#14532d', '#f43f5e', 3);
+      px(ctx, 38, 10, '#14532d', 2, 7);
+      px(ctx, 48, 10, '#14532d', 2, 7);
+      break;
+    }
+
+    case 'master_gardener': {
+      // Lime-olive striped overalls over warm ivory shirt + terracotta trowel apron + flower straw band
+      paintBaseUniform('#fef3c7', ['#4d7c0f', '#65a30d', '#3f6212'], '#5c3d1e', ['#fef3c7', '#fde68a'], '#65a30d');
+      // Ivory upper chest peeking cleanly around overall straps
+      fillDither(ctx, rand, ['#fef3c7', '#fde68a'], 6, 44, 8, 5);
+      px(ctx, 7, 44, '#4d7c0f', 1, 6);
+      px(ctx, 12, 44, '#4d7c0f', 1, 6);
+      px(ctx, 8, 48, '#65a30d', 4, 3);
+      // Terracotta gardening pocket at front lower apron
+      px(ctx, 7, 53, '#9a3412', 6, 4);
+      px(ctx, 9, 53, '#fbbf24', 2, 1);
+      paintBelt('#78350f', '#f472b6', 51);
+      // Straw hat crown w/ floral pink & yellow blossom dots!
+      paintCap('#d9ba57', '#65a30d', 3);
+      px(ctx, 41, 9, '#f472b6', 2, 2);
+      px(ctx, 45, 9, '#fde047', 2, 1);
+      break;
+    }
+
+    case 'siege_tinker': {
+      // Heavy riveted iron & dark-leather brigandine + burnt-orange pauldrons + steel visor helmet
+      paintBaseUniform('#334155', ['#3f2e21', '#2c2017', '#4f3a29'], '#1e293b', ['#475569', '#334155'], '#f97316', '#475569');
+      // Burnt-orange shoulder armor plates + riveted steel chest buckle
+      px(ctx, 6, 44, '#ea580c', 8, 2);
+      px(ctx, 8, 47, '#94a3b8', 4, 3);
+      px(ctx, 7, 46, '#cbd5e1', 1, 1);
+      px(ctx, 12, 46, '#cbd5e1', 1, 1);
+      // Crossbow bolt quiver tips on waist
+      px(ctx, 6, 51, '#fbbf24', 2, 3);
+      px(ctx, 12, 51, '#fbbf24', 2, 3);
+      paintBelt('#1e293b', '#f97316', 52);
+      // Riveted steel helmet + noseguard
+      paintCap('#64748b', '#ea580c', 4);
+      px(ctx, 43, 10, '#94a3b8', 2, 2);
+      break;
+    }
+
+    case 'scout_guide': {
+      // Deep-violet asymmetric ranger cloak + leather tunic + brass compass + pointed hood framing face
+      paintBaseUniform('#5c4033', ['#4c1d95', '#5b21b6', '#3b0764'], '#291c12', ['#5b21b6', '#4c1d95'], '#38bdf8');
+      // Diagonal brown leather scout chest peeking beneath cloak
+      fillDither(ctx, rand, ['#5c4033', '#6b4b3c'], 6, 49, 8, 12);
+      for (let i = 0; i < 8; i++) {
+        px(ctx, 6 + i, 44 + Math.floor(i * 0.7), '#4c1d95', 8 - i, 1);
+      }
+      px(ctx, 9, 46, '#fbbf24', 2, 2); // compass brooch
+      paintBelt('#3b2312', '#38bdf8', 51);
+      // Full violet ranger hood wrapping sides/back/forehead
+      paintCap('#4c1d95', '#38bdf8', 3);
+      px(ctx, 32, 8, '#4c1d95', 8, 9);
+      px(ctx, 48, 8, '#4c1d95', 16, 9);
+      px(ctx, 40, 8, '#5b21b6', 8, 3);
+      break;
+    }
+
+    case 'archivist': {
+      // Ink-navy & burgundy academic scholar robe with vertical stole + gold wire spectacles over eyes!
+      paintBaseUniform('#f3e8d2', ['#1e3a5f', '#172d4a', '#264875'], '#271a12', ['#1e3a5f', '#172d4a'], '#fbbf24');
+      // Wide burgundy scholar stole down left & right chest
+      px(ctx, 7, 44, '#7f1d1d', 2, 16);
+      px(ctx, 11, 44, '#7f1d1d', 2, 16);
+      px(ctx, 9, 44, '#f5ebd6', 2, 5);
+      // Quill feather tip & ink pouch
+      px(ctx, 12, 46, '#f8fafc', 1, 3);
+      paintBelt('#7f1d1d', '#fbbf24', 52);
+      // Velvet plum cap + crisp gold spectacles around eyes!
+      paintCap('#581c87', '#fbbf24', 3);
+      px(ctx, 40, 12, '#fbbf24', 3, 1);
+      px(ctx, 43, 12, '#d97706', 2, 1);
+      px(ctx, 45, 12, '#fbbf24', 3, 1);
+      px(ctx, 40, 13, '#fbbf24', 1, 2);
+      px(ctx, 43, 13, '#fbbf24', 2, 1);
+      px(ctx, 47, 13, '#fbbf24', 1, 2);
+      break;
+    }
+
+    default: {
+      // Midnight-indigo arcane mantle + glowing lavender rune motifs + silver moon clasp + gilded crown band
+      paintBaseUniform('#312e81', ['#1e1b4b', '#272262', '#312e81'], '#1e1b4b', ['#312e81', '#1e1b4b'], '#c084fc');
+      // Arcane lavender V-stole + silver moon clasp
+      px(ctx, 7, 44, '#6d28d9', 1, 14);
+      px(ctx, 12, 44, '#6d28d9', 1, 14);
+      px(ctx, 9, 46, '#e2e8f0', 2, 2);
+      // Glowing rune stars along skirt hem
+      for (const [rx, ry] of [[7, 56], [11, 58], [9, 60], [22, 56], [25, 59]]) {
+        px(ctx, rx, ry, '#c084fc', 1, 1);
+        px(ctx, rx, ry - 1, '#f5d0fe', 1, 1);
+      }
+      // Potion flasks on waist belt
+      paintBelt('#4c1d95', '#e879f9', 51);
+      px(ctx, 6, 52, '#38bdf8', 2, 2);
+      px(ctx, 12, 52, '#e879f9', 2, 2);
+      // Midnight-indigo enchanter crown w/ glowing amethyst gem
+      paintCap('#1e1b4b', '#c084fc', 3, '#f5d0fe');
+      break;
+    }
   }
-  // Apron & collar accent
-  fillDither(ctx, rand, accentPal, 18, 22, 12, 14);
-  fillDither(ctx, rand, accentPal, 4, 38, 10, 14);
-  shadow(ctx, 18, 22, 12, 1, 0.22);
-  shadow(ctx, 4, 51, 10, 1, 0.25);
-  // Stitched belt & sash
-  px(ctx, 16, 30, trimDark, 28, 3);
-  px(ctx, 16, 30, spec.trimHex, 28, 2);
-  px(ctx, 16, 30, trimHi, 28, 1);
-  px(ctx, 0, 42, spec.trimHex, 28, 2);
-  px(ctx, 0, 42, trimHi, 28, 1);
-  // Ornate belt buckle
-  px(ctx, 21, 29, BRASS_DARK, 4, 4);
-  px(ctx, 21, 29, BRASS_HI, 3, 2);
-  px(ctx, 22, 30, '#3a2b14', 2, 2);
-  // Guild hat / headband UV (32,0)-(64,7)
-  fillDither(ctx, rand, accentPal, 32, 0, 32, 5);
-  px(ctx, 32, 5, spec.trimHex, 32, 2);
-  px(ctx, 32, 5, trimHi, 32, 1);
-  // Sleeve cuffs UV (40,32)-(56,35)
-  px(ctx, 40, 32, trimDark, 16, 3);
-  px(ctx, 40, 32, spec.trimHex, 16, 2);
-  px(ctx, 40, 32, trimHi, 16, 1);
 }
 
 /* ─────────────────────────── Workforce Codex Tome (16×16) ─────────────────────────── */

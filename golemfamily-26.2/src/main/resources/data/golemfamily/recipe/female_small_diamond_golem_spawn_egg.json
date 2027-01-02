@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "golemfamily:small_diamond_golem_spawn_egg",
+    "minecraft:pink_dye"
+  ],
+  "result": {
+    "id": "golemfamily:female_small_diamond_golem_spawn_egg",
+    "count": 1
+  }
+}

@@ -25,8 +25,8 @@ test('TOP_NAV_ITEMS stays at exactly 12 destinations', () => {
   assert.equal(TOP_NAV_ITEMS.length, 12);
 });
 
-test('MOD_GUIDE_RECIPES matches all 82 on-disk MC 26.2 recipe JSON files verbatim', () => {
-  assert.equal(TOTAL_GUIDE_RECIPE_COUNT, 82);
+test('MOD_GUIDE_RECIPES matches all 302 on-disk MC 26.2 recipe JSON files verbatim', () => {
+  assert.equal(TOTAL_GUIDE_RECIPE_COUNT, 302);
   let verifiedCount = 0;
 
   for (const modId of MOD_IDS) {
@@ -55,7 +55,7 @@ test('MOD_GUIDE_RECIPES matches all 82 on-disk MC 26.2 recipe JSON files verbati
     }
   }
 
-  assert.equal(verifiedCount, 82);
+  assert.equal(verifiedCount, 302);
 });
 
 test('MOD_GUIDE_CHAPTERS covers intro + all 11 mods with valid recipeId and in-game book entries', () => {
@@ -146,7 +146,7 @@ test('All 5 new in-game visual 3x3 recipe screens exist and render real ItemStac
   }
 });
 
-test('All 82 web Guide Book recipes resolve to real copied PNG textures or double bed specs', () => {
+test('All 302 web Guide Book recipes resolve to real copied PNG textures or double bed specs', () => {
   for (const modId of MOD_IDS) {
     for (const r of MOD_GUIDE_RECIPES[modId] ?? []) {
       const vis = resolveModRecipeVisual(r.resultId);

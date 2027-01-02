@@ -1,10 +1,10 @@
 // Auto-extracted verbatim from all 11 on-disk MC 26.2 recipe JSON directories.
-// Verified total: 82 crafting recipes.
+// Verified total: 302 crafting recipes.
 
 export interface RawGuideRecipe {
   id: string;
   modId: string;
-  type: "shaped" | "shapeless";
+  type: 'shaped' | 'shapeless';
   category: string;
   group?: string;
   pattern?: string[];
@@ -16,7 +16,3101 @@ export interface RawGuideRecipe {
 
 export const MOD_GUIDE_RECIPES: Readonly<Record<string, readonly RawGuideRecipe[]>> = {
   "villagergender": [],
-  "golemfamily": [],
+  "golemfamily": [
+    {
+      "id": "amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:amethyst_shard",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:amethyst_shard",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:bronze_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:coal",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:copper_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:diamond",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:emerald",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:gold_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:iron_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:lapis_lazuli",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:netherite_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:quartz",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:redstone",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:rose_gold_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "baby_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        " O ",
+        " E "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:starforge_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:baby_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:amethyst_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "golemfamily:bronze_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:coal_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:copper_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:diamond_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:emerald_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:gold_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:iron_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:lapis_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:netherite_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:quartz_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "minecraft:redstone_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "golemfamily:rose_gold_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "big_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        " E ",
+        " B "
+      ],
+      "key": {
+        "B": "golemfamily:starforge_block",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:big_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "bronze_block",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "building",
+      "pattern": [
+        "III",
+        "III",
+        "III"
+      ],
+      "key": {
+        "I": "golemfamily:bronze_ingot"
+      },
+      "resultId": "golemfamily:bronze_block",
+      "resultCount": 1
+    },
+    {
+      "id": "bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:bronze_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "bronze_ingot",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "minecraft:copper_ingot",
+        "minecraft:iron_ingot",
+        "minecraft:coal"
+      ],
+      "resultId": "golemfamily:bronze_ingot",
+      "resultCount": 2
+    },
+    {
+      "id": "bronze_ingot_from_block",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:bronze_block"
+      ],
+      "resultId": "golemfamily:bronze_ingot",
+      "resultCount": 9
+    },
+    {
+      "id": "coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:coal",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:copper_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:diamond",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:emerald",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:amethyst_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_amethyst_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_bronze_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_coal_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_copper_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_diamond_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_emerald_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_iron_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_lapis_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_netherite_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_quartz_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_redstone_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_rose_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_baby_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_starforge_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_baby_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_amethyst_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_bronze_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_coal_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_copper_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_diamond_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_emerald_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_iron_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_lapis_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_netherite_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_quartz_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_redstone_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_rose_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_big_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_starforge_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_big_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:bronze_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:coal_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:copper_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:diamond_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:emerald_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:iron_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:lapis_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_amethyst_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_bronze_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_coal_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_copper_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_diamond_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_emerald_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_iron_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_lapis_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_netherite_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_quartz_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_redstone_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_rose_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_large_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_starforge_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_large_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:netherite_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:quartz_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:redstone_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:rose_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_amethyst_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_bronze_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_coal_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_copper_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_diamond_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_emerald_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_iron_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_lapis_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_netherite_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_quartz_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_redstone_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_rose_gold_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_small_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_starforge_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_small_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "female_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:starforge_golem_spawn_egg",
+        "minecraft:pink_dye"
+      ],
+      "resultId": "golemfamily:female_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:gold_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "golem_command_baton",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "equipment",
+      "pattern": [
+        "  G",
+        " C ",
+        "S  "
+      ],
+      "key": {
+        "G": "minecraft:gold_nugget",
+        "C": "minecraft:copper_ingot",
+        "S": "minecraft:stick"
+      },
+      "resultId": "golemfamily:golem_command_baton",
+      "resultCount": 1
+    },
+    {
+      "id": "iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:iron_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:lapis_lazuli",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:amethyst_block",
+        "O": "minecraft:amethyst_shard",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "golemfamily:bronze_block",
+        "O": "golemfamily:bronze_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:coal_block",
+        "O": "minecraft:coal",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:copper_block",
+        "O": "minecraft:copper_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:diamond_block",
+        "O": "minecraft:diamond",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:emerald_block",
+        "O": "minecraft:emerald",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:gold_block",
+        "O": "minecraft:gold_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:iron_block",
+        "O": "minecraft:iron_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:lapis_block",
+        "O": "minecraft:lapis_lazuli",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:netherite_block",
+        "O": "minecraft:netherite_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:quartz_block",
+        "O": "minecraft:quartz",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "minecraft:redstone_block",
+        "O": "minecraft:redstone",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "golemfamily:rose_gold_block",
+        "O": "golemfamily:rose_gold_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "large_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        "BPB",
+        "OEO",
+        "BBB"
+      ],
+      "key": {
+        "B": "golemfamily:starforge_block",
+        "O": "golemfamily:starforge_ingot",
+        "P": "minecraft:carved_pumpkin",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:large_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:amethyst_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_amethyst_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_bronze_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_coal_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_copper_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_diamond_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_emerald_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_iron_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_lapis_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_netherite_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_quartz_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_redstone_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_rose_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_baby_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:baby_starforge_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_baby_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_amethyst_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_bronze_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_coal_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_copper_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_diamond_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_emerald_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_iron_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_lapis_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_netherite_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_quartz_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_redstone_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_rose_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_big_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:big_starforge_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_big_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:bronze_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:coal_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:copper_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:diamond_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:emerald_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:iron_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:lapis_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_amethyst_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_bronze_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_coal_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_copper_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_diamond_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_emerald_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_iron_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_lapis_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_netherite_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_quartz_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_redstone_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_rose_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_large_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:large_starforge_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_large_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:netherite_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:quartz_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:redstone_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:rose_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_amethyst_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_bronze_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_coal_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_copper_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_diamond_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_emerald_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_iron_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_lapis_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_netherite_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_quartz_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_redstone_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_rose_gold_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_small_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:small_starforge_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_small_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "male_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:starforge_golem_spawn_egg",
+        "minecraft:blue_dye"
+      ],
+      "resultId": "golemfamily:male_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:netherite_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:quartz",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:redstone",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "rose_gold_block",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "building",
+      "pattern": [
+        "III",
+        "III",
+        "III"
+      ],
+      "key": {
+        "I": "golemfamily:rose_gold_ingot"
+      },
+      "resultId": "golemfamily:rose_gold_block",
+      "resultCount": 1
+    },
+    {
+      "id": "rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:rose_gold_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "rose_gold_ingot",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "minecraft:gold_ingot",
+        "minecraft:copper_ingot",
+        "minecraft:redstone"
+      ],
+      "resultId": "golemfamily:rose_gold_ingot",
+      "resultCount": 2
+    },
+    {
+      "id": "rose_gold_ingot_from_block",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:rose_gold_block"
+      ],
+      "resultId": "golemfamily:rose_gold_ingot",
+      "resultCount": 9
+    },
+    {
+      "id": "small_amethyst_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:amethyst_shard",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_amethyst_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_bronze_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:bronze_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_bronze_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_coal_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:coal",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_coal_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_copper_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:copper_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_copper_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_diamond_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:diamond",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_diamond_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_emerald_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:emerald",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_emerald_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:gold_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_iron_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:iron_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_iron_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_lapis_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:lapis_lazuli",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_lapis_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_netherite_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:netherite_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_netherite_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_quartz_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:quartz",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_quartz_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_redstone_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "minecraft:redstone",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_redstone_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_rose_gold_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:rose_gold_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_rose_gold_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "small_starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO"
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:starforge_ingot",
+        "E": "minecraft:egg"
+      },
+      "resultId": "golemfamily:small_starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "starforge_block",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "building",
+      "pattern": [
+        "III",
+        "III",
+        "III"
+      ],
+      "key": {
+        "I": "golemfamily:starforge_ingot"
+      },
+      "resultId": "golemfamily:starforge_block",
+      "resultCount": 1
+    },
+    {
+      "id": "starforge_golem_spawn_egg",
+      "modId": "golemfamily",
+      "type": "shaped",
+      "category": "misc",
+      "pattern": [
+        " P ",
+        "OEO",
+        " F "
+      ],
+      "key": {
+        "P": "minecraft:carved_pumpkin",
+        "O": "golemfamily:starforge_ingot",
+        "E": "minecraft:egg",
+        "F": "minecraft:poppy"
+      },
+      "resultId": "golemfamily:starforge_golem_spawn_egg",
+      "resultCount": 1
+    },
+    {
+      "id": "starforge_ingot",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "minecraft:netherite_ingot",
+        "minecraft:diamond",
+        "minecraft:gold_ingot",
+        "minecraft:lapis_lazuli"
+      ],
+      "resultId": "golemfamily:starforge_ingot",
+      "resultCount": 1
+    },
+    {
+      "id": "starforge_ingot_from_block",
+      "modId": "golemfamily",
+      "type": "shapeless",
+      "category": "misc",
+      "ingredients": [
+        "golemfamily:starforge_block"
+      ],
+      "resultId": "golemfamily:starforge_ingot",
+      "resultCount": 9
+    }
+  ],
   "builder_villager": [
     {
       "id": "builder_guide",
@@ -1470,4 +4564,7 @@ export const MOD_GUIDE_RECIPES: Readonly<Record<string, readonly RawGuideRecipe[
   ]
 };
 
-export const TOTAL_GUIDE_RECIPE_COUNT = 82;
+export const TOTAL_GUIDE_RECIPE_COUNT = Object.values(MOD_GUIDE_RECIPES).reduce(
+  (sum, list) => sum + list.length,
+  0,
+);

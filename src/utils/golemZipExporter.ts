@@ -8,7 +8,14 @@ import {
   buildConvertedFemaleGolemCanvas,
 } from './golemUvConverter';
 import { GOLEM_ORES, createRecoloredGolemCanvas } from './golemVariants';
-import { GOLEM_SPAWN_EGGS, createGolemSpawnEggCanvas } from './golemSpawnEggs';
+import { ALL_GOLEM_SPAWN_EGGS, createGolemSpawnEggCanvas } from './golemSpawnEggs';
+import {
+  GOLEM_ALLOYS,
+  GOLEM_COMMAND_BATON_ID,
+  buildAlloyBlockRgba,
+  buildAlloyIngotRgba,
+  buildCommandBatonRgba,
+} from './golemAlloysAndJobs';
 import type { ModZipManifest, ZipEntryGroup, ZipManifestEntry } from './zipExporter';
 
 const textEncoder = new TextEncoder();
@@ -184,7 +191,7 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
     }
   }
 
-  // Bundle all 30 ore variant textures (10 non-iron ores × male/female/baby)
+  // Bundle all 39 ore & alloy variant textures (13 non-iron ores/alloys × male/female/baby)
   // so both the standalone Golem Family ZIP and the combined All-in-One Suite JAR include them!
   const variantDir = `${textureDir}/variants`;
   for (const ore of GOLEM_ORES) {
@@ -208,10 +215,11 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
     }
   }
 
-  // Bundle all 55 Ore Golem Spawn Egg item textures (16×16 pixel PNGs)
+  // Bundle all 210 Ore & Alloy Golem Spawn Egg item textures (70 core + 70 Male + 70 Female, 16×16 pixel PNGs)
   const itemTexDir = `src/main/resources/assets/${modId}/textures/item`;
-  for (const egg of GOLEM_SPAWN_EGGS) {
-    const eggCanvas = createGolemSpawnEggCanvas(egg.oreId, egg.tier);
+  const blockTexDir = `src/main/resources/assets/${modId}/textures/block`;
+  for (const egg of ALL_GOLEM_SPAWN_EGGS) {
+    const eggCanvas = createGolemSpawnEggCanvas(egg.oreId, egg.tier, egg.gender);
     const eggBlob = await canvasToBlob(eggCanvas);
     entries.push({
       path: `${itemTexDir}/${egg.itemId}.png`,
@@ -225,6 +233,63 @@ export async function buildGolemZipManifest(config: GolemModConfig): Promise<Mod
       dimensions: '16×16 px',
     });
   }
+
+  const rgbaToCanvas16 = (rgba: Uint8ClampedArray): HTMLCanvasElement => {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const img = ctx.createImageData(16, 16);
+      img.data.set(rgba);
+      ctx.putImageData(img, 0, 0);
+    }
+    return c;
+  };
+
+  for (const alloy of GOLEM_ALLOYS) {
+    const ingotCanvas = rgbaToCanvas16(buildAlloyIngotRgba(alloy));
+    const ingotBlob = await canvasToBlob(ingotCanvas);
+    entries.push({
+      path: `${itemTexDir}/${alloy.ingotId}.png`,
+      name: `${alloy.ingotId}.png`,
+      group: 'texture',
+      kind: 'png',
+      sizeBytes: ingotBlob.size,
+      description: `${alloy.ingotLabel} (16×16 px item texture).`,
+      blob: ingotBlob,
+      previewDataUrl: ingotCanvas.toDataURL('image/png'),
+      dimensions: '16×16 px',
+    });
+
+    const blockCanvas = rgbaToCanvas16(buildAlloyBlockRgba(alloy));
+    const blockBlob = await canvasToBlob(blockCanvas);
+    entries.push({
+      path: `${blockTexDir}/${alloy.blockId}.png`,
+      name: `${alloy.blockId}.png`,
+      group: 'texture',
+      kind: 'png',
+      sizeBytes: blockBlob.size,
+      description: `${alloy.blockLabel} (16×16 px block texture).`,
+      blob: blockBlob,
+      previewDataUrl: blockCanvas.toDataURL('image/png'),
+      dimensions: '16×16 px',
+    });
+  }
+
+  const batonCanvas = rgbaToCanvas16(buildCommandBatonRgba());
+  const batonBlob = await canvasToBlob(batonCanvas);
+  entries.push({
+    path: `${itemTexDir}/${GOLEM_COMMAND_BATON_ID}.png`,
+    name: `${GOLEM_COMMAND_BATON_ID}.png`,
+    group: 'texture',
+    kind: 'png',
+    sizeBytes: batonBlob.size,
+    description: 'Golem Command Baton (16×16 px handheld tool texture).',
+    blob: batonBlob,
+    previewDataUrl: batonCanvas.toDataURL('image/png'),
+    dimensions: '16×16 px',
+  });
 
   // Generate 128x128 Fabric mod icon.png
   const iconCanvas = createGolemIconCanvas();

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BPB",
+    "OEO",
+    "BBB"
+  ],
+  "key": {
+    "B": "golemfamily:starforge_block",
+    "O": "golemfamily:starforge_ingot",
+    "P": "minecraft:carved_pumpkin",
+    "E": "minecraft:egg"
+  },
+  "result": {
+    "id": "golemfamily:large_starforge_golem_spawn_egg",
+    "count": 1
+  }
+}

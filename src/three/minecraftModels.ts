@@ -55,6 +55,8 @@ export function createMinecraftBox(
 export interface ArticulatedModel {
   group: THREE.Group;
   head: THREE.Group;
+  rightArm?: THREE.Mesh;
+  leftArm?: THREE.Mesh;
   overlayGroup?: THREE.Group;
   hatBrim?: THREE.Mesh;
   nametagAnchorY: number;

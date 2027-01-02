@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "OEO"
+  ],
+  "key": {
+    "P": "minecraft:carved_pumpkin",
+    "O": "minecraft:redstone",
+    "E": "minecraft:egg"
+  },
+  "result": {
+    "id": "golemfamily:small_redstone_golem_spawn_egg",
+    "count": 1
+  }
+}

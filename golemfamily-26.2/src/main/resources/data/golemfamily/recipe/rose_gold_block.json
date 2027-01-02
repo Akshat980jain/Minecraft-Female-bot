@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "III",
+    "III",
+    "III"
+  ],
+  "key": {
+    "I": "golemfamily:rose_gold_ingot"
+  },
+  "result": {
+    "id": "golemfamily:rose_gold_block",
+    "count": 1
+  }
+}

@@ -1,5 +1,9 @@
 package com.example.golemfamily.data;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
 import java.util.UUID;
 
 public interface IronGolemFamilyAccess {
@@ -38,4 +42,36 @@ public interface IronGolemFamilyAccess {
     void golemfamily$setPoppyOffering(boolean value);
     int golemfamily$getPoppyTimer();
     void golemfamily$setPendingFather(UUID fatherId);
+
+    // Worker job & animation state
+    GolemJobRole golemfamily$getJobRole();
+    void golemfamily$setJobRole(GolemJobRole role);
+    boolean golemfamily$isWorkerActive();
+    void golemfamily$setWorkerActive(boolean active);
+    int golemfamily$getWorkTimer();
+    void golemfamily$setWorkTimer(int ticks);
+
+    BlockPos golemfamily$getWorkAnchor();
+    int golemfamily$getTargetY();
+    int golemfamily$getWorkRadius();
+    void golemfamily$setWorkAnchor(BlockPos pos, int targetY, int radius);
+
+    BlockPos golemfamily$getRouteStart();
+    BlockPos golemfamily$getRouteEnd();
+    void golemfamily$setMasonRoute(BlockPos start, BlockPos end);
+    void golemfamily$clearMasonRoute();
+
+    int golemfamily$getHaulPhase();
+    void golemfamily$setHaulPhase(int phase);
+    BlockPos golemfamily$getHaulSource();
+    BlockPos golemfamily$getHaulDest();
+    UUID golemfamily$getOwnerPlayer();
+    void golemfamily$assignHaulTask(BlockPos source, BlockPos dest, UUID ownerPlayer);
+    void golemfamily$clearHaulTask();
+
+    NonNullList<ItemStack> golemfamily$getCargoItems();
+    boolean golemfamily$isCargoDouble();
+    boolean golemfamily$isCargoTrapped();
+    Direction golemfamily$getCargoFacing();
+    void golemfamily$setCargoMeta(boolean isDouble, boolean isTrapped, Direction facing);
 }
