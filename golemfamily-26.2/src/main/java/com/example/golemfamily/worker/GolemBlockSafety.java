@@ -141,7 +141,7 @@ public final class GolemBlockSafety {
         if (b == Blocks.WATER || b == Blocks.LAVA || b == Blocks.FIRE || b == Blocks.MAGMA_BLOCK || b == Blocks.CACTUS) {
             return false;
         }
-        return state.isSolid();
+        return state.blocksMotion();
     }
 
     public static boolean isReplaceableForChest(ServerLevel level, BlockPos pos) {

@@ -16,6 +16,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 
@@ -129,11 +130,12 @@ public class GolemCommandBatonItem extends Item {
     }
 
     public static IronGolem findNearestByRole(ServerLevel level, BlockPos near, GolemJobRole role, double radius) {
-        AABB box = AABB.ofSize(near.getCenter(), radius * 2, radius, radius * 2);
+        Vec3 center = Vec3.atCenterOf(near);
+        AABB box = AABB.ofSize(center, radius * 2, radius, radius * 2);
         return level.getEntitiesOfClass(IronGolem.class, box, g -> {
             if (!g.isAlive()) return false;
             IronGolemFamilyAccess a = (IronGolemFamilyAccess) g;
             return a.golemfamily$getJobRole() == role;
-        }).stream().min(Comparator.comparingDouble(g -> g.distanceToSqr(near.getCenter()))).orElse(null);
+        }).stream().min(Comparator.comparingDouble(g -> g.distanceToSqr(center))).orElse(null);
     }
 }

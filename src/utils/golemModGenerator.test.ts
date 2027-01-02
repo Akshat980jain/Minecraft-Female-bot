@@ -289,8 +289,14 @@ test('golem breeding fixes auto-assign gender, persist NBT, solve zero-iron dead
       assert.equal(f.content.includes('EntityType.IRON_GOLEM'), false, `Unexpected EntityType.IRON_GOLEM in ${f.path}`);
       assert.equal(f.content.includes('FarmBlock'), false, `Unexpected FarmBlock in ${f.path}`);
       assert.equal(f.content.includes('displayClientMessage'), false, `Unexpected displayClientMessage in ${f.path}`);
+      assert.equal(f.content.includes('near.getCenter()'), false, `Unexpected BlockPos.getCenter() in ${f.path}`);
+      assert.equal(f.content.includes('.isSolid()'), false, `Unexpected deprecated .isSolid() in ${f.path}`);
     }
   }
+  const baton = files.find((f) => f.name === 'GolemCommandBatonItem.java')!.content;
+  assert.ok(baton.includes('Vec3.atCenterOf(near)'));
+  const safety = files.find((f) => f.name === 'GolemBlockSafety.java')!.content;
+  assert.ok(safety.includes('state.blocksMotion()'));
 
   // Legacy MC 1.21.5 must still emit pre-26.2 imports/methods
   const legacyFiles = generateGolemModFiles({

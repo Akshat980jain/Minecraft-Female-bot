@@ -168,6 +168,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 
@@ -270,12 +271,13 @@ public class GolemCommandBatonItem extends Item {
     }
 
     public static IronGolem findNearestByRole(ServerLevel level, BlockPos near, GolemJobRole role, double radius) {
-        AABB box = AABB.ofSize(near.getCenter(), radius * 2, radius, radius * 2);
+        Vec3 center = Vec3.atCenterOf(near);
+        AABB box = AABB.ofSize(center, radius * 2, radius, radius * 2);
         return level.getEntitiesOfClass(IronGolem.class, box, g -> {
             if (!g.isAlive()) return false;
             IronGolemFamilyAccess a = (IronGolemFamilyAccess) g;
             return a.${modId}$getJobRole() == role;
-        }).stream().min(Comparator.comparingDouble(g -> g.distanceToSqr(near.getCenter()))).orElse(null);
+        }).stream().min(Comparator.comparingDouble(g -> g.distanceToSqr(center))).orElse(null);
     }
 }
 `,
@@ -422,7 +424,7 @@ public final class GolemBlockSafety {
         if (b == Blocks.WATER || b == Blocks.LAVA || b == Blocks.FIRE || b == Blocks.MAGMA_BLOCK || b == Blocks.CACTUS) {
             return false;
         }
-        return state.isSolid();
+        return state.blocksMotion();
     }
 
     public static boolean isReplaceableForChest(ServerLevel level, BlockPos pos) {
