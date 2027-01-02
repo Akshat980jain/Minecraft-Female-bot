@@ -14,7 +14,7 @@ public final class VillageWorkforceClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkstationSyncS2C.ID, (payload, ctx) ->
             ctx.client().execute(() -> {
-                if (ctx.client().screen instanceof SpecialistWorkstationScreen screen) {
+                if (ctx.client().gui.screen() instanceof SpecialistWorkstationScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })
@@ -22,7 +22,7 @@ public final class VillageWorkforceClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkerSyncS2C.ID, (payload, ctx) ->
             ctx.client().execute(() -> {
-                if (ctx.client().screen instanceof SpecialistWorkerScreen screen) {
+                if (ctx.client().gui.screen() instanceof SpecialistWorkerScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })

@@ -570,7 +570,7 @@ public final class VillageWorkforceClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkstationSyncS2C.ID, (payload, ctx) ->
             ctx.client().execute(() -> {
-                if (ctx.client().screen instanceof SpecialistWorkstationScreen screen) {
+                if (ctx.client().gui.screen() instanceof SpecialistWorkstationScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })
@@ -578,7 +578,7 @@ public final class VillageWorkforceClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkerSyncS2C.ID, (payload, ctx) ->
             ctx.client().execute(() -> {
-                if (ctx.client().screen instanceof SpecialistWorkerScreen screen) {
+                if (ctx.client().gui.screen() instanceof SpecialistWorkerScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })
@@ -1575,7 +1575,7 @@ public final class WorkforceTaskEngine {
                             workSoundForGuild(def.guild()),
                             SoundSource.NEUTRAL,
                             0.25F,
-                            0.95F + level.random.nextFloat() * 0.15F
+                            0.95F + level.getRandom().nextFloat() * 0.15F
                         );
                     }
                 }

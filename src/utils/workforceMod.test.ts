@@ -109,10 +109,14 @@ test('generateWorkforceModFiles emits MC 26.2 standalone mod, 19 recipes, 8-page
   assert.ok(modPayloads.includes('WorkstationSyncS2C') && modPayloads.includes('WorkerSyncS2C'));
   const clientEntry = byPath.get('src/main/java/com/example/villageworkforce/VillageWorkforceClient.java') ?? '';
   assert.ok(clientEntry.includes('WorkstationSyncS2C.ID') && clientEntry.includes('WorkerSyncS2C.ID'));
+  assert.ok(clientEntry.includes('gui.screen()'), 'Use MC 26.2 gui.screen() instead of Minecraft.screen');
+  assert.ok(!clientEntry.includes('.client().screen'), 'Minecraft.screen does not exist in MC 26.2');
   const taskEngine = byPath.get('src/main/java/com/example/villageworkforce/WorkforceTaskEngine.java') ?? '';
   assert.ok(!taskEngine.includes('openWorkstationGui('), 'Do not reopen Workstation GUI on button click');
   assert.ok(!taskEngine.includes('openWorkerGui('), 'Do not reopen Worker GUI on button click');
   assert.ok(taskEngine.includes('tickWorkerActivity('), 'Workers must actively move and animate toward targets');
+  assert.ok(taskEngine.includes('level.getRandom()'), 'Use public level.getRandom() instead of protected level.random');
+  assert.ok(!taskEngine.includes('level.random.'), 'level.random has protected access in MC 26.2 Level');
 
   // Worker animation mixins & duck interfaces
   assert.ok(byPath.has('src/main/java/com/example/villageworkforce/WorkforceWorkerAccess.java'));

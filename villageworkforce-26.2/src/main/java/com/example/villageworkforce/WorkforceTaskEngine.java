@@ -394,7 +394,7 @@ public final class WorkforceTaskEngine {
                             workSoundForGuild(def.guild()),
                             SoundSource.NEUTRAL,
                             0.25F,
-                            0.95F + level.random.nextFloat() * 0.15F
+                            0.95F + level.getRandom().nextFloat() * 0.15F
                         );
                     }
                 }

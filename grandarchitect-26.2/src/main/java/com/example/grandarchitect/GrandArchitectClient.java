@@ -16,7 +16,7 @@ public final class GrandArchitectClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ArchitectSyncS2C.TYPE, (payload, context) ->
             context.client().execute(() -> {
-                if (context.client().screen instanceof ArchitectCommandScreen screen) {
+                if (context.client().gui.screen() instanceof ArchitectCommandScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })
@@ -24,7 +24,7 @@ public final class GrandArchitectClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPayloads.MasonSyncS2C.TYPE, (payload, context) ->
             context.client().execute(() -> {
-                if (context.client().screen instanceof MasonStatusScreen screen) {
+                if (context.client().gui.screen() instanceof MasonStatusScreen screen) {
                     screen.applySync(payload.snapshot());
                 }
             })

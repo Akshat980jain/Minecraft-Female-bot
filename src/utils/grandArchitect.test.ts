@@ -178,8 +178,14 @@ test('Grand Architect generates MC 26.2 compliant standalone files and matches d
   assert.ok(masonScreen.includes('titleLabelY = -9999') && masonScreen.includes('inventoryLabelY = -9999'));
   assert.ok(commandScreen.includes('Select Building') && commandScreen.includes('select_plan'));
 
+  const clientEntry = byPath.get('src/main/java/com/example/grandarchitect/GrandArchitectClient.java') ?? '';
+  assert.ok(clientEntry.includes('gui.screen()'), 'Use MC 26.2 gui.screen() instead of Minecraft.screen');
+  assert.ok(!clientEntry.includes('.client().screen'), 'Minecraft.screen does not exist in MC 26.2');
+
   const scheduler = byPath.get('src/main/java/com/example/grandarchitect/ProjectScheduler.java') ?? '';
   assert.ok(scheduler.includes('tickWorkerActivity') && scheduler.includes('select_plan'));
+  assert.ok(scheduler.includes('level.getRandom()'), 'Use public level.getRandom() instead of protected level.random');
+  assert.ok(!scheduler.includes('level.random.'), 'level.random has protected access in MC 26.2 Level');
 
   // Textures & .png.mcmeta in the exact VillagerProfessionLayer path (old wrong paths must be gone)
   assert.ok(!fs.existsSync('grandarchitect-26.2/src/main/resources/assets/grandarchitect/textures/entity/grand_architect.png'));
