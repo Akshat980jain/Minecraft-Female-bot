@@ -26,7 +26,7 @@ public abstract class ArchitectVillagerOverlayMixin {
         CallbackInfo ci
     ) {
         if (state instanceof VillagerDataHolderRenderState) {
-            // Profession overlay textures resolve from assets/grandarchitect/textures/entity/
+            // Profession overlay textures resolve from assets/grandarchitect/textures/entity/villager/profession/
         }
     }
 }

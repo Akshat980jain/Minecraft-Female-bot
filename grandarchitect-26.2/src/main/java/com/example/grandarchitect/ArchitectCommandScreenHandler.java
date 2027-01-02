@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class ArchitectCommandScreenHandler extends AbstractContainerMenu {
     public final BlockPos tablePos;
-    public final ModScreenHandlers.ArchitectOpenPayload snapshot;
+    public ModScreenHandlers.ArchitectOpenPayload snapshot;
 
     public ArchitectCommandScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.ArchitectOpenPayload payload) {
         this(syncId, playerInv, payload.tablePos(), payload);

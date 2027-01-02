@@ -192,19 +192,24 @@ java {
     `${resBase}/${modId}.mixins.json`,
     'json',
     'config',
-    'Client mixin config for Architect & Mason profession overlays.',
+    'Mixin config for Architect & Mason worker state synchronization, animations, and profession overlays.',
     JSON.stringify(
       {
         required: true,
         minVersion: '0.8',
         package: `${pkg}.mixin`,
         compatibilityLevel: 'JAVA_25',
-        client: ['ArchitectVillagerOverlayMixin'],
+        mixins: ['ArchitectVillagerEntityMixin'],
+        client: [
+          'ArchitectVillagerOverlayMixin',
+          'ArchitectVillagerRenderStateMixin',
+          'ArchitectVillagerRendererMixin',
+        ],
         injectors: { defaultRequire: 1 },
       },
       null,
       2,
-    ),
+    ) + '\n',
   );
 
   // --- Main & Client Entrypoints ---
@@ -219,10 +224,12 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -280,6 +287,18 @@ public final class GrandArchitectMod implements ModInitializer {
             ModBlocks.grantCodexOnce(handler.getPlayer())
         );
 
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+            if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+                if (blockEntity instanceof SupplyDepotBlockEntity depot) {
+                    depot.dropAll(serverLevel, pos);
+                }
+                if (state.is(ModBlocks.DRAFTING_TABLE)) {
+                    ProjectScheduler.removeProject(serverLevel, pos);
+                }
+            }
+            return true;
+        });
+
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             BlockPos pos = hitResult.getBlockPos();
@@ -289,17 +308,6 @@ public final class GrandArchitectMod implements ModInitializer {
                     openArchitectPanel(sp, serverLevel, pos);
                 }
                 return InteractionResult.SUCCESS;
-            }
-            if (level.getBlockState(pos).is(ModBlocks.SUPPLY_DEPOT)) {
-                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-                    int linked = SupplyDepotScanner.countNearbyProjects(serverLevel, pos);
-                    sp.sendOverlayMessage(Component.literal(
-                        linked > 0
-                            ? "§bSupply Depot §flinked to §e" + linked + " §fDrafting Table(s) within §b" + SUPPLY_SCAN_RADIUS + "m"
-                            : "§eSupply Depot: §fPlace within §b" + SUPPLY_SCAN_RADIUS + "m §fof a Drafting Table"
-                    ));
-                }
-                return InteractionResult.PASS;
             }
             return InteractionResult.PASS;
         });
@@ -315,8 +323,12 @@ public final class GrandArchitectMod implements ModInitializer {
             if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
                 if (isArchitect) {
                     ModBlocks.grantCodexOnce(sp);
-                    BlockPos tablePos = ProjectScheduler.nearestTable(serverLevel, villager.blockPosition(), 20);
-                    openArchitectPanel(sp, serverLevel, tablePos != null ? tablePos : villager.blockPosition());
+                    BlockPos tablePos = ProjectScheduler.nearestTable(serverLevel, villager.blockPosition(), 32);
+                    if (tablePos == null) {
+                        sp.sendOverlayMessage(Component.literal("§ePlace a Drafting Table nearby to open Grand Architect plans."));
+                    } else {
+                        openArchitectPanel(sp, serverLevel, tablePos);
+                    }
                 } else {
                     openMasonPanel(sp, villager);
                 }
@@ -327,6 +339,9 @@ public final class GrandArchitectMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long tick = server.getTickCount();
             for (ServerLevel level : server.getAllLevels()) {
+                if (tick % 4 == 0) {
+                    ProjectScheduler.tickWorkerActivity(level, tick);
+                }
                 ProjectScheduler.tickLevel(level, tick);
             }
         });
@@ -347,7 +362,7 @@ public final class GrandArchitectMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal("Grand Architect's Drafting Table");
+                return Component.empty();
             }
 
             @Override
@@ -367,7 +382,7 @@ public final class GrandArchitectMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal("Mason Engineer Status");
+                return Component.empty();
             }
 
             @Override
@@ -375,6 +390,31 @@ public final class GrandArchitectMod implements ModInitializer {
                 return new MasonStatusScreenHandler(syncId, playerInv, payload);
             }
         });
+    }
+
+    public static void syncArchitectPanel(ServerPlayer sp, ServerLevel level, BlockPos tablePos) {
+        ProjectState state = ProjectScheduler.getOrCreate(level, tablePos);
+        ModScreenHandlers.ArchitectOpenPayload payload = ProjectScheduler.snapshot(level, state);
+        if (sp.containerMenu instanceof ArchitectCommandScreenHandler handler && handler.tablePos.equals(tablePos)) {
+            handler.snapshot = payload;
+            ServerPlayNetworking.send(sp, new ModPayloads.ArchitectSyncS2C(payload));
+        }
+    }
+
+    public static void syncMasonPanel(ServerPlayer sp, Villager mason) {
+        ModScreenHandlers.MasonOpenPayload payload = ProjectScheduler.masonSnapshot(mason);
+        if (sp.containerMenu instanceof MasonStatusScreenHandler handler && handler.snapshot.entityId() == mason.getId()) {
+            handler.snapshot = payload;
+            ServerPlayNetworking.send(sp, new ModPayloads.MasonSyncS2C(payload));
+        }
+    }
+
+    public static void syncOpenScreensForTable(ServerLevel level, BlockPos tablePos) {
+        for (ServerPlayer sp : level.players()) {
+            if (sp.containerMenu instanceof ArchitectCommandScreenHandler handler && handler.tablePos.equals(tablePos)) {
+                syncArchitectPanel(sp, level, tablePos);
+            }
+        }
     }
 }
 `,
@@ -384,20 +424,38 @@ public final class GrandArchitectMod implements ModInitializer {
     `${javaBase}/GrandArchitectClient.java`,
     'java',
     'client',
-    'Client entrypoint registering Architect, Mason, and Codex screens.',
+    'Client entrypoint registering Architect, Mason, Supply Depot, and Codex screens and live sync listeners.',
     `package ${pkg};
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 public final class GrandArchitectClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        MonumentCatalog.registerDefaults();
         MenuScreens.register(ModScreenHandlers.ARCHITECT_HANDLER, ArchitectCommandScreen::new);
         MenuScreens.register(ModScreenHandlers.MASON_HANDLER, MasonStatusScreen::new);
+        MenuScreens.register(ModScreenHandlers.SUPPLY_DEPOT_HANDLER, SupplyDepotScreen::new);
         ArchitectCodexItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new ArchitectCodexScreen());
-        ModPayloads.registerClient();
+
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.ArchitectSyncS2C.TYPE, (payload, context) ->
+            context.client().execute(() -> {
+                if (context.client().screen instanceof ArchitectCommandScreen screen) {
+                    screen.applySync(payload.snapshot());
+                }
+            })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.MasonSyncS2C.TYPE, (payload, context) ->
+            context.client().execute(() -> {
+                if (context.client().screen instanceof MasonStatusScreen screen) {
+                    screen.applySync(payload.snapshot());
+                }
+            })
+        );
     }
 }
 `,
@@ -408,11 +466,12 @@ public final class GrandArchitectClient implements ClientModInitializer {
     `${javaBase}/ModBlocks.java`,
     'java',
     'common',
-    'Registers Drafting Table, Supply Depot, Architect Codex, and Blueprint Scroll with safe MC 26.2 descriptions.',
+    'Registers Drafting Table, Supply Depot block entity & container, Architect Codex, and Blueprint Scroll with safe MC 26.2 descriptions.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -426,6 +485,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -437,6 +497,7 @@ public final class ModBlocks {
 
     public static Block DRAFTING_TABLE;
     public static Block SUPPLY_DEPOT;
+    public static BlockEntityType<SupplyDepotBlockEntity> SUPPLY_DEPOT_BE;
     public static Item ARCHITECT_CODEX;
     public static Item BLUEPRINT_SCROLL;
 
@@ -459,13 +520,19 @@ public final class ModBlocks {
         SUPPLY_DEPOT = Registry.register(
             BuiltInRegistries.BLOCK,
             SUPPLY_DEPOT_KEY,
-            new Block(BlockBehaviour.Properties.of()
+            new SupplyDepotBlock(BlockBehaviour.Properties.of()
                 .setId(SUPPLY_DEPOT_KEY)
                 .mapColor(MapColor.WOOD)
                 .strength(2.5f)
                 .sound(SoundType.WOOD))
         );
         registerBlockItem("supply_depot", SUPPLY_DEPOT);
+
+        SUPPLY_DEPOT_BE = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            GrandArchitectMod.id("supply_depot"),
+            FabricBlockEntityTypeBuilder.create(SupplyDepotBlockEntity::new, SUPPLY_DEPOT).build()
+        );
 
         ARCHITECT_CODEX = Registry.register(
             BuiltInRegistries.ITEM,
@@ -526,6 +593,373 @@ public final class ModBlocks {
   );
 
   add(
+    `${javaBase}/SupplyDepotBlockEntity.java`,
+    'java',
+    'common',
+    '27-slot BlockEntity inventory backing the Supply Depot block.',
+    `package ${pkg};
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+public final class SupplyDepotBlockEntity extends BlockEntity implements Container {
+    public static final int SIZE = 27;
+    private final NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+
+    public SupplyDepotBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlocks.SUPPLY_DEPOT_BE, pos, state);
+    }
+
+    @Override
+    public int getContainerSize() {
+        return SIZE;
+    }
+
+    @Override
+    public boolean isEmpty() {
+        for (ItemStack stack : items) {
+            if (!stack.isEmpty()) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        return slot >= 0 && slot < SIZE ? items.get(slot) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        if (slot < 0 || slot >= SIZE || amount <= 0) return ItemStack.EMPTY;
+        ItemStack stack = items.get(slot);
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        ItemStack taken = stack.split(amount);
+        if (!taken.isEmpty()) setChanged();
+        return taken;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        if (slot < 0 || slot >= SIZE) return ItemStack.EMPTY;
+        ItemStack stack = items.get(slot);
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        items.set(slot, ItemStack.EMPTY);
+        return stack;
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= SIZE) return;
+        items.set(slot, stack);
+        if (stack.getCount() > getMaxStackSize()) {
+            stack.setCount(getMaxStackSize());
+        }
+        setChanged();
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        if (this.level == null || this.level.getBlockEntity(this.worldPosition) != this) {
+            return false;
+        }
+        return player.distanceToSqr(this.worldPosition.getX() + 0.5, this.worldPosition.getY() + 0.5, this.worldPosition.getZ() + 0.5) <= 64.0;
+    }
+
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < SIZE; i++) {
+            items.set(i, ItemStack.EMPTY);
+        }
+        setChanged();
+    }
+
+    public void dropAll(ServerLevel level, BlockPos pos) {
+        for (int i = 0; i < SIZE; i++) {
+            ItemStack s = items.get(i);
+            if (!s.isEmpty()) {
+                level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, s.copy()));
+                items.set(i, ItemStack.EMPTY);
+            }
+        }
+        setChanged();
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, items);
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        for (int i = 0; i < SIZE; i++) items.set(i, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(input, items);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/SupplyDepotBlock.java`,
+    'java',
+    'common',
+    'Supply Depot block entity block opening its 27-slot chest menu or reporting linked tables on shift-click.',
+    `package ${pkg};
+
+import com.mojang.serialization.MapCodec;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+public final class SupplyDepotBlock extends BaseEntityBlock {
+    public static final MapCodec<SupplyDepotBlock> CODEC = simpleCodec(SupplyDepotBlock::new);
+
+    public SupplyDepotBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new SupplyDepotBlockEntity(pos, state);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(
+        BlockState state,
+        Level level,
+        BlockPos pos,
+        Player player,
+        BlockHitResult hit
+    ) {
+        if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
+            if (player.isShiftKeyDown()) {
+                int linked = SupplyDepotScanner.countNearbyProjects(serverLevel, pos);
+                sp.sendOverlayMessage(Component.literal(
+                    linked > 0
+                        ? "§bSupply Depot §flinked to §e" + linked + " §fDrafting Table(s) within §b" + GrandArchitectMod.SUPPLY_SCAN_RADIUS + "m"
+                        : "§eSupply Depot: §fPlace within §b" + GrandArchitectMod.SUPPLY_SCAN_RADIUS + "m §fof a Drafting Table"
+                ));
+                return InteractionResult.SUCCESS;
+            }
+
+            SupplyDepotBlockEntity be = serverLevel.getBlockEntity(pos) instanceof SupplyDepotBlockEntity d
+                ? d
+                : null;
+            sp.openMenu(new ExtendedMenuProvider<BlockPos>() {
+                @Override
+                public BlockPos getScreenOpeningData(ServerPlayer p) {
+                    return pos;
+                }
+
+                @Override
+                public Component getDisplayName() {
+                    return Component.empty();
+                }
+
+                @Override
+                public AbstractContainerMenu createMenu(int syncId, Inventory playerInv, Player p) {
+                    return new SupplyDepotScreenHandler(
+                        syncId,
+                        playerInv,
+                        be != null ? be : new SimpleContainer(SupplyDepotBlockEntity.SIZE),
+                        pos
+                    );
+                }
+            });
+        }
+        return InteractionResult.SUCCESS;
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/SupplyDepotScreenHandler.java`,
+    'java',
+    'common',
+    '27-slot Supply Depot container menu with player inventory and shift-click transfer.',
+    `package ${pkg};
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+public final class SupplyDepotScreenHandler extends AbstractContainerMenu {
+    public static final int DEPOT_SLOTS = SupplyDepotBlockEntity.SIZE;
+    private static final int PLAYER_INV_END = DEPOT_SLOTS + 36;
+
+    public final Container depotContainer;
+    public final BlockPos depotPos;
+
+    public SupplyDepotScreenHandler(int syncId, Inventory playerInv, BlockPos pos) {
+        this(syncId, playerInv, new SimpleContainer(DEPOT_SLOTS), pos);
+    }
+
+    public SupplyDepotScreenHandler(int syncId, Inventory playerInv, Container depotContainer, BlockPos depotPos) {
+        super(ModScreenHandlers.SUPPLY_DEPOT_HANDLER, syncId);
+        this.depotContainer = depotContainer;
+        this.depotPos = depotPos;
+
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                this.addSlot(new Slot(depotContainer, col + row * 9, 8 + col * 18, 24 + row * 18));
+            }
+        }
+
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                this.addSlot(new Slot(playerInv, col + row * 9 + 9, 8 + col * 18, 92 + row * 18));
+            }
+        }
+
+        for (int col = 0; col < 9; col++) {
+            this.addSlot(new Slot(playerInv, col, 8 + col * 18, 150));
+        }
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = this.slots.get(index);
+        if (slot == null || !slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack stack = slot.getItem();
+        ItemStack original = stack.copy();
+
+        if (index < DEPOT_SLOTS) {
+            if (!this.moveItemStackTo(stack, DEPOT_SLOTS, PLAYER_INV_END, true)) {
+                return ItemStack.EMPTY;
+            }
+        } else {
+            if (!this.moveItemStackTo(stack, 0, DEPOT_SLOTS, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
+
+        if (stack.isEmpty()) {
+            slot.set(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        if (stack.getCount() == original.getCount()) {
+            return ItemStack.EMPTY;
+        }
+        slot.onTake(player, stack);
+        return original;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return this.depotContainer.stillValid(player);
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/SupplyDepotScreen.java`,
+    'java',
+    'client',
+    'Custom Blueprint & Brass 27-slot Supply Depot chest screen.',
+    `package ${pkg};
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+
+public final class SupplyDepotScreen extends AbstractContainerScreen<SupplyDepotScreenHandler> {
+    public SupplyDepotScreen(SupplyDepotScreenHandler handler, Inventory inv, Component title) {
+        super(handler, inv, Component.empty(), 176, 174);
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        this.titleLabelY = -9999;
+        this.inventoryLabelY = -9999;
+    }
+
+    private static void drawSlotFrame(GuiGraphicsExtractor g, int sx, int sy) {
+        g.fill(sx, sy, sx + 18, sy + 18, 0xFF8B7E68);
+        g.fill(sx + 1, sy + 1, sx + 18, sy + 18, 0xFFFFFFFF);
+        g.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFFD9D2C4);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        int x = this.leftPos;
+        int y = this.topPos;
+
+        graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF1F3F5B);
+        graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
+        graphics.fill(x, y, x + this.imageWidth, y + 18, 0xFF1F3F5B);
+        graphics.fill(x, y + 18, x + this.imageWidth, y + 20, 0xFFDFB252);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF8B7E68);
+
+        graphics.text(this.font, "Supply Depot Chest", x + 8, y + 5, 0xFFF4F1EA, false);
+        graphics.text(this.font, "Inventory", x + 8, y + 81, 0xFF5E5649, false);
+
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                drawSlotFrame(graphics, x + 7 + col * 18, y + 23 + row * 18);
+                drawSlotFrame(graphics, x + 7 + col * 18, y + 91 + row * 18);
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            drawSlotFrame(graphics, x + 7 + col * 18, y + 149);
+        }
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        this.extractTooltip(graphics, mouseX, mouseY);
+    }
+}
+`,
+  );
+
+  add(
     `${javaBase}/ArchitectCodexItem.java`,
     'java',
     'common',
@@ -560,7 +994,7 @@ public final class ArchitectCodexItem extends Item {
     `${javaBase}/BlueprintScrollItem.java`,
     'java',
     'common',
-    'Blueprint Scroll item reloading custom JSON schematics and reporting count.',
+    'Blueprint Scroll item reloading custom JSON schematics and reporting catalog plans.',
     `package ${pkg};
 
 import net.minecraft.network.chat.Component;
@@ -580,9 +1014,21 @@ public final class BlueprintScrollItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
             int loaded = GrandArchitectMod.ENABLE_CUSTOM_IMPORTER ? CustomBlueprintLoader.reloadAll() : 0;
+            StringBuilder list = new StringBuilder();
+            int count = 0;
+            for (MonumentBlueprint bp : MonumentCatalog.all()) {
+                if (count > 0) list.append(", ");
+                list.append(bp.name);
+                count++;
+                if (count >= 6) {
+                    list.append(" +").append(MonumentCatalog.all().size() - count).append(" more");
+                    break;
+                }
+            }
             sp.sendOverlayMessage(Component.literal(
-                "§bBlueprint Scroll: §e" + MonumentCatalog.all().size() + " §fmonument plans (§a" + loaded + " §fcustom JSON imported)"
+                "§bBlueprint Scroll: §e" + MonumentCatalog.all().size() + " §fplans (§a" + loaded + " §fcustom)"
             ));
+            sp.sendSystemMessage(Component.literal("§b[Grand Architect Plans] §f" + list));
         }
         return InteractionResult.SUCCESS;
     }
@@ -663,7 +1109,7 @@ public final class ModProfessions {
     `${javaBase}/ModScreenHandlers.java`,
     'java',
     'common',
-    'Registers ExtendedMenuTypes and network stream codecs for Architect & Mason panels.',
+    'Registers ExtendedMenuTypes and network stream codecs for Architect, Mason, and Supply Depot panels.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
@@ -677,6 +1123,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class ModScreenHandlers {
     public static MenuType<ArchitectCommandScreenHandler> ARCHITECT_HANDLER;
     public static MenuType<MasonStatusScreenHandler> MASON_HANDLER;
+    public static MenuType<SupplyDepotScreenHandler> SUPPLY_DEPOT_HANDLER;
 
     private ModScreenHandlers() {}
 
@@ -690,6 +1137,14 @@ public final class ModScreenHandlers {
             BuiltInRegistries.MENU,
             GrandArchitectMod.id("mason_panel"),
             new ExtendedMenuType<>(MasonStatusScreenHandler::new, MasonOpenPayload.STREAM_CODEC)
+        );
+        SUPPLY_DEPOT_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            GrandArchitectMod.id("supply_depot"),
+            new ExtendedMenuType<>(
+                SupplyDepotScreenHandler::new,
+                StreamCodec.of((buf, pos) -> buf.writeBlockPos(pos), buf -> buf.readBlockPos())
+            )
         );
     }
 
@@ -707,7 +1162,8 @@ public final class ModScreenHandlers {
         int linkedDepots,
         int readyPct,
         String status,
-        String missingSummary
+        String missingSummary,
+        String availablePlans
     ) {
         public static final StreamCodec<RegistryFriendlyByteBuf, ArchitectOpenPayload> STREAM_CODEC =
             StreamCodec.of(
@@ -726,6 +1182,7 @@ public final class ModScreenHandlers {
                     buf.writeInt(p.readyPct);
                     buf.writeUtf(p.status, 32);
                     buf.writeUtf(p.missingSummary, 256);
+                    buf.writeUtf(p.availablePlans, 16384);
                 },
                 buf -> new ArchitectOpenPayload(
                     buf.readBlockPos(),
@@ -741,7 +1198,8 @@ public final class ModScreenHandlers {
                     buf.readInt(),
                     buf.readInt(),
                     buf.readUtf(32),
-                    buf.readUtf(256)
+                    buf.readUtf(256),
+                    buf.readUtf(16384)
                 )
             );
     }
@@ -788,7 +1246,7 @@ public final class ModScreenHandlers {
     `${javaBase}/ModPayloads.java`,
     'java',
     'common',
-    'Server-validated networking payloads for every Grand Architect & Mason button action.',
+    'Server-validated C2S actions and live S2C sync payloads for Grand Architect & Mason panels.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -858,9 +1316,39 @@ public final class ModPayloads {
         }
     }
 
+    public record ArchitectSyncS2C(ModScreenHandlers.ArchitectOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<ArchitectSyncS2C> TYPE = new Type<>(GrandArchitectMod.id("architect_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArchitectSyncS2C> CODEC =
+            StreamCodec.of(
+                (buf, p) -> ModScreenHandlers.ArchitectOpenPayload.STREAM_CODEC.encode(buf, p.snapshot),
+                buf -> new ArchitectSyncS2C(ModScreenHandlers.ArchitectOpenPayload.STREAM_CODEC.decode(buf))
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record MasonSyncS2C(ModScreenHandlers.MasonOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<MasonSyncS2C> TYPE = new Type<>(GrandArchitectMod.id("mason_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MasonSyncS2C> CODEC =
+            StreamCodec.of(
+                (buf, p) -> ModScreenHandlers.MasonOpenPayload.STREAM_CODEC.encode(buf, p.snapshot),
+                buf -> new MasonSyncS2C(ModScreenHandlers.MasonOpenPayload.STREAM_CODEC.decode(buf))
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void registerServer() {
         PayloadTypeRegistry.serverboundPlay().register(ArchitectActionC2S.TYPE, ArchitectActionC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(MasonActionC2S.TYPE, MasonActionC2S.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ArchitectSyncS2C.TYPE, ArchitectSyncS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MasonSyncS2C.TYPE, MasonSyncS2C.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ArchitectActionC2S.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
@@ -873,10 +1361,6 @@ public final class ModPayloads {
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             context.server().execute(() -> ProjectScheduler.handleMasonAction(serverLevel, player, payload));
         });
-    }
-
-    public static void registerClient() {
-        // Reserved for future live telemetry pushes
     }
 }
 `,
@@ -1404,7 +1888,7 @@ public final class CustomBlueprintLoader {
     `${javaBase}/ProjectState.java`,
     'java',
     'common',
-    'Holds active monument project origin, phase progress, crew IDs, and status.',
+    'Holds active monument project dimension, origin, phase progress, crew IDs, and status.',
     `package ${pkg};
 
 import net.minecraft.core.BlockPos;
@@ -1416,6 +1900,8 @@ public final class ProjectState {
     public record RepairOp(BlockPos worldPos, String blockId) {}
 
     public final BlockPos tablePos;
+    public String dimension = "minecraft:overworld";
+    public boolean creativeMode = false;
     public String blueprintId = GrandArchitectMod.MOD_ID + ":stone_keep";
     public BlockPos origin;
     public String facing = "N";
@@ -1429,8 +1915,13 @@ public final class ProjectState {
     public final List<UUID> crew = new ArrayList<>();
 
     public ProjectState(BlockPos tablePos) {
-        this.tablePos = tablePos;
-        this.origin = tablePos.offset(3, 0, 3);
+        this("minecraft:overworld", tablePos);
+    }
+
+    public ProjectState(String dimension, BlockPos tablePos) {
+        this.dimension = dimension == null || dimension.isBlank() ? "minecraft:overworld" : dimension;
+        this.tablePos = tablePos.immutable();
+        this.origin = this.tablePos.offset(3, 0, 3);
     }
 }
 `,
@@ -1440,7 +1931,7 @@ public final class ProjectState {
     `${javaBase}/SupplyDepotScanner.java`,
     'java',
     'common',
-    'Scans linked Supply Depot chests and vanilla chests nearby to verify and consume phase blocks.',
+    'Scans loaded chunk block entities for Supply Depot chests and vanilla chests nearby to verify and consume phase blocks.',
     `package ${pkg};
 
 import net.minecraft.core.BlockPos;
@@ -1464,13 +1955,20 @@ public final class SupplyDepotScanner {
     public static List<BlockPos> findDepots(ServerLevel level, BlockPos tablePos) {
         int r = GrandArchitectMod.SUPPLY_SCAN_RADIUS;
         List<BlockPos> out = new ArrayList<>();
-        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
-        for (int dx = -r; dx <= r; dx += 2) {
-            for (int dy = -6; dy <= 6; dy += 2) {
-                for (int dz = -r; dz <= r; dz += 2) {
-                    m.set(tablePos.getX() + dx, tablePos.getY() + dy, tablePos.getZ() + dz);
-                    if (level.getBlockState(m).is(ModBlocks.SUPPLY_DEPOT) || level.getBlockEntity(m) instanceof Container) {
-                        out.add(m.immutable());
+        int minCx = (tablePos.getX() - r) >> 4;
+        int maxCx = (tablePos.getX() + r) >> 4;
+        int minCz = (tablePos.getZ() - r) >> 4;
+        int maxCz = (tablePos.getZ() + r) >> 4;
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (Map.Entry<BlockPos, BlockEntity> entry : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
+                    BlockPos pos = entry.getKey();
+                    if (Math.abs(pos.getX() - tablePos.getX()) > r) continue;
+                    if (Math.abs(pos.getZ() - tablePos.getZ()) > r) continue;
+                    if (Math.abs(pos.getY() - tablePos.getY()) > 6) continue;
+                    if (entry.getValue() instanceof Container || level.getBlockState(pos).is(ModBlocks.SUPPLY_DEPOT)) {
+                        out.add(pos.immutable());
                     }
                 }
             }
@@ -1623,7 +2121,7 @@ public final class SitePropsManager {
 
     public static void placeAnchorFlags(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
         if (!GrandArchitectMod.ENABLE_SITE_ANCHOR_FLAGS || bp == null || !state.placedAnchorFlags.isEmpty()) return;
-        Block marker = vanillaBlock("gold_block");
+        Block marker = vanillaBlock("yellow_terracotta");
         Block post = vanillaBlock("oak_fence");
         Block flag = vanillaBlock("blue_wool");
         int[][] corners = { { -1, -1 }, { bp.width, -1 }, { -1, bp.length }, { bp.width, bp.length } };
@@ -1642,189 +2140,7 @@ public final class SitePropsManager {
         Block scaff = vanillaBlock("scaffolding");
         Block mast = vanillaBlock("spruce_log");
         Block jib = vanillaBlock("oak_planks");
-        Block chain = vanillaBlock("chain");
-
-        int midZ = bp.length / 2;
-        int sh = Math.max(2, bp.height - 1);
-        for (int y = 0; y < sh; y++) {
-            setTracked(level, bp.toWorldPos(state.origin, -1, y, midZ, state.facing), scaff, state.placedScaffolding);
-            setTracked(level, bp.toWorldPos(state.origin, bp.width, y, midZ, state.facing), scaff, state.placedScaffolding);
-        }
-        int craneH = bp.height + 2;
-        for (int y = 0; y <= craneH; y++) {
-            setTracked(level, bp.toWorldPos(state.origin, -2, y, 0, state.facing), mast, state.placedScaffolding);
-        }
-        int arm = Math.min(6, Math.max(3, bp.width / 2));
-        for (int ax = 1; ax <= arm; ax++) {
-            setTracked(level, bp.toWorldPos(state.origin, -2 + ax, craneH, 0, state.facing), jib, state.placedScaffolding);
-        }
-        for (int cy = craneH - 1; cy >= Math.max(2, craneH - 4); cy--) {
-            setTracked(level, bp.toWorldPos(state.origin, -2 + arm, cy, 0, state.facing), chain, state.placedScaffolding);
-        }
-    }
-
-    public static void cleanupProps(ServerLevel level, ProjectState state) {
-        Block air = vanillaBlock("air");
-        for (BlockPos p : state.placedScaffolding) {
-            level.setBlock(p, air.defaultBlockState(), 3);
-        }
-        state.placedScaffolding.clear();
-        for (BlockPos p : state.placedAnchorFlags) {
-            level.setBlock(p, air.defaultBlockState(), 3);
-        }
-        state.placedAnchorFlags.clear();
-    }
-
-    private static void setTracked(ServerLevel level, BlockPos pos, Block block, java.util.List<BlockPos> bucket) {
-        if (level.getBlockState(pos).isAir()) {
-            level.setBlock(pos, block.defaultBlockState(), 3);
-            bucket.add(pos.immutable());
-        }
-    }
-}
-`,
-  );
-
-  add(
-    `${javaBase}/ShoppingListFormatter.java`,
-    'java',
-    'common',
-    'Formats stack-based phase shopping lists for chat and command output.',
-    `package ${pkg};
-
-import java.util.Map;
-
-public final class ShoppingListFormatter {
-    private ShoppingListFormatter() {}
-
-    public static String formatStacks(int count) {
-        int n = Math.max(0, count);
-        if (n < 64) return String.valueOf(n);
-        int stacks = n / 64;
-        int rem = n % 64;
-        String unit = stacks == 1 ? "stack" : "stacks";
-        return rem == 0 ? stacks + " " + unit : stacks + " " + unit + " + " + rem;
-    }
-
-    public static String summarizePhase(BlueprintPhase phase) {
-        if (phase == null || phase.materials.isEmpty()) return "No blocks required.";
-        StringBuilder sb = new StringBuilder("§b" + phase.label + "§r: ");
-        int idx = 0;
-        for (Map.Entry<String, Integer> e : phase.materials.entrySet()) {
-            if ("minecraft:water".equals(e.getKey())) continue;
-            if (idx++ > 0) sb.append(", ");
-            String clean = e.getKey().replace("minecraft:", "").replace('_', ' ');
-            sb.append(clean).append(" §e").append(e.getValue()).append("§r (").append(formatStacks(e.getValue())).append(")");
-        }
-        return sb.toString();
-    }
-}
-`,
-  );
-
-  add(
-    `${javaBase}/SitePrepEngine.java`,
-    'java',
-    'common',
-    'Clears soft clutter and fills cobblestone foundation pads prior to Phase 1.',
-    `package ${pkg};
-
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import java.util.Set;
-
-public final class SitePrepEngine {
-    private static final Set<String> SOFT_CLUTTER = Set.of(
-        "short_grass", "tall_grass", "fern", "large_fern", "dead_bush",
-        "snow", "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet",
-        "oxeye_daisy", "cornflower", "lily_of_the_valley", "oak_leaves",
-        "spruce_leaves", "birch_leaves", "jungle_leaves", "acacia_leaves", "dark_oak_leaves"
-    );
-
-    private SitePrepEngine() {}
-
-    private static Block vanillaBlock(String path) {
-        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
-    }
-
-    public static int prepareSite(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
-        if (!GrandArchitectMod.ENABLE_AUTO_TERRAIN_PREP || bp == null) return 0;
-        Block air = vanillaBlock("air");
-        Block cobble = vanillaBlock("cobblestone");
-        int changed = 0;
-        for (int x = -1; x <= bp.width; x++) {
-            for (int z = -1; z <= bp.length; z++) {
-                // Fill foundation pad dips under Y=0
-                BlockPos floorPos = bp.toWorldPos(state.origin, x, -1, z, state.facing);
-                BlockState under = level.getBlockState(floorPos);
-                if (under.isAir() || under.canBeReplaced()) {
-                    level.setBlock(floorPos, cobble.defaultBlockState(), 3);
-                    changed++;
-                }
-                // Clear soft clutter inside footprint
-                for (int y = 0; y <= Math.min(8, bp.height); y++) {
-                    BlockPos p = bp.toWorldPos(state.origin, x, y, z, state.facing);
-                    String path = BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock()).getPath();
-                    if (SOFT_CLUTTER.contains(path)) {
-                        level.setBlock(p, air.defaultBlockState(), 3);
-                        changed++;
-                    }
-                }
-            }
-        }
-        state.sitePrepped = true;
-        return changed;
-    }
-}
-`,
-  );
-
-  add(
-    `${javaBase}/SitePropsManager.java`,
-    'java',
-    'common',
-    'Places and cleans up temporary site anchor flags, scaffolding, and timber crane props.',
-    `package ${pkg};
-
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.Block;
-
-public final class SitePropsManager {
-    private SitePropsManager() {}
-
-    private static Block vanillaBlock(String path) {
-        return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
-    }
-
-    public static void placeAnchorFlags(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
-        if (!GrandArchitectMod.ENABLE_SITE_ANCHOR_FLAGS || bp == null || !state.placedAnchorFlags.isEmpty()) return;
-        Block marker = vanillaBlock("gold_block");
-        Block post = vanillaBlock("oak_fence");
-        Block flag = vanillaBlock("blue_wool");
-        int[][] corners = { { -1, -1 }, { bp.width, -1 }, { -1, bp.length }, { bp.width, bp.length } };
-        for (int[] c : corners) {
-            BlockPos base = bp.toWorldPos(state.origin, c[0], 0, c[1], state.facing);
-            BlockPos mid = bp.toWorldPos(state.origin, c[0], 1, c[1], state.facing);
-            BlockPos top = bp.toWorldPos(state.origin, c[0], 2, c[1], state.facing);
-            setTracked(level, base, marker, state.placedAnchorFlags);
-            setTracked(level, mid, post, state.placedAnchorFlags);
-            setTracked(level, top, flag, state.placedAnchorFlags);
-        }
-    }
-
-    public static void placeConstructionProps(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
-        if (!GrandArchitectMod.ENABLE_SCAFFOLDING_AND_CRANES || bp == null || !state.placedScaffolding.isEmpty()) return;
-        Block scaff = vanillaBlock("scaffolding");
-        Block mast = vanillaBlock("spruce_log");
-        Block jib = vanillaBlock("oak_planks");
-        Block chain = vanillaBlock("chain");
+        Block chain = vanillaBlock("iron_chain");
 
         int midZ = bp.length / 2;
         int sh = Math.max(2, bp.height - 1);
@@ -1908,9 +2224,15 @@ public final class ShoppingListFormatter {
     `${javaBase}/ProjectScheduler.java`,
     'java',
     'common',
-    'Runs phased monument construction, crew recruitment, particle bounds, and GUI action handling.',
+    'Runs phased monument construction, persistence, crew recruitment, worker movement & animations, and live GUI sync.',
     `package ${pkg};
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -1919,46 +2241,207 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class ProjectScheduler {
-    private static final Map<BlockPos, ProjectState> PROJECTS = new HashMap<>();
-    private static final Set<UUID> PAUSED_MASONS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Map<String, ProjectState> PROJECTS = new HashMap<>();
+    private static final Set<UUID> PAUSED_MASONS = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Long> RETURN_ORDERS = new ConcurrentHashMap<>();
 
     private ProjectScheduler() {}
 
-    public static void loadAll(MinecraftServer server) { PROJECTS.clear(); PAUSED_MASONS.clear(); }
-    public static void saveAndClear(MinecraftServer server) { PROJECTS.clear(); PAUSED_MASONS.clear(); }
+    private static String dimId(ServerLevel level) {
+        return level.dimension().identifier().toString();
+    }
+
+    private static String key(String dim, BlockPos pos) {
+        return dim + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+    }
+
+    private static Path stateFile(MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("grandarchitect_projects.json");
+    }
+
+    public static void loadAll(MinecraftServer server) {
+        PROJECTS.clear();
+        PAUSED_MASONS.clear();
+        RETURN_ORDERS.clear();
+        Path file = stateFile(server);
+        if (!Files.exists(file)) return;
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            if (root.has("pausedMasons")) {
+                for (JsonElement el : root.getAsJsonArray("pausedMasons")) {
+                    PAUSED_MASONS.add(UUID.fromString(el.getAsString()));
+                }
+            }
+            if (root.has("projects")) {
+                for (JsonElement el : root.getAsJsonArray("projects")) {
+                    JsonObject o = el.getAsJsonObject();
+                    String dim = o.has("dim") ? o.get("dim").getAsString() : "minecraft:overworld";
+                    BlockPos tPos = new BlockPos(o.get("tx").getAsInt(), o.get("ty").getAsInt(), o.get("tz").getAsInt());
+                    ProjectState s = new ProjectState(dim, tPos);
+                    s.origin = new BlockPos(o.get("ox").getAsInt(), o.get("oy").getAsInt(), o.get("oz").getAsInt());
+                    s.blueprintId = o.get("blueprintId").getAsString();
+                    s.facing = o.has("facing") ? o.get("facing").getAsString() : "N";
+                    s.phaseIndex = o.has("phaseIndex") ? o.get("phaseIndex").getAsInt() : 0;
+                    s.opCursor = o.has("opCursor") ? o.get("opCursor").getAsInt() : 0;
+                    s.status = o.has("status") ? o.get("status").getAsString() : "PLANNING";
+                    s.sitePrepped = o.has("sitePrepped") && o.get("sitePrepped").getAsBoolean();
+                    s.creativeMode = o.has("creativeMode") && o.get("creativeMode").getAsBoolean();
+                    if (o.has("crew")) {
+                        for (JsonElement c : o.getAsJsonArray("crew")) {
+                            s.crew.add(UUID.fromString(c.getAsString()));
+                        }
+                    }
+                    PROJECTS.put(key(dim, tPos), s);
+                }
+            }
+        } catch (Exception ex) {
+            GrandArchitectMod.LOGGER.warn("Could not load grandarchitect_projects.json: {}", ex.getMessage());
+        }
+    }
+
+    public static void saveAndClear(MinecraftServer server) {
+        try {
+            JsonObject root = new JsonObject();
+            JsonArray pausedArr = new JsonArray();
+            for (UUID id : PAUSED_MASONS) pausedArr.add(id.toString());
+            root.add("pausedMasons", pausedArr);
+            JsonArray projArr = new JsonArray();
+            for (ProjectState s : PROJECTS.values()) {
+                JsonObject o = new JsonObject();
+                o.addProperty("dim", s.dimension);
+                o.addProperty("tx", s.tablePos.getX());
+                o.addProperty("ty", s.tablePos.getY());
+                o.addProperty("tz", s.tablePos.getZ());
+                o.addProperty("ox", s.origin.getX());
+                o.addProperty("oy", s.origin.getY());
+                o.addProperty("oz", s.origin.getZ());
+                o.addProperty("blueprintId", s.blueprintId);
+                o.addProperty("facing", s.facing);
+                o.addProperty("phaseIndex", s.phaseIndex);
+                o.addProperty("opCursor", s.opCursor);
+                o.addProperty("status", s.status);
+                o.addProperty("sitePrepped", s.sitePrepped);
+                o.addProperty("creativeMode", s.creativeMode);
+                JsonArray crewArr = new JsonArray();
+                for (UUID id : s.crew) crewArr.add(id.toString());
+                o.add("crew", crewArr);
+                projArr.add(o);
+            }
+            root.add("projects", projArr);
+            Path file = stateFile(server);
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(root), StandardCharsets.UTF_8);
+        } catch (IOException ex) {
+            GrandArchitectMod.LOGGER.warn("Could not save grandarchitect_projects.json: {}", ex.getMessage());
+        }
+        PROJECTS.clear();
+        PAUSED_MASONS.clear();
+        RETURN_ORDERS.clear();
+    }
+
+    public static void removeProject(ServerLevel level, BlockPos tablePos) {
+        ProjectState removed = PROJECTS.remove(key(dimId(level), tablePos));
+        if (removed != null) {
+            SitePropsManager.cleanupProps(level, removed);
+            for (UUID masonId : removed.crew) {
+                if (level.getEntity(masonId) instanceof Villager v && v.isAlive()) {
+                    v.getNavigation().stop();
+                    stopWorker(v);
+                }
+            }
+        }
+    }
 
     public static Collection<BlockPos> activeTables(ServerLevel level) {
-        return PROJECTS.keySet();
+        String dim = dimId(level);
+        List<BlockPos> out = new ArrayList<>();
+        for (ProjectState s : PROJECTS.values()) {
+            if (dim.equals(s.dimension) && (!level.isLoaded(s.tablePos) || level.getBlockState(s.tablePos).is(ModBlocks.DRAFTING_TABLE))) {
+                out.add(s.tablePos);
+            }
+        }
+        return out;
     }
 
     public static ProjectState getOrCreate(ServerLevel level, BlockPos tablePos) {
-        return PROJECTS.computeIfAbsent(tablePos.immutable(), ProjectState::new);
+        String dim = dimId(level);
+        return PROJECTS.computeIfAbsent(key(dim, tablePos), k -> new ProjectState(dim, tablePos));
     }
 
     public static BlockPos nearestTable(ServerLevel level, BlockPos from, int radius) {
+        String dim = dimId(level);
         BlockPos best = null;
-        double bestDist = radius * radius;
-        for (BlockPos pos : PROJECTS.keySet()) {
-            double d = pos.distSqr(from);
+        double bestDist = radius * (double) radius;
+        for (ProjectState s : PROJECTS.values()) {
+            if (!dim.equals(s.dimension)) continue;
+            if (level.isLoaded(s.tablePos) && !level.getBlockState(s.tablePos).is(ModBlocks.DRAFTING_TABLE)) continue;
+            double d = s.tablePos.distSqr(from);
             if (d <= bestDist) {
                 bestDist = d;
-                best = pos;
+                best = s.tablePos;
+            }
+        }
+        if (best != null) return best;
+
+        for (int dx = -radius; dx <= radius; dx += 2) {
+            for (int dz = -radius; dz <= radius; dz += 2) {
+                for (int dy = -6; dy <= 6; dy++) {
+                    BlockPos p = from.offset(dx, dy, dz);
+                    if (level.isLoaded(p) && level.getBlockState(p).is(ModBlocks.DRAFTING_TABLE)) {
+                        double d = p.distSqr(from);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            best = p.immutable();
+                        }
+                    }
+                }
             }
         }
         return best;
+    }
+
+    private static String serializePlans() {
+        StringBuilder sb = new StringBuilder();
+        for (MonumentBlueprint bp : MonumentCatalog.all()) {
+            if (!sb.isEmpty()) sb.append('\\n');
+            sb.append(bp.id).append('|')
+                .append(bp.name.replace('|', '/')).append('|')
+                .append(bp.category).append('|')
+                .append(bp.width).append('x').append(bp.length).append('x').append(bp.height).append('|')
+                .append(bp.totalBlocks());
+        }
+        return sb.toString();
     }
 
     public static ModScreenHandlers.ArchitectOpenPayload snapshot(ServerLevel level, ProjectState state) {
@@ -1982,7 +2465,8 @@ public final class ProjectScheduler {
             report.depotCount(),
             report.readyPct(),
             state.status,
-            report.missingSummary()
+            report.missingSummary(),
+            serializePlans()
         );
     }
 
@@ -1995,7 +2479,7 @@ public final class ProjectScheduler {
             if (idx >= 0) {
                 MonumentBlueprint bp = MonumentCatalog.get(state.blueprintId);
                 assigned = bp != null ? bp.name : state.blueprintId;
-                phaseNum = state.phaseIndex + 1;
+                phaseNum = Math.min(4, state.phaseIndex + 1);
                 sector = idx % 4;
                 break;
             }
@@ -2015,42 +2499,105 @@ public final class ProjectScheduler {
 
     public static void handleAction(ServerLevel level, ServerPlayer player, ModPayloads.ArchitectActionC2S pkt) {
         ProjectState state = getOrCreate(level, pkt.tablePos());
-        state.blueprintId = pkt.blueprintId();
-        state.origin = new BlockPos(pkt.originX(), pkt.originY(), pkt.originZ());
-        state.facing = pkt.facing();
+
+        boolean switchingPlan = pkt.blueprintId() != null && !pkt.blueprintId().isBlank() && !pkt.blueprintId().equals(state.blueprintId);
+        if ("select_plan".equals(pkt.action()) || switchingPlan) {
+            if ("BUILDING".equals(state.status) && switchingPlan) {
+                player.sendOverlayMessage(Component.literal("§ePause or Reset Plan before switching buildings."));
+                GrandArchitectMod.syncArchitectPanel(player, level, state.tablePos);
+                return;
+            }
+            if (switchingPlan) {
+                SitePropsManager.cleanupProps(level, state);
+                state.repairQueue.clear();
+                state.blueprintId = pkt.blueprintId();
+                state.phaseIndex = 0;
+                state.opCursor = 0;
+                state.sitePrepped = false;
+                state.status = "PLANNING";
+            }
+            if (!"BUILDING".equals(state.status)) {
+                state.origin = new BlockPos(pkt.originX(), pkt.originY(), pkt.originZ());
+                state.facing = pkt.facing();
+            }
+        } else if (!"BUILDING".equals(state.status)) {
+            state.origin = new BlockPos(pkt.originX(), pkt.originY(), pkt.originZ());
+            state.facing = pkt.facing();
+        }
+
         MonumentBlueprint bp = MonumentCatalog.get(state.blueprintId);
 
         switch (pkt.action()) {
+            case "select_plan" -> {
+                if (bp != null) {
+                    player.sendOverlayMessage(Component.literal(
+                        "§bSelected Plan: §e" + bp.name + " §7(" + bp.width + "x" + bp.length + "x" + bp.height + ", Dir " + state.facing + ")"
+                    ));
+                }
+            }
             case "check_site" -> {
                 if (bp != null) drawBoundsParticles(level, bp, state);
-                player.sendOverlayMessage(Component.literal("§bSite Preview: §e" + (bp != null ? bp.name : state.blueprintId) + " §fprojected in world."));
+                player.sendOverlayMessage(Component.literal("§bSite Preview: §e" + (bp != null ? bp.name : state.blueprintId) + " §foutlined at origin."));
             }
             case "scan_chests" -> {
                 if (bp != null) {
                     BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
                     SupplyDepotScanner.ScanReport report = SupplyDepotScanner.evaluatePhase(level, state.tablePos, phase);
-                    player.sendOverlayMessage(Component.literal("§bSupply Scan: §e" + report.readyPct() + "% §fready across §b" + report.depotCount() + " §fchest(s)."));
+                    player.sendOverlayMessage(Component.literal("§bSupply Scan: §e" + report.readyPct() + "% §fready across §b" + report.depotCount() + " §fcontainer(s)."));
                 }
             }
             case "recruit" -> {
                 if (state.crew.size() >= GrandArchitectMod.MAX_CREW_SIZE) {
                     player.sendOverlayMessage(Component.literal("§eCrew cap reached (" + GrandArchitectMod.MAX_CREW_SIZE + ")."));
                 } else {
-                    AABB box = new AABB(state.tablePos).inflate(20);
-                    List<Villager> candidates = level.getEntitiesOfClass(Villager.class, box, v -> v.getVillagerData().profession().is(VillagerProfession.NONE));
-                    if (candidates.isEmpty()) {
-                        player.sendOverlayMessage(Component.literal("§eNo unemployed villager within 20 blocks."));
-                    } else {
+                    AABB box = new AABB(state.tablePos).inflate(32);
+                    List<Villager> candidates = level.getEntitiesOfClass(
+                        Villager.class,
+                        box,
+                        v -> !v.isBaby() && v.getVillagerData().profession().is(VillagerProfession.NONE)
+                    );
+                    if (!candidates.isEmpty()) {
                         Villager recruit = candidates.getFirst();
                         recruit.setVillagerData(recruit.getVillagerData().withProfession(
                             BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.ARCHITECT_MASON)
                         ));
-                        state.crew.add(recruit.getUUID());
+                        if (!state.crew.contains(recruit.getUUID())) {
+                            state.crew.add(recruit.getUUID());
+                        }
                         player.sendOverlayMessage(Component.literal("§aRecruited Mason §f(" + state.crew.size() + "/" + GrandArchitectMod.MAX_CREW_SIZE + ")"));
+                    } else if (player.isCreative()) {
+                        Villager spawned = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+                        if (spawned != null) {
+                            BlockPos spPos = state.tablePos.offset(1, 0, 1);
+                            spawned.snapTo(spPos.getX() + 0.5, spPos.getY(), spPos.getZ() + 0.5, 0.0F, 0.0F);
+                            spawned.finalizeSpawn(level, level.getCurrentDifficultyAt(spPos), EntitySpawnReason.COMMAND, null);
+                            spawned.setVillagerData(spawned.getVillagerData().withProfession(
+                                BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(ModProfessions.ARCHITECT_MASON)
+                            ));
+                            level.addFreshEntity(spawned);
+                            state.crew.add(spawned.getUUID());
+                            player.sendOverlayMessage(Component.literal("§aSummoned & Recruited Mason §f(" + state.crew.size() + "/" + GrandArchitectMod.MAX_CREW_SIZE + ")"));
+                        }
+                    } else {
+                        player.sendOverlayMessage(Component.literal("§eNo unemployed adult villager within 32 blocks."));
                     }
                 }
             }
             case "dismiss" -> {
+                for (UUID masonId : state.crew) {
+                    PAUSED_MASONS.remove(masonId);
+                    RETURN_ORDERS.remove(masonId);
+                    if (level.getEntity(masonId) instanceof Villager mason && mason.isAlive()) {
+                        mason.getNavigation().stop();
+                        stopWorker(mason);
+                        VillagerProfession noneProf = BuiltInRegistries.VILLAGER_PROFESSION.getValue(Identifier.fromNamespaceAndPath("minecraft", "none"));
+                        if (noneProf != null) {
+                            mason.setVillagerData(mason.getVillagerData().withProfession(
+                                BuiltInRegistries.VILLAGER_PROFESSION.wrapAsHolder(noneProf)
+                            ));
+                        }
+                    }
+                }
                 state.crew.clear();
                 player.sendOverlayMessage(Component.literal("§eDismissed Mason crew from project."));
             }
@@ -2065,13 +2612,19 @@ public final class ProjectScheduler {
                 if (bp != null) {
                     BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
                     player.sendSystemMessage(Component.literal(ShoppingListFormatter.summarizePhase(phase)));
+                    player.sendOverlayMessage(Component.literal("§bShopping list printed to chat for §e" + phase.label));
                 }
             }
             case "start_phase" -> {
                 if (bp == null) break;
-                BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
+                if (state.phaseIndex >= bp.phases.size()) {
+                    state.phaseIndex = 0;
+                    state.opCursor = 0;
+                }
+                BlueprintPhase phase = bp.phases.get(state.phaseIndex);
                 SupplyDepotScanner.ScanReport report = SupplyDepotScanner.evaluatePhase(level, state.tablePos, phase);
-                if (!player.isCreative() && !report.ready()) {
+                state.creativeMode = player.isCreative();
+                if (!state.creativeMode && !report.ready()) {
                     state.status = "WAITING_MATERIALS";
                     player.sendOverlayMessage(Component.literal("§cMissing supplies for Phase " + (state.phaseIndex + 1) + ": §f" + report.missingSummary()));
                 } else {
@@ -2079,16 +2632,19 @@ public final class ProjectScheduler {
                     SitePropsManager.placeAnchorFlags(level, bp, state);
                     if (state.phaseIndex < 3) SitePropsManager.placeConstructionProps(level, bp, state);
                     state.status = "BUILDING";
-                    player.sendOverlayMessage(Component.literal("§aStarted Phase " + (state.phaseIndex + 1) + ": §f" + phase.label));
+                    tickWorkerActivity(level, level.getGameTime());
+                    player.sendOverlayMessage(Component.literal("§aBuilding " + bp.name + " — Phase " + (state.phaseIndex + 1) + ": §f" + phase.label));
                 }
             }
             case "pause" -> {
                 state.status = "PAUSED";
+                tickWorkerActivity(level, level.getGameTime());
                 player.sendOverlayMessage(Component.literal("§eProject paused cleanly."));
             }
             case "resume" -> {
                 if ("PAUSED".equals(state.status) || "WAITING_MATERIALS".equals(state.status)) {
                     state.status = "BUILDING";
+                    tickWorkerActivity(level, level.getGameTime());
                     player.sendOverlayMessage(Component.literal("§aProject resumed at Phase " + (state.phaseIndex + 1) + "."));
                 }
             }
@@ -2097,6 +2653,7 @@ public final class ProjectScheduler {
                     int queued = queueDamagedBlocks(level, bp, state);
                     if (queued > 0) {
                         state.status = "BUILDING";
+                        tickWorkerActivity(level, level.getGameTime());
                         player.sendOverlayMessage(Component.literal("§aRepair queued: §e" + queued + " §fdamaged/missing block(s)."));
                     } else {
                         player.sendOverlayMessage(Component.literal("§aStructure intact — zero blocks need repair."));
@@ -2110,14 +2667,15 @@ public final class ProjectScheduler {
                 state.status = "PLANNING";
                 state.phaseIndex = 0;
                 state.opCursor = 0;
+                tickWorkerActivity(level, level.getGameTime());
                 player.sendOverlayMessage(Component.literal("§cProject reset to Planning."));
             }
             case "reload_custom" -> {
                 int count = CustomBlueprintLoader.reloadAll();
-                player.sendOverlayMessage(Component.literal("§bReloaded §e" + count + " §fcustom blueprint(s)."));
+                player.sendOverlayMessage(Component.literal("§bReloaded §e" + count + " §fcustom blueprint(s) — §b" + MonumentCatalog.all().size() + " §ftotal."));
             }
         }
-        GrandArchitectMod.openArchitectPanel(player, level, state.tablePos);
+        GrandArchitectMod.syncArchitectPanel(player, level, state.tablePos);
     }
 
     public static int queueDamagedBlocks(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
@@ -2136,7 +2694,38 @@ public final class ProjectScheduler {
         return added;
     }
 
-    public static void handleCommandControl(ServerLevel level, ServerPlayer player, String action) {
+    public static void handleCommandControl(ServerLevel level, ServerPlayer player, String action, String arg) {
+        if ("select".equals(action)) {
+            BlockPos table = nearestTable(level, player.blockPosition(), 64);
+            if (table == null) {
+                player.sendSystemMessage(Component.literal("§eNo Drafting Table within 64 blocks."));
+                return;
+            }
+            ProjectState state = getOrCreate(level, table);
+            String fullId = arg.contains(":") ? arg : GrandArchitectMod.MOD_ID + ":" + arg;
+            MonumentBlueprint found = null;
+            for (MonumentBlueprint bp : MonumentCatalog.all()) {
+                if (bp.id.equals(fullId) || bp.id.endsWith(":" + arg)) {
+                    found = bp;
+                    break;
+                }
+            }
+            if (found == null) {
+                player.sendSystemMessage(Component.literal("§cUnknown blueprint '" + arg + "'. Run /architect list."));
+                return;
+            }
+            SitePropsManager.cleanupProps(level, state);
+            state.repairQueue.clear();
+            state.blueprintId = found.id;
+            state.phaseIndex = 0;
+            state.opCursor = 0;
+            state.sitePrepped = false;
+            state.status = "PLANNING";
+            player.sendSystemMessage(Component.literal("§aSelected blueprint §e" + found.name + " §7(" + found.id + ")"));
+            GrandArchitectMod.syncOpenScreensForTable(level, table);
+            return;
+        }
+
         BlockPos table = nearestTable(level, player.blockPosition(), 64);
         if (table == null) {
             player.sendSystemMessage(Component.literal("§eNo active Drafting Table within 64 blocks."));
@@ -2150,6 +2739,24 @@ public final class ProjectScheduler {
                 SitePropsManager.placeAnchorFlags(level, bp, state);
                 player.sendSystemMessage(Component.literal("§aPrepared site: §e" + n + " §fblock(s) adjusted."));
             }
+            case "start" -> {
+                if (bp != null) {
+                    BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
+                    state.creativeMode = player.isCreative();
+                    SupplyDepotScanner.ScanReport report = SupplyDepotScanner.evaluatePhase(level, state.tablePos, phase);
+                    if (!state.creativeMode && !report.ready()) {
+                        state.status = "WAITING_MATERIALS";
+                        player.sendSystemMessage(Component.literal("§cMissing supplies: " + report.missingSummary()));
+                    } else {
+                        if (!state.sitePrepped) SitePrepEngine.prepareSite(level, bp, state);
+                        SitePropsManager.placeAnchorFlags(level, bp, state);
+                        if (state.phaseIndex < 3) SitePropsManager.placeConstructionProps(level, bp, state);
+                        state.status = "BUILDING";
+                        tickWorkerActivity(level, level.getGameTime());
+                        player.sendSystemMessage(Component.literal("§aStarted building §e" + bp.name + " §fPhase " + (state.phaseIndex + 1)));
+                    }
+                }
+            }
             case "shopping" -> {
                 if (bp != null) {
                     BlueprintPhase phase = bp.phases.get(Math.min(state.phaseIndex, bp.phases.size() - 1));
@@ -2158,18 +2765,22 @@ public final class ProjectScheduler {
             }
             case "pause" -> {
                 state.status = "PAUSED";
+                tickWorkerActivity(level, level.getGameTime());
                 player.sendSystemMessage(Component.literal("§eProject paused."));
             }
             case "resume" -> {
                 state.status = "BUILDING";
+                tickWorkerActivity(level, level.getGameTime());
                 player.sendSystemMessage(Component.literal("§aProject resumed."));
             }
             case "repair" -> {
                 int q = bp == null ? 0 : queueDamagedBlocks(level, bp, state);
                 if (q > 0) state.status = "BUILDING";
+                tickWorkerActivity(level, level.getGameTime());
                 player.sendSystemMessage(Component.literal("§bRepair queued: §e" + q + " §fblock(s)."));
             }
         }
+        GrandArchitectMod.syncOpenScreensForTable(level, table);
     }
 
     public static void handleMasonAction(ServerLevel level, ServerPlayer player, ModPayloads.MasonActionC2S pkt) {
@@ -2180,58 +2791,260 @@ public final class ProjectScheduler {
                 UUID id = mason.getUUID();
                 if (PAUSED_MASONS.contains(id)) {
                     PAUSED_MASONS.remove(id);
+                    tickWorkerActivity(level, level.getGameTime());
                     player.sendOverlayMessage(Component.literal("§a" + mason.getName().getString() + " §fresumed work."));
                 } else {
                     PAUSED_MASONS.add(id);
+                    RETURN_ORDERS.remove(id);
+                    mason.getNavigation().stop();
+                    stopWorker(mason);
                     player.sendOverlayMessage(Component.literal("§e" + mason.getName().getString() + " §fpaused work."));
                 }
             }
             case "return_table" -> {
                 BlockPos table = nearestTable(level, mason.blockPosition(), 48);
                 if (table != null) {
-                    mason.getNavigation().moveTo(table.getX() + 0.5, table.getY(), table.getZ() + 0.5, 0.65);
+                    RETURN_ORDERS.put(mason.getUUID(), level.getGameTime() + 120L);
+                    mason.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                    mason.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+                    mason.getNavigation().moveTo(table.getX() + 0.5, table.getY(), table.getZ() + 0.5, 0.72);
+                    mason.getLookControl().setLookAt(table.getX() + 0.5, table.getY() + 0.6, table.getZ() + 0.5);
                     player.sendOverlayMessage(Component.literal("§bMason returning to Drafting Table."));
                 } else {
                     player.sendOverlayMessage(Component.literal("§eNo Drafting Table found within 48 blocks."));
                 }
             }
         }
-        GrandArchitectMod.openMasonPanel(player, mason);
+        GrandArchitectMod.syncMasonPanel(player, mason);
+    }
+
+    private static void stopWorker(Villager villager) {
+        if (villager instanceof ArchitectWorkerAccess access && access.ga$isWorking()) {
+            access.ga$setWorking(false);
+        }
+        if (!villager.getMainHandItem().isEmpty()) {
+            villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
+    }
+
+    private static ItemStack vanillaTool(String path) {
+        Item item = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
+        return new ItemStack(item);
+    }
+
+    private static SoundEvent masonWorkSound() {
+        return BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath("minecraft", "entity.villager.work_mason"));
+    }
+
+    private static BlockPos resolveSectorTarget(MonumentBlueprint bp, ProjectState state, int sectorIdx) {
+        if (bp == null || state.phaseIndex >= bp.phases.size()) return state.origin;
+        if (!state.repairQueue.isEmpty()) {
+            return state.repairQueue.getFirst().worldPos();
+        }
+        BlueprintPhase phase = bp.phases.get(state.phaseIndex);
+        if (phase.ops.isEmpty()) return state.origin;
+        int start = Math.min(state.opCursor, phase.ops.size() - 1);
+        int limit = Math.min(phase.ops.size(), start + 80);
+        for (int i = start; i < limit; i++) {
+            BlueprintPhase.BlockOp op = phase.ops.get(i);
+            if (op.sector() == sectorIdx) {
+                return bp.toWorldPos(state.origin, op.x(), op.y(), op.z(), state.facing);
+            }
+        }
+        BlueprintPhase.BlockOp fallback = phase.ops.get(start);
+        return bp.toWorldPos(state.origin, fallback.x(), fallback.y(), fallback.z(), state.facing);
+    }
+
+    private static void driveWorker(
+        ServerLevel level,
+        Villager v,
+        BlockPos rawTarget,
+        ItemStack heldTool,
+        long now,
+        int indexOffset,
+        boolean emitBuildSound
+    ) {
+        v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+        v.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+        v.setItemInHand(InteractionHand.MAIN_HAND, heldTool);
+
+        double tx = rawTarget.getX() + 0.5;
+        double ty = Math.min(rawTarget.getY(), v.getBlockY() + 2);
+        double tz = rawTarget.getZ() + 0.5;
+        double distSq = v.distanceToSqr(tx, v.getY(), tz);
+        boolean arrived = distSq <= 9.0 || (distSq <= 20.25 && v.getNavigation().isDone());
+
+        if (!arrived) {
+            if (v instanceof ArchitectWorkerAccess access) {
+                access.ga$setWorking(false);
+            }
+            if (v.getNavigation().isDone() || (now + indexOffset * 3L) % 12L == 0L) {
+                v.getNavigation().moveTo(tx, ty, tz, 0.72);
+            }
+            v.getLookControl().setLookAt(tx, rawTarget.getY() + 0.5, tz);
+        } else {
+            v.getNavigation().stop();
+            v.getLookControl().setLookAt(tx, rawTarget.getY() + 0.5, tz);
+            if (v instanceof ArchitectWorkerAccess access) {
+                access.ga$setWorking(true);
+            }
+            long phaseTick = (now / 4L) + v.getId();
+            if (phaseTick % 2L == 0L) {
+                v.swing(InteractionHand.MAIN_HAND);
+                if (GrandArchitectMod.ENABLE_PHASE_PARTICLES) {
+                    double px = (v.getX() + tx) * 0.5;
+                    double py = v.getY() + 1.05;
+                    double pz = (v.getZ() + tz) * 0.5;
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, px, py, pz, 2, 0.18, 0.18, 0.18, 0.02);
+                }
+            }
+            if (emitBuildSound && phaseTick % 6L == 0L) {
+                level.playSound(
+                    null,
+                    v.blockPosition(),
+                    masonWorkSound(),
+                    SoundSource.NEUTRAL,
+                    0.25F,
+                    0.95F + level.random.nextFloat() * 0.15F
+                );
+            }
+        }
+    }
+
+    public static void tickWorkerActivity(ServerLevel level, long now) {
+        String dim = dimId(level);
+        Set<UUID> workingUuids = new HashSet<>();
+
+        for (ProjectState state : PROJECTS.values()) {
+            if (!dim.equals(state.dimension) || !level.isLoaded(state.tablePos)) continue;
+            boolean building = "BUILDING".equals(state.status);
+            MonumentBlueprint bp = MonumentCatalog.get(state.blueprintId);
+
+            for (int idx = 0; idx < state.crew.size(); idx++) {
+                UUID masonId = state.crew.get(idx);
+                if (!(level.getEntity(masonId) instanceof Villager mason) || !mason.isAlive()) continue;
+                if (!building || PAUSED_MASONS.contains(masonId)) {
+                    if (!workingUuids.contains(masonId)) {
+                        stopWorker(mason);
+                    }
+                    continue;
+                }
+                workingUuids.add(masonId);
+                BlockPos target = resolveSectorTarget(bp, state, idx % 4);
+                driveWorker(level, mason, target, vanillaTool("iron_pickaxe"), now, idx, true);
+            }
+
+            List<Villager> architects = level.getEntitiesOfClass(
+                Villager.class,
+                new AABB(state.tablePos).inflate(32),
+                v -> v.isAlive() && v.getVillagerData().profession().is(ModProfessions.ARCHITECT_KEY)
+            );
+            for (int i = 0; i < architects.size(); i++) {
+                Villager arch = architects.get(i);
+                if (!building) {
+                    if (!workingUuids.contains(arch.getUUID())) {
+                        stopWorker(arch);
+                    }
+                    continue;
+                }
+                workingUuids.add(arch.getUUID());
+                BlockPos inspectPos = (now / 60L + i) % 2L == 0L ? state.tablePos : state.origin;
+                driveWorker(level, arch, inspectPos, new ItemStack(ModBlocks.BLUEPRINT_SCROLL), now, i + 7, false);
+            }
+        }
+
+        Iterator<Map.Entry<UUID, Long>> retIt = RETURN_ORDERS.entrySet().iterator();
+        while (retIt.hasNext()) {
+            Map.Entry<UUID, Long> entry = retIt.next();
+            if (now > entry.getValue()) {
+                retIt.remove();
+                continue;
+            }
+            Entity e = level.getEntity(entry.getKey());
+            if (!(e instanceof Villager v) || !v.isAlive()) {
+                retIt.remove();
+                continue;
+            }
+            if (workingUuids.contains(v.getUUID())) continue;
+            BlockPos table = nearestTable(level, v.blockPosition(), 48);
+            if (table == null) {
+                retIt.remove();
+                continue;
+            }
+            double distSq = v.distanceToSqr(table.getX() + 0.5, table.getY(), table.getZ() + 0.5);
+            if (distSq <= 4.0) {
+                v.getNavigation().stop();
+                v.getLookControl().setLookAt(table.getX() + 0.5, table.getY() + 0.6, table.getZ() + 0.5);
+                retIt.remove();
+            } else {
+                v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                if (v.getNavigation().isDone() || now % 12L == 0L) {
+                    v.getNavigation().moveTo(table.getX() + 0.5, table.getY(), table.getZ() + 0.5, 0.72);
+                }
+                v.getLookControl().setLookAt(table.getX() + 0.5, table.getY() + 0.6, table.getZ() + 0.5);
+            }
+        }
     }
 
     public static void tickLevel(ServerLevel level, long tick) {
         if (tick % 10 != 0) return;
+        String dim = dimId(level);
         for (ProjectState state : PROJECTS.values()) {
+            if (!dim.equals(state.dimension)) continue;
             if (!"BUILDING".equals(state.status)) continue;
+            if (!level.isLoaded(state.tablePos)) continue;
+            if (!state.crew.isEmpty()) {
+                boolean anyActive = false;
+                for (UUID masonId : state.crew) {
+                    if (!PAUSED_MASONS.contains(masonId)) {
+                        anyActive = true;
+                        break;
+                    }
+                }
+                if (!anyActive) continue;
+            }
             MonumentBlueprint bp = MonumentCatalog.get(state.blueprintId);
             if (bp == null) continue;
             if (state.phaseIndex >= bp.phases.size()) {
                 state.status = "COMPLETE";
+                GrandArchitectMod.syncOpenScreensForTable(level, state.tablePos);
                 continue;
             }
             BlueprintPhase phase = bp.phases.get(state.phaseIndex);
             int placed = 0;
-            // Drain repair queue first if any damaged blocks are queued
             while (placed < GrandArchitectMod.BLOCKS_PER_TICK && !state.repairQueue.isEmpty()) {
-                ProjectState.RepairOp rop = state.repairQueue.removeFirst();
+                ProjectState.RepairOp rop = state.repairQueue.getFirst();
+                if (!level.isLoaded(rop.worldPos())) break;
                 Identifier bid = Identifier.tryParse(rop.blockId());
                 if (bid != null && BuiltInRegistries.BLOCK.containsKey(bid)) {
+                    if (!state.creativeMode && !SupplyDepotScanner.consumeOne(level, state.tablePos, rop.blockId())) {
+                        state.status = "WAITING_MATERIALS";
+                        break;
+                    }
                     Block block = BuiltInRegistries.BLOCK.getValue(bid);
-                    SupplyDepotScanner.consumeOne(level, state.tablePos, rop.blockId());
                     level.setBlock(rop.worldPos(), block.defaultBlockState(), 3);
                     if (GrandArchitectMod.ENABLE_PHASE_PARTICLES) {
                         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, rop.worldPos().getX() + 0.5, rop.worldPos().getY() + 0.8, rop.worldPos().getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
                     }
                 }
+                state.repairQueue.removeFirst();
                 placed++;
+            }
+            if (!"BUILDING".equals(state.status)) {
+                GrandArchitectMod.syncOpenScreensForTable(level, state.tablePos);
+                continue;
             }
             while (placed < GrandArchitectMod.BLOCKS_PER_TICK && state.opCursor < phase.ops.size()) {
                 BlueprintPhase.BlockOp op = phase.ops.get(state.opCursor);
                 BlockPos target = bp.toWorldPos(state.origin, op.x(), op.y(), op.z(), state.facing);
+                if (!level.isLoaded(target)) break;
                 Identifier bid = Identifier.tryParse(op.blockId());
                 if (bid != null && BuiltInRegistries.BLOCK.containsKey(bid)) {
+                    if (!state.creativeMode && !SupplyDepotScanner.consumeOne(level, state.tablePos, op.blockId())) {
+                        state.status = "WAITING_MATERIALS";
+                        break;
+                    }
                     Block block = BuiltInRegistries.BLOCK.getValue(bid);
-                    SupplyDepotScanner.consumeOne(level, state.tablePos, op.blockId());
                     level.setBlock(target, block.defaultBlockState(), 3);
                     if (GrandArchitectMod.ENABLE_PHASE_PARTICLES) {
                         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, target.getX() + 0.5, target.getY() + 0.8, target.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
@@ -2240,27 +3053,35 @@ public final class ProjectScheduler {
                 state.opCursor++;
                 placed++;
             }
-            if (state.opCursor >= phase.ops.size() && state.repairQueue.isEmpty()) {
+            if ("BUILDING".equals(state.status) && state.opCursor >= phase.ops.size() && state.repairQueue.isEmpty()) {
                 state.phaseIndex++;
                 state.opCursor = 0;
                 if (state.phaseIndex >= bp.phases.size()) {
                     SitePropsManager.cleanupProps(level, state);
                     state.status = "COMPLETE";
                 } else {
-                    state.status = "WAITING_MATERIALS";
+                    BlueprintPhase nextPhase = bp.phases.get(state.phaseIndex);
+                    boolean nextReady = state.creativeMode || SupplyDepotScanner.evaluatePhase(level, state.tablePos, nextPhase).ready();
+                    if (nextReady) {
+                        if (state.phaseIndex < 3) SitePropsManager.placeConstructionProps(level, bp, state);
+                        state.status = "BUILDING";
+                    } else {
+                        state.status = "WAITING_MATERIALS";
+                    }
                 }
             }
+            GrandArchitectMod.syncOpenScreensForTable(level, state.tablePos);
         }
     }
 
     private static void drawBoundsParticles(ServerLevel level, MonumentBlueprint bp, ProjectState state) {
-        for (int x = 0; x <= bp.width; x += 2) {
+        for (int x = 0; x < bp.width; x += 2) {
             BlockPos a = bp.toWorldPos(state.origin, x, 0, 0, state.facing);
             BlockPos b = bp.toWorldPos(state.origin, x, 0, bp.length - 1, state.facing);
             level.sendParticles(ParticleTypes.END_ROD, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5, 1, 0, 0, 0, 0);
             level.sendParticles(ParticleTypes.END_ROD, b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 1, 0, 0, 0, 0);
         }
-        for (int z = 0; z <= bp.length; z += 2) {
+        for (int z = 0; z < bp.length; z += 2) {
             BlockPos a = bp.toWorldPos(state.origin, 0, 0, z, state.facing);
             BlockPos b = bp.toWorldPos(state.origin, bp.width - 1, 0, z, state.facing);
             level.sendParticles(ParticleTypes.END_ROD, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5, 1, 0, 0, 0, 0);
@@ -2276,10 +3097,11 @@ public final class ProjectScheduler {
     `${javaBase}/GrandArchitectCommand.java`,
     'java',
     'common',
-    'Brigadier commands: /architect list, status, reload.',
+    'Brigadier commands: /architect list, select, start, reload, prep, shopping, pause, resume, repair.',
     `package ${pkg};
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -2291,9 +3113,33 @@ public final class GrandArchitectCommand {
         dispatcher.register(Commands.literal("architect")
             .then(Commands.literal("list").executes(ctx -> {
                 ctx.getSource().sendSuccess(() -> Component.literal(
-                    "§bGrand Architect Catalog: §e" + MonumentCatalog.all().size() + " §fmonument blueprint(s) loaded."
+                    "§bGrand Architect Catalog (§e" + MonumentCatalog.all().size() + "§b):"
                 ), false);
+                for (MonumentBlueprint bp : MonumentCatalog.all()) {
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        " §e" + bp.id + " §7- " + bp.name + " [" + bp.width + "x" + bp.length + "x" + bp.height + "]"
+                    ), false);
+                }
                 return MonumentCatalog.all().size();
+            }))
+            .then(Commands.literal("select")
+                .then(Commands.argument("plan", StringArgumentType.word()).executes(ctx -> {
+                    if (ctx.getSource().getPlayer() != null) {
+                        ProjectScheduler.handleCommandControl(
+                            ctx.getSource().getLevel(),
+                            ctx.getSource().getPlayer(),
+                            "select",
+                            StringArgumentType.getString(ctx, "plan")
+                        );
+                    }
+                    return 1;
+                }))
+            )
+            .then(Commands.literal("start").executes(ctx -> {
+                if (ctx.getSource().getPlayer() != null) {
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "start", "");
+                }
+                return 1;
             }))
             .then(Commands.literal("reload").executes(ctx -> {
                 int count = CustomBlueprintLoader.reloadAll();
@@ -2304,31 +3150,31 @@ public final class GrandArchitectCommand {
             }))
             .then(Commands.literal("prep").executes(ctx -> {
                 if (ctx.getSource().getPlayer() != null) {
-                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "prep");
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "prep", "");
                 }
                 return 1;
             }))
             .then(Commands.literal("shopping").executes(ctx -> {
                 if (ctx.getSource().getPlayer() != null) {
-                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "shopping");
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "shopping", "");
                 }
                 return 1;
             }))
             .then(Commands.literal("pause").executes(ctx -> {
                 if (ctx.getSource().getPlayer() != null) {
-                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "pause");
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "pause", "");
                 }
                 return 1;
             }))
             .then(Commands.literal("resume").executes(ctx -> {
                 if (ctx.getSource().getPlayer() != null) {
-                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "resume");
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "resume", "");
                 }
                 return 1;
             }))
             .then(Commands.literal("repair").executes(ctx -> {
                 if (ctx.getSource().getPlayer() != null) {
-                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "repair");
+                    ProjectScheduler.handleCommandControl(ctx.getSource().getLevel(), ctx.getSource().getPlayer(), "repair", "");
                 }
                 return 1;
             }))
@@ -2354,7 +3200,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class ArchitectCommandScreenHandler extends AbstractContainerMenu {
     public final BlockPos tablePos;
-    public final ModScreenHandlers.ArchitectOpenPayload snapshot;
+    public ModScreenHandlers.ArchitectOpenPayload snapshot;
 
     public ArchitectCommandScreenHandler(int syncId, Inventory playerInv, ModScreenHandlers.ArchitectOpenPayload payload) {
         this(syncId, playerInv, payload.tablePos(), payload);
@@ -2383,7 +3229,7 @@ public final class ArchitectCommandScreenHandler extends AbstractContainerMenu {
     `${javaBase}/ArchitectCommandScreen.java`,
     'java',
     'client',
-    'Tabbed Draftsman Parchment & Brass Command Panel (Projects, Phases, Crew, Codex).',
+    'Tabbed Draftsman Parchment & Brass Command Panel with scrollable building selector and cursor-preserving live sync.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -2393,137 +3239,224 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import java.util.ArrayList;
 import java.util.List;
 
 public final class ArchitectCommandScreen extends AbstractContainerScreen<ArchitectCommandScreenHandler> {
-    private static final String[] BLUEPRINT_IDS = {
-        "${modId}:stone_keep",
-        "${modId}:curtain_wall",
-        "${modId}:gatehouse_bastion",
-        "${modId}:grand_cathedral",
-        "${modId}:guild_great_hall",
-        "${modId}:royal_archive",
-        "${modId}:arched_bridge",
-        "${modId}:stone_aqueduct",
-        "${modId}:coastal_lighthouse",
-        "${modId}:market_plaza",
-        "${modId}:walled_town_quarter"
-    };
-    private static final String[] BLUEPRINT_LABELS = {
-        "Stone Keep (Castles)",
-        "Curtain Wall (Castles)",
-        "Gatehouse (Castles)",
-        "Grand Cathedral",
-        "Guild Great Hall",
-        "Royal Archive Library",
-        "Arched River Bridge",
-        "Stone Aqueduct Span",
-        "Coastal Lighthouse",
-        "Grand Market Plaza",
-        "Walled Town Quarter"
-    };
+    public record PlanEntry(String id, String name, String category, String dims, int blocks) {}
+
     private static final String[] DIRS = { "N", "E", "S", "W" };
+    private static final int VISIBLE_PLANS = 4;
 
     private int activeTab = 0;
-    private int bpIndex = 0;
+    private String selectedBlueprintId = "${modId}:stone_keep";
     private int dirIndex = 0;
+    private int listScroll = 0;
     private EditBox xBox, yBox, zBox;
+    private boolean initializedFromSnapshot = false;
 
     public ArchitectCommandScreen(ArchitectCommandScreenHandler handler, Inventory inv, Component title) {
-        super(handler, inv, title, 224, 178);
+        super(handler, inv, Component.empty(), 264, 234);
+    }
+
+    private List<PlanEntry> resolvePlans() {
+        List<PlanEntry> plans = new ArrayList<>();
+        String raw = this.menu.snapshot.availablePlans();
+        if (raw != null && !raw.isBlank()) {
+            for (String line : raw.split("\\n")) {
+                String[] parts = line.split("\\\\|");
+                if (parts.length >= 5) {
+                    plans.add(new PlanEntry(parts[0], parts[1], parts[2], parts[3], parseIntSafe(parts[4], 0)));
+                }
+            }
+        }
+        if (plans.isEmpty()) {
+            for (MonumentBlueprint bp : MonumentCatalog.all()) {
+                plans.add(new PlanEntry(bp.id, bp.name, bp.category, bp.width + "x" + bp.length + "x" + bp.height, bp.totalBlocks()));
+            }
+        }
+        return plans;
+    }
+
+    public void applySync(ModScreenHandlers.ArchitectOpenPayload payload) {
+        String prevPlans = this.menu.snapshot.availablePlans();
+        String prevSelected = this.selectedBlueprintId;
+        String prevDir = DIRS[this.dirIndex];
+        this.menu.snapshot = payload;
+        this.selectedBlueprintId = payload.blueprintId();
+        for (int i = 0; i < DIRS.length; i++) {
+            if (DIRS[i].equals(payload.facing())) {
+                this.dirIndex = i;
+                break;
+            }
+        }
+        boolean editingCoords = (xBox != null && xBox.isFocused())
+            || (yBox != null && yBox.isFocused())
+            || (zBox != null && zBox.isFocused());
+        if (xBox != null && !xBox.isFocused()) xBox.setValue(String.valueOf(payload.originX()));
+        if (yBox != null && !yBox.isFocused()) yBox.setValue(String.valueOf(payload.originY()));
+        if (zBox != null && !zBox.isFocused()) zBox.setValue(String.valueOf(payload.originZ()));
+        boolean uiNeedsRebuild = !payload.availablePlans().equals(prevPlans)
+            || !this.selectedBlueprintId.equals(prevSelected)
+            || !DIRS[this.dirIndex].equals(prevDir);
+        if (activeTab == 0 && uiNeedsRebuild && !editingCoords) {
+            this.rebuildWidgets();
+        }
     }
 
     @Override
     protected void init() {
         super.init();
+        this.titleLabelY = -9999;
+        this.inventoryLabelY = -9999;
+
+        ModScreenHandlers.ArchitectOpenPayload s = this.menu.snapshot;
+        if (!initializedFromSnapshot) {
+            selectedBlueprintId = s.blueprintId();
+            for (int i = 0; i < DIRS.length; i++) {
+                if (DIRS[i].equals(s.facing())) {
+                    dirIndex = i;
+                    break;
+                }
+            }
+            initializedFromSnapshot = true;
+        }
+
         int x = this.leftPos;
         int y = this.topPos;
-        ModScreenHandlers.ArchitectOpenPayload s = this.menu.snapshot;
 
-        // Top tab bar
+        // Top tab bar (Projects, Phases, Crew, Codex)
         String[] tabs = { "Projects", "Phases", "Crew", "Codex" };
         for (int i = 0; i < tabs.length; i++) {
             final int tabIdx = i;
-            this.addRenderableWidget(Button.builder(Component.literal(tabs[i]), b -> {
+            String label = (i == activeTab) ? "[" + tabs[i] + "]" : tabs[i];
+            this.addRenderableWidget(Button.builder(Component.literal(label), b -> {
                 if (tabIdx == 3 && this.minecraft != null) {
                     this.minecraft.gui.setScreen(new ArchitectCodexScreen());
                     return;
                 }
                 activeTab = tabIdx;
                 this.rebuildWidgets();
-            }).bounds(x + 8 + i * 52, y + 20, 49, 16).build());
+            }).bounds(x + 8 + i * 63, y + 24, 59, 16).build());
         }
 
-        xBox = new EditBox(this.font, x + 20, y + 66, 46, 16, Component.literal("X"));
-        yBox = new EditBox(this.font, x + 84, y + 66, 36, 16, Component.literal("Y"));
-        zBox = new EditBox(this.font, x + 138, y + 66, 46, 16, Component.literal("Z"));
-        xBox.setValue(String.valueOf(s.originX()));
-        yBox.setValue(String.valueOf(s.originY()));
-        zBox.setValue(String.valueOf(s.originZ()));
+        String oldX = xBox != null ? xBox.getValue() : String.valueOf(s.originX());
+        String oldY = yBox != null ? yBox.getValue() : String.valueOf(s.originY());
+        String oldZ = zBox != null ? zBox.getValue() : String.valueOf(s.originZ());
+
+        xBox = new EditBox(this.font, x + 20, y + 134, 46, 16, Component.literal("X"));
+        yBox = new EditBox(this.font, x + 80, y + 134, 34, 16, Component.literal("Y"));
+        zBox = new EditBox(this.font, x + 128, y + 134, 46, 16, Component.literal("Z"));
+        xBox.setMaxLength(8);
+        yBox.setMaxLength(8);
+        zBox.setMaxLength(8);
+        xBox.setValue(oldX);
+        yBox.setValue(oldY);
+        zBox.setValue(oldZ);
 
         if (activeTab == 0) {
-            this.addRenderableWidget(Button.builder(Component.literal("Plan: " + BLUEPRINT_LABELS[bpIndex]), b -> {
-                bpIndex = (bpIndex + 1) % BLUEPRINT_IDS.length;
-                b.setMessage(Component.literal("Plan: " + BLUEPRINT_LABELS[bpIndex]));
-            }).bounds(x + 8, y + 44, 152, 16).build());
+            List<PlanEntry> plans = resolvePlans();
+            int maxScroll = Math.max(0, plans.size() - VISIBLE_PLANS);
+            if (listScroll > maxScroll) listScroll = maxScroll;
+            if (listScroll < 0) listScroll = 0;
 
-            this.addRenderableWidget(Button.builder(Component.literal("Dir: " + DIRS[dirIndex]), b -> {
-                dirIndex = (dirIndex + 1) % DIRS.length;
-                b.setMessage(Component.literal("Dir: " + DIRS[dirIndex]));
-            }).bounds(x + 164, y + 44, 52, 16).build());
+            Button upBtn = this.addRenderableWidget(Button.builder(Component.literal("^"), b -> {
+                if (listScroll > 0) {
+                    listScroll--;
+                    this.rebuildWidgets();
+                }
+            }).bounds(x + 220, y + 44, 16, 14).build());
+            upBtn.active = listScroll > 0;
+
+            Button downBtn = this.addRenderableWidget(Button.builder(Component.literal("v"), b -> {
+                if (listScroll < maxScroll) {
+                    listScroll++;
+                    this.rebuildWidgets();
+                }
+            }).bounds(x + 238, y + 44, 16, 14).build());
+            downBtn.active = listScroll < maxScroll;
+
+            for (int row = 0; row < VISIBLE_PLANS; row++) {
+                int idx = listScroll + row;
+                if (idx >= plans.size()) break;
+                PlanEntry entry = plans.get(idx);
+                boolean isSelected = entry.id().equals(selectedBlueprintId);
+                String cat = capitalize(entry.category());
+                String rowText = (isSelected ? "> " : "  ") + entry.name() + " [" + cat + " " + entry.dims() + "]";
+                String trimmed = this.font.plainSubstrByWidth(rowText, 236);
+                this.addRenderableWidget(Button.builder(Component.literal(trimmed), b -> {
+                    selectedBlueprintId = entry.id();
+                    send("select_plan");
+                    this.rebuildWidgets();
+                }).bounds(x + 8, y + 60 + row * 18, 248, 16).build());
+            }
 
             this.addRenderableWidget(xBox);
             this.addRenderableWidget(yBox);
             this.addRenderableWidget(zBox);
 
-            this.addRenderableWidget(Button.builder(Component.literal("Pos"), b -> {
+            this.addRenderableWidget(Button.builder(Component.literal("Here"), b -> {
                 if (this.minecraft != null && this.minecraft.player != null) {
                     BlockPos p = this.minecraft.player.blockPosition();
                     xBox.setValue(String.valueOf(p.getX()));
                     yBox.setValue(String.valueOf(p.getY()));
                     zBox.setValue(String.valueOf(p.getZ()));
+                    send("select_plan");
                 }
-            }).bounds(x + 188, y + 66, 28, 16).build());
+            }).bounds(x + 178, y + 134, 34, 16).build());
 
-            this.addRenderableWidget(Button.builder(Component.literal("Check"), b -> send("check_site")).bounds(x + 8, y + 92, 42, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Prep"), b -> send("prep_site")).bounds(x + 53, y + 92, 38, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Start"), b -> send("start_phase")).bounds(x + 94, y + 92, 40, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Reload"), b -> send("reload_custom")).bounds(x + 137, y + 92, 42, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("List"), b -> send("shopping")).bounds(x + 182, y + 92, 34, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Dir: " + DIRS[dirIndex]), b -> {
+                dirIndex = (dirIndex + 1) % DIRS.length;
+                b.setMessage(Component.literal("Dir: " + DIRS[dirIndex]));
+                send("select_plan");
+            }).bounds(x + 215, y + 134, 41, 16).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Preview"), b -> send("check_site")).bounds(x + 8, y + 156, 48, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Prep Site"), b -> send("prep_site")).bounds(x + 59, y + 156, 54, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Build"), b -> send("start_phase")).bounds(x + 116, y + 156, 42, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Shop List"), b -> send("shopping")).bounds(x + 161, y + 156, 54, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Reload"), b -> send("reload_custom")).bounds(x + 218, y + 156, 38, 18).build());
         } else if (activeTab == 1) {
-            this.addRenderableWidget(Button.builder(Component.literal("Scan"), b -> send("scan_chests")).bounds(x + 8, y + 118, 36, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Start"), b -> send("start_phase")).bounds(x + 46, y + 118, 36, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Pause"), b -> send("pause")).bounds(x + 84, y + 118, 34, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Resume"), b -> send("resume")).bounds(x + 120, y + 118, 38, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Repair"), b -> send("repair")).bounds(x + 160, y + 118, 32, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Reset"), b -> send("cancel")).bounds(x + 194, y + 118, 26, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Scan Chests"), b -> send("scan_chests")).bounds(x + 8, y + 156, 80, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Start Phase"), b -> send("start_phase")).bounds(x + 92, y + 156, 80, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Repair"), b -> send("repair")).bounds(x + 176, y + 156, 80, 18).build());
+
+            this.addRenderableWidget(Button.builder(Component.literal("Pause"), b -> send("pause")).bounds(x + 8, y + 178, 80, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Resume"), b -> send("resume")).bounds(x + 92, y + 178, 80, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Reset Plan"), b -> send("cancel")).bounds(x + 176, y + 178, 80, 18).build());
         } else if (activeTab == 2) {
-            this.addRenderableWidget(Button.builder(Component.literal("Recruit Mason"), b -> send("recruit")).bounds(x + 8, y + 118, 100, 18).build());
-            this.addRenderableWidget(Button.builder(Component.literal("Dismiss Crew"), b -> send("dismiss")).bounds(x + 114, y + 118, 102, 18).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Recruit Mason"), b -> send("recruit")).bounds(x + 8, y + 156, 120, 20).build());
+            this.addRenderableWidget(Button.builder(Component.literal("Dismiss Crew"), b -> send("dismiss")).bounds(x + 136, y + 156, 120, 20).build());
         }
     }
 
     private void send(String action) {
-        int ox = parseIntSafe(xBox.getValue(), this.menu.snapshot.originX());
-        int oy = parseIntSafe(yBox.getValue(), this.menu.snapshot.originY());
-        int oz = parseIntSafe(zBox.getValue(), this.menu.snapshot.originZ());
+        int ox = parseIntSafe(xBox != null ? xBox.getValue() : null, this.menu.snapshot.originX());
+        int oy = parseIntSafe(yBox != null ? yBox.getValue() : null, this.menu.snapshot.originY());
+        int oz = parseIntSafe(zBox != null ? zBox.getValue() : null, this.menu.snapshot.originZ());
         ClientPlayNetworking.send(new ModPayloads.ArchitectActionC2S(
             this.menu.tablePos,
             action,
-            BLUEPRINT_IDS[bpIndex],
+            selectedBlueprintId,
             ox, oy, oz,
             DIRS[dirIndex]
         ));
     }
 
     private static int parseIntSafe(String raw, int fallback) {
+        if (raw == null) return fallback;
         try { return Integer.parseInt(raw.trim()); } catch (NumberFormatException ignored) { return fallback; }
+    }
+
+    private static String capitalize(String s) {
+        if (s == null || s.isEmpty()) return "";
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.ArchitectOpenPayload s = this.menu.snapshot;
@@ -2531,32 +3464,75 @@ public final class ArchitectCommandScreen extends AbstractContainerScreen<Archit
         // Draftsman's Parchment & Brass Frame
         graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF1F3F5B);
         graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
-        graphics.fill(x, y, x + this.imageWidth, y + 16, 0xFF1F3F5B);
-        graphics.fill(x, y + 15, x + this.imageWidth, y + 17, 0xFFDFB252);
+        graphics.fill(x, y, x + this.imageWidth, y + 20, 0xFF1F3F5B);
+        graphics.fill(x, y + 20, x + this.imageWidth, y + 22, 0xFFDFB252);
         graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF8B7E68);
 
-        graphics.text(this.font, "Grand Architect", x + 8, y + 4, 0xFFF4F1EA, false);
-        graphics.text(this.font, s.status(), x + this.imageWidth - 68, y + 4, 0xFFDFB252, false);
+        graphics.text(this.font, "Grand Architect Table", x + 8, y + 6, 0xFFF4F1EA, false);
+        int statusW = this.font.width(s.status());
+        int statusCol = "BUILDING".equals(s.status()) ? 0xFF86EFAC
+            : "WAITING_MATERIALS".equals(s.status()) ? 0xFFFCA5A5
+            : "COMPLETE".equals(s.status()) ? 0xFFA7F3D0
+            : 0xFFDFB252;
+        graphics.text(this.font, s.status(), x + this.imageWidth - statusW - 8, y + 6, statusCol, false);
+
+        List<PlanEntry> plans = resolvePlans();
+        PlanEntry activePlan = plans.stream()
+            .filter(p -> p.id().equals(selectedBlueprintId))
+            .findFirst()
+            .orElse(plans.isEmpty() ? null : plans.getFirst());
 
         if (activeTab == 0) {
-            graphics.text(this.font, "X", x + 10, y + 70, 0xFF1F3F5B, false);
-            graphics.text(this.font, "Y", x + 74, y + 70, 0xFF1F3F5B, false);
-            graphics.text(this.font, "Z", x + 128, y + 70, 0xFF1F3F5B, false);
-            graphics.text(this.font, "Depots Linked: " + s.linkedDepots() + "  |  Ready: " + s.readyPct() + "%", x + 8, y + 124, 0xFF2C261E, false);
-            graphics.text(this.font, "Crew: " + s.crewCount() + "/" + GrandArchitectMod.MAX_CREW_SIZE + "  |  Phase " + (s.phaseIndex() + 1) + "/4", x + 8, y + 140, 0xFF1F3F5B, false);
-        } else if (activeTab == 1) {
-            graphics.text(this.font, "Phase " + (s.phaseIndex() + 1) + " Progress: " + s.phasePlaced() + " / " + s.phaseTotal(), x + 8, y + 48, 0xFF1F3F5B, false);
-            int barW = 206;
-            int fillW = s.phaseTotal() == 0 ? barW : Math.min(barW, Math.round(barW * (s.phasePlaced() / (float) s.phaseTotal())));
-            graphics.fill(x + 8, y + 62, x + 8 + barW, y + 72, 0xFFC8C2B6);
-            graphics.fill(x + 8, y + 62, x + 8 + fillW, y + 72, 0xFF2B6F4B);
+            String pickerHeader = "Select Building (" + (listScroll + 1) + "-" + Math.min(plans.size(), listScroll + VISIBLE_PLANS) + " of " + plans.size() + "):";
+            graphics.text(this.font, pickerHeader, x + 8, y + 47, 0xFF1F3F5B, false);
 
-            graphics.text(this.font, "Supply Depot Readiness: " + s.readyPct() + "% (" + s.linkedDepots() + " chests)", x + 8, y + 82, 0xFF2C261E, false);
-            graphics.text(this.font, "Missing: " + s.missingSummary(), x + 8, y + 96, s.readyPct() == 100 ? 0xFF2B6F4B : 0xFFB23A2A, false);
+            // Highlight selected row border
+            for (int row = 0; row < VISIBLE_PLANS; row++) {
+                int idx = listScroll + row;
+                if (idx >= plans.size()) break;
+                if (plans.get(idx).id().equals(selectedBlueprintId)) {
+                    graphics.outline(x + 7, y + 59 + row * 18, 250, 18, 0xFFDFB252);
+                }
+            }
+
+            graphics.text(this.font, "X", x + 10, y + 138, 0xFF1F3F5B, false);
+            graphics.text(this.font, "Y", x + 70, y + 138, 0xFF1F3F5B, false);
+            graphics.text(this.font, "Z", x + 118, y + 138, 0xFF1F3F5B, false);
+
+            // Status footer box
+            graphics.fill(x + 8, y + 180, x + this.imageWidth - 8, y + this.imageHeight - 8, 0xFFEAE3D5);
+            graphics.outline(x + 8, y + 180, this.imageWidth - 16, this.imageHeight - 188, 0xFFC5BAA6);
+
+            String selLine = activePlan == null
+                ? "Plan: " + selectedBlueprintId
+                : "Selected: " + activePlan.name() + " (" + activePlan.blocks() + " blocks)";
+            graphics.text(this.font, this.font.plainSubstrByWidth(selLine, this.imageWidth - 28), x + 14, y + 186, 0xFF1F3F5B, false);
+            graphics.text(this.font, "Depots Linked: " + s.linkedDepots() + "  |  Readiness: " + s.readyPct() + "%", x + 14, y + 200, 0xFF2C261E, false);
+            graphics.text(this.font, "Crew: " + s.crewCount() + "/" + GrandArchitectMod.MAX_CREW_SIZE + "  |  Phase " + (s.phaseIndex() + 1) + "/4 (" + s.phasePlaced() + "/" + s.phaseTotal() + ")", x + 14, y + 214, 0xFF1F3F5B, false);
+        } else if (activeTab == 1) {
+            String planTitle = activePlan != null ? activePlan.name() : s.blueprintId();
+            graphics.text(this.font, this.font.plainSubstrByWidth("Project: " + planTitle, this.imageWidth - 16), x + 8, y + 48, 0xFF1F3F5B, false);
+            graphics.text(this.font, "Phase " + (s.phaseIndex() + 1) + "/4 Progress: " + s.phasePlaced() + " / " + s.phaseTotal(), x + 8, y + 64, 0xFF2C261E, false);
+
+            int barW = this.imageWidth - 16;
+            int fillW = s.phaseTotal() == 0 ? barW : Math.min(barW, Math.round(barW * (s.phasePlaced() / (float) s.phaseTotal())));
+            graphics.fill(x + 8, y + 78, x + 8 + barW, y + 88, 0xFFC8C2B6);
+            graphics.fill(x + 8, y + 78, x + 8 + fillW, y + 88, 0xFF2B6F4B);
+
+            graphics.text(this.font, "Supply Depot Readiness: " + s.readyPct() + "% (" + s.linkedDepots() + " containers)", x + 8, y + 96, 0xFF2C261E, false);
+
+            graphics.fill(x + 8, y + 110, x + this.imageWidth - 8, y + 150, 0xFFEAE3D5);
+            graphics.outline(x + 8, y + 110, this.imageWidth - 16, 40, 0xFFC5BAA6);
+            int missColor = s.readyPct() == 100 ? 0xFF2B6F4B : 0xFFB23A2A;
+            List<FormattedCharSequence> lines = this.font.split(Component.literal("Supplies: " + s.missingSummary()), this.imageWidth - 28);
+            for (int li = 0; li < Math.min(3, lines.size()); li++) {
+                graphics.text(this.font, lines.get(li), x + 14, y + 115 + li * 11, missColor, false);
+            }
         } else if (activeTab == 2) {
             graphics.text(this.font, "Assigned Masons: " + s.crewCount() + " / " + GrandArchitectMod.MAX_CREW_SIZE, x + 8, y + 52, 0xFF1F3F5B, false);
-            graphics.text(this.font, "Workers split automatically across 4 sectors", x + 8, y + 70, 0xFF2C261E, false);
-            graphics.text(this.font, "Right-click any Mason to inspect or pause.", x + 8, y + 84, 0xFF5E5649, false);
+            graphics.text(this.font, "Masons pickaxe & walk across 4 build sectors", x + 8, y + 72, 0xFF2C261E, false);
+            graphics.text(this.font, "Grand Architect supervises with Blueprint Scroll", x + 8, y + 88, 0xFF2C261E, false);
+            graphics.text(this.font, "Right-click any Mason to inspect, pause, or return.", x + 8, y + 108, 0xFF5E5649, false);
         }
     }
 
@@ -2582,7 +3558,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 public final class MasonStatusScreenHandler extends AbstractContainerMenu {
-    public final ModScreenHandlers.MasonOpenPayload snapshot;
+    public ModScreenHandlers.MasonOpenPayload snapshot;
 
     public MasonStatusScreenHandler(int syncId, Inventory inv, ModScreenHandlers.MasonOpenPayload payload) {
         super(ModScreenHandlers.MASON_HANDLER, syncId);
@@ -2602,7 +3578,7 @@ public final class MasonStatusScreenHandler extends AbstractContainerMenu {
     `${javaBase}/MasonStatusScreen.java`,
     'java',
     'client',
-    'Mason Engineer Status Panel opened when right-clicking a crew worker.',
+    'Mason Engineer Status Panel opened when right-clicking a crew worker, with live S2C sync.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -2613,45 +3589,60 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
 public final class MasonStatusScreen extends AbstractContainerScreen<MasonStatusScreenHandler> {
+    private Button pauseButton;
+
     public MasonStatusScreen(MasonStatusScreenHandler handler, Inventory inv, Component title) {
-        super(handler, inv, title, 188, 134);
+        super(handler, inv, Component.empty(), 228, 150);
+    }
+
+    public void applySync(ModScreenHandlers.MasonOpenPayload payload) {
+        this.menu.snapshot = payload;
+        if (this.pauseButton != null) {
+            this.pauseButton.setMessage(Component.literal(payload.paused() ? "Resume Work" : "Pause Work"));
+        }
     }
 
     @Override
     protected void init() {
         super.init();
+        this.titleLabelY = -9999;
+        this.inventoryLabelY = -9999;
+
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.MasonOpenPayload s = this.menu.snapshot;
 
-        this.addRenderableWidget(Button.builder(
+        this.pauseButton = this.addRenderableWidget(Button.builder(
             Component.literal(s.paused() ? "Resume Work" : "Pause Work"),
-            b -> ClientPlayNetworking.send(new ModPayloads.MasonActionC2S(s.entityId(), "toggle_pause"))
-        ).bounds(x + 8, y + 96, 82, 18).build());
+            b -> ClientPlayNetworking.send(new ModPayloads.MasonActionC2S(this.menu.snapshot.entityId(), "toggle_pause"))
+        ).bounds(x + 10, y + 114, 100, 20).build());
 
         this.addRenderableWidget(Button.builder(
             Component.literal("Return Table"),
-            b -> ClientPlayNetworking.send(new ModPayloads.MasonActionC2S(s.entityId(), "return_table"))
-        ).bounds(x + 96, y + 96, 84, 18).build());
+            b -> ClientPlayNetworking.send(new ModPayloads.MasonActionC2S(this.menu.snapshot.entityId(), "return_table"))
+        ).bounds(x + 118, y + 114, 100, 20).build());
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.MasonOpenPayload s = this.menu.snapshot;
 
         graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, 0xFF1F3F5B);
         graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
-        graphics.fill(x, y, x + this.imageWidth, y + 16, 0xFF1F3F5B);
-        graphics.fill(x, y + 15, x + this.imageWidth, y + 17, 0xFFDFB252);
+        graphics.fill(x, y, x + this.imageWidth, y + 20, 0xFF1F3F5B);
+        graphics.fill(x, y + 20, x + this.imageWidth, y + 22, 0xFFDFB252);
+        graphics.outline(x, y, this.imageWidth, this.imageHeight, 0xFF8B7E68);
 
-        graphics.text(this.font, s.masonName() + " (Mason)", x + 8, y + 4, 0xFFF4F1EA, false);
-        graphics.text(this.font, "Project: " + s.assignedProject(), x + 8, y + 28, 0xFF2C261E, false);
-        graphics.text(this.font, "Phase: " + s.phaseNumber() + "/4  |  Sector: " + (s.sector() + 1), x + 8, y + 44, 0xFF1F3F5B, false);
-        graphics.text(this.font, "Role: " + s.role() + "  |  Material: " + s.carriedBlock(), x + 8, y + 60, 0xFF2C261E, false);
-        graphics.text(this.font, "State: " + (s.paused() ? "PAUSED" : "ACTIVE"), x + 8, y + 76, s.paused() ? 0xFFB23A2A : 0xFF2B6F4B, false);
+        String header = this.font.plainSubstrByWidth(s.masonName() + " (Architect Mason)", this.imageWidth - 16);
+        graphics.text(this.font, header, x + 8, y + 6, 0xFFF4F1EA, false);
+
+        String proj = this.font.plainSubstrByWidth("Project: " + s.assignedProject(), this.imageWidth - 20);
+        graphics.text(this.font, proj, x + 10, y + 32, 0xFF2C261E, false);
+        graphics.text(this.font, "Phase: " + s.phaseNumber() + "/4  |  Sector: " + (s.sector() + 1), x + 10, y + 50, 0xFF1F3F5B, false);
+        graphics.text(this.font, "Role: " + s.role() + "  |  Tool: Iron Pickaxe", x + 10, y + 68, 0xFF2C261E, false);
+        graphics.text(this.font, "State: " + (s.paused() ? "PAUSED" : "ACTIVE"), x + 10, y + 86, s.paused() ? 0xFFB23A2A : 0xFF2B6F4B, false);
     }
 
     @Override
@@ -2857,6 +3848,79 @@ public final class ArchitectCodexScreen extends Screen {
 
   // --- Mixin (MC 26.2 safe erased LivingEntityRenderState descriptor!) ---
   add(
+    `${javaBase}/ArchitectWorkerAccess.java`,
+    'java',
+    'common',
+    'Duck interface syncing Grand Architect & Mason active work flag across server and client.',
+    `package ${pkg};
+
+public interface ArchitectWorkerAccess {
+    boolean ga$isWorking();
+    void ga$setWorking(boolean working);
+}
+`,
+  );
+
+  add(
+    `${javaBase}/ArchitectRenderStateAccess.java`,
+    'java',
+    'client',
+    'Render-state accessor carrying worker animation flag to VillagerRenderer.',
+    `package ${pkg};
+
+public interface ArchitectRenderStateAccess {
+    boolean ga$isWorking();
+    void ga$setWorking(boolean working);
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/ArchitectVillagerEntityMixin.java`,
+    'java',
+    'mixin',
+    'Defines synched entity data tracking active building/supervising animation state on villagers.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.ArchitectWorkerAccess;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.npc.villager.Villager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Villager.class)
+public abstract class ArchitectVillagerEntityMixin implements ArchitectWorkerAccess {
+    @Unique
+    private static final EntityDataAccessor<Boolean> GA_WORKING =
+        SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+
+    @Inject(method = "defineSynchedData(Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V", at = @At("TAIL"))
+    private void grandarchitect$defineWorkState(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(GA_WORKING, false);
+    }
+
+    @Override
+    public boolean ga$isWorking() {
+        return ((Villager) (Object) this).getEntityData().get(GA_WORKING);
+    }
+
+    @Override
+    public void ga$setWorking(boolean working) {
+        Villager self = (Villager) (Object) this;
+        if (self.getEntityData().get(GA_WORKING) != working) {
+            self.getEntityData().set(GA_WORKING, working);
+        }
+    }
+}
+`,
+  );
+
+  add(
     `${javaBase}/mixin/ArchitectVillagerOverlayMixin.java`,
     'java',
     'mixin',
@@ -2889,8 +3953,103 @@ public abstract class ArchitectVillagerOverlayMixin {
         CallbackInfo ci
     ) {
         if (state instanceof VillagerDataHolderRenderState) {
-            // Profession overlay textures resolve from assets/${modId}/textures/entity/
+            // Profession overlay textures resolve from assets/${modId}/textures/entity/villager/profession/
         }
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/ArchitectVillagerRenderStateMixin.java`,
+    'java',
+    'mixin',
+    'Stores worker animation state on VillagerRenderState.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.ArchitectRenderStateAccess;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+
+@Mixin(VillagerRenderState.class)
+public abstract class ArchitectVillagerRenderStateMixin implements ArchitectRenderStateAccess {
+    @Unique
+    private boolean gaWorking = false;
+
+    @Override
+    public boolean ga$isWorking() {
+        return this.gaWorking;
+    }
+
+    @Override
+    public void ga$setWorking(boolean working) {
+        this.gaWorking = working;
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/ArchitectVillagerRendererMixin.java`,
+    'java',
+    'mixin',
+    'Applies head-nod and work lean animation on active Masons and Grand Architects.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.ArchitectRenderStateAccess;
+import ${pkg}.ArchitectWorkerAccess;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.VillagerRenderer;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import net.minecraft.world.entity.npc.villager.Villager;
+import org.joml.Quaternionf;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(VillagerRenderer.class)
+public abstract class ArchitectVillagerRendererMixin {
+    @Inject(
+        method = "extractRenderState(Lnet/minecraft/world/entity/npc/villager/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V",
+        at = @At("TAIL"),
+        require = 0
+    )
+    private void grandarchitect$extractWorkState(
+        Villager villager,
+        VillagerRenderState state,
+        float partialTick,
+        CallbackInfo ci
+    ) {
+        if (!(villager instanceof ArchitectWorkerAccess va) || !(state instanceof ArchitectRenderStateAccess sa)) {
+            return;
+        }
+        boolean working = va.ga$isWorking();
+        sa.ga$setWorking(working);
+        if (working) {
+            state.xRot += (float) Math.sin(state.ageInTicks * 0.52F) * 14.0F;
+        }
+    }
+
+    @Inject(
+        method = "scale(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
+        at = @At("TAIL"),
+        require = 0
+    )
+    private void grandarchitect$animateWorkingPose(
+        VillagerRenderState state,
+        PoseStack poseStack,
+        CallbackInfo ci
+    ) {
+        if (!(state instanceof ArchitectRenderStateAccess sa) || !sa.ga$isWorking()) {
+            return;
+        }
+        float wave = (float) Math.sin(state.ageInTicks * 0.52F);
+        float absWave = Math.abs(wave);
+        poseStack.translate(0.0F, -absWave * 0.04F, 0.0F);
+        poseStack.scale(1.0F + absWave * 0.03F, 1.0F - absWave * 0.06F, 1.0F + absWave * 0.03F);
+        poseStack.mulPose(new Quaternionf().rotateX((float) Math.toRadians(5.0F + wave * 9.0F)));
     }
 }
 `,
@@ -2918,6 +4077,16 @@ public abstract class ArchitectVillagerOverlayMixin {
       2,
     ),
   );
+
+  for (const profId of ['grand_architect', 'architect_mason']) {
+    add(
+      `${assetsBase}/textures/entity/villager/profession/${profId}.png.mcmeta`,
+      'json',
+      'data',
+      `Villager profession hat metadata for ${profId}.`,
+      JSON.stringify({ villager: { hat: 'full' } }, null, 2) + '\n',
+    );
+  }
 
   for (const blk of ['drafting_table', 'supply_depot']) {
     add(
@@ -3054,6 +4223,46 @@ public abstract class ArchitectVillagerOverlayMixin {
       null,
       2,
     ),
+  );
+
+  for (const blk of ['drafting_table', 'supply_depot']) {
+    add(
+      `${dataBase}/loot_table/blocks/${blk}.json`,
+      'json',
+      'data',
+      `Block drop loot table for ${blk}.`,
+      JSON.stringify(
+        {
+          type: 'minecraft:block',
+          pools: [
+            {
+              bonus_rolls: 0,
+              conditions: [{ condition: 'minecraft:survives_explosion' }],
+              entries: [{ type: 'minecraft:item', name: `${modId}:${blk}` }],
+              rolls: 1,
+            },
+          ],
+          random_sequence: `${modId}:blocks/${blk}`,
+        },
+        null,
+        2,
+      ) + '\n',
+    );
+  }
+
+  add(
+    `${resBase}/data/minecraft/tags/point_of_interest_type/acquirable_job_site.json`,
+    'json',
+    'data',
+    'Allows unemployed villagers to acquire the Drafting Table POI.',
+    JSON.stringify(
+      {
+        replace: false,
+        values: [`${modId}:architect_poi`],
+      },
+      null,
+      2,
+    ) + '\n',
   );
 
   add(

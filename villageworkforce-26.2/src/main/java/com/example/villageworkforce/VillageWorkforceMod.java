@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -16,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -89,13 +91,90 @@ public final class VillageWorkforceMod implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % TICK_INTERVAL_TICKS != 0) return;
-            for (ServerLevel level : server.getAllLevels()) {
-                WorkforceTaskEngine.tickLevel(level);
+            int ticks = server.getTickCount();
+            if (ticks % 4 == 0) {
+                for (ServerLevel level : server.getAllLevels()) {
+                    WorkforceTaskEngine.tickWorkerActivity(level);
+                }
+            }
+            if (ticks % TICK_INTERVAL_TICKS == 0) {
+                for (ServerLevel level : server.getAllLevels()) {
+                    WorkforceTaskEngine.tickLevel(level);
+                }
             }
         });
 
         LOGGER.info("Loaded {} with {} specialist professions.", MOD_ID, SpecialistCatalog.all().size());
+    }
+
+    public static ModScreenHandlers.WorkstationOpenPayload buildWorkstationPayload(
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        WorkforceState.StationData data = WorkforceState.getOrCreate(pos, def.id());
+        return new ModScreenHandlers.WorkstationOpenPayload(
+            pos,
+            def.id(),
+            data.active,
+            data.cyclesCompleted,
+            data.lastStatus,
+            WorkforceState.serializeParams(data)
+        );
+    }
+
+    public static ModScreenHandlers.WorkerOpenPayload buildWorkerPayload(
+        Villager villager,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        boolean paused = WorkforceState.isWorkerPaused(villager.getUUID());
+        BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
+        String stationLabel = station == null ? "Unlinked" : station.toShortString();
+        String status = paused
+            ? "Paused — click Resume to return to active shift."
+            : (station == null
+                ? "Idle — place " + def.workstationName() + " within 48 blocks."
+                : WorkforceState.getOrCreate(station, def.id()).lastStatus);
+        return new ModScreenHandlers.WorkerOpenPayload(
+            villager.getId(),
+            villager.getName().getString(),
+            def.id(),
+            paused,
+            stationLabel,
+            status
+        );
+    }
+
+    public static void syncWorkstationGui(
+        ServerPlayer player,
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        ServerPlayNetworking.send(player, new ModPayloads.WorkstationSyncS2C(buildWorkstationPayload(pos, def)));
+    }
+
+    public static void syncWorkerGui(
+        ServerPlayer player,
+        Villager villager,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        ServerPlayNetworking.send(player, new ModPayloads.WorkerSyncS2C(buildWorkerPayload(villager, def)));
+    }
+
+    public static void syncOpenScreensForStation(
+        ServerLevel level,
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        for (ServerPlayer player : level.players()) {
+            if (player.containerMenu instanceof SpecialistWorkstationScreenHandler h && h.pos.equals(pos)) {
+                syncWorkstationGui(player, pos, def);
+            } else if (player.containerMenu instanceof SpecialistWorkerScreenHandler w) {
+                Entity entity = level.getEntity(w.snapshot.entityId());
+                if (entity instanceof Villager villager) {
+                    syncWorkerGui(player, villager, def);
+                }
+            }
+        }
     }
 
     public static void openWorkstationGui(
@@ -104,15 +183,7 @@ public final class VillageWorkforceMod implements ModInitializer {
         BlockPos pos,
         SpecialistCatalog.SpecialistDef def
     ) {
-        WorkforceState.StationData data = WorkforceState.getOrCreate(pos, def.id());
-        ModScreenHandlers.WorkstationOpenPayload payload = new ModScreenHandlers.WorkstationOpenPayload(
-            pos,
-            def.id(),
-            data.active,
-            data.cyclesCompleted,
-            data.lastStatus,
-            WorkforceState.serializeParams(data)
-        );
+        ModScreenHandlers.WorkstationOpenPayload payload = buildWorkstationPayload(pos, def);
         player.openMenu(new ExtendedMenuProvider<ModScreenHandlers.WorkstationOpenPayload>() {
             @Override
             public ModScreenHandlers.WorkstationOpenPayload getScreenOpeningData(ServerPlayer p) {
@@ -121,7 +192,7 @@ public final class VillageWorkforceMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal(def.workstationName());
+                return Component.empty();
             }
 
             @Override
@@ -137,17 +208,7 @@ public final class VillageWorkforceMod implements ModInitializer {
         Villager villager,
         SpecialistCatalog.SpecialistDef def
     ) {
-        boolean paused = WorkforceState.isWorkerPaused(villager.getUUID());
-        BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
-        String stationLabel = station == null ? "Unlinked" : station.toShortString();
-        ModScreenHandlers.WorkerOpenPayload payload = new ModScreenHandlers.WorkerOpenPayload(
-            villager.getId(),
-            villager.getName().getString(),
-            def.id(),
-            paused,
-            stationLabel,
-            station == null ? "Idle — place " + def.workstationName() : WorkforceState.getOrCreate(station, def.id()).lastStatus
-        );
+        ModScreenHandlers.WorkerOpenPayload payload = buildWorkerPayload(villager, def);
         player.openMenu(new ExtendedMenuProvider<ModScreenHandlers.WorkerOpenPayload>() {
             @Override
             public ModScreenHandlers.WorkerOpenPayload getScreenOpeningData(ServerPlayer p) {
@@ -156,7 +217,7 @@ public final class VillageWorkforceMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal(def.name());
+                return Component.empty();
             }
 
             @Override

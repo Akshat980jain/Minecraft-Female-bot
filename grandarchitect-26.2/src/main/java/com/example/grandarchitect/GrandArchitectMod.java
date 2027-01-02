@@ -4,10 +4,12 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -65,6 +67,18 @@ public final class GrandArchitectMod implements ModInitializer {
             ModBlocks.grantCodexOnce(handler.getPlayer())
         );
 
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) -> {
+            if (!level.isClientSide() && level instanceof ServerLevel serverLevel) {
+                if (blockEntity instanceof SupplyDepotBlockEntity depot) {
+                    depot.dropAll(serverLevel, pos);
+                }
+                if (state.is(ModBlocks.DRAFTING_TABLE)) {
+                    ProjectScheduler.removeProject(serverLevel, pos);
+                }
+            }
+            return true;
+        });
+
         UseBlockCallback.EVENT.register((player, level, hand, hitResult) -> {
             if (player.isSpectator() || hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             BlockPos pos = hitResult.getBlockPos();
@@ -74,17 +88,6 @@ public final class GrandArchitectMod implements ModInitializer {
                     openArchitectPanel(sp, serverLevel, pos);
                 }
                 return InteractionResult.SUCCESS;
-            }
-            if (level.getBlockState(pos).is(ModBlocks.SUPPLY_DEPOT)) {
-                if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
-                    int linked = SupplyDepotScanner.countNearbyProjects(serverLevel, pos);
-                    sp.sendOverlayMessage(Component.literal(
-                        linked > 0
-                            ? "§bSupply Depot §flinked to §e" + linked + " §fDrafting Table(s) within §b" + SUPPLY_SCAN_RADIUS + "m"
-                            : "§eSupply Depot: §fPlace within §b" + SUPPLY_SCAN_RADIUS + "m §fof a Drafting Table"
-                    ));
-                }
-                return InteractionResult.PASS;
             }
             return InteractionResult.PASS;
         });
@@ -100,8 +103,12 @@ public final class GrandArchitectMod implements ModInitializer {
             if (!level.isClientSide() && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer sp) {
                 if (isArchitect) {
                     ModBlocks.grantCodexOnce(sp);
-                    BlockPos tablePos = ProjectScheduler.nearestTable(serverLevel, villager.blockPosition(), 20);
-                    openArchitectPanel(sp, serverLevel, tablePos != null ? tablePos : villager.blockPosition());
+                    BlockPos tablePos = ProjectScheduler.nearestTable(serverLevel, villager.blockPosition(), 32);
+                    if (tablePos == null) {
+                        sp.sendOverlayMessage(Component.literal("§ePlace a Drafting Table nearby to open Grand Architect plans."));
+                    } else {
+                        openArchitectPanel(sp, serverLevel, tablePos);
+                    }
                 } else {
                     openMasonPanel(sp, villager);
                 }
@@ -112,6 +119,9 @@ public final class GrandArchitectMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long tick = server.getTickCount();
             for (ServerLevel level : server.getAllLevels()) {
+                if (tick % 4 == 0) {
+                    ProjectScheduler.tickWorkerActivity(level, tick);
+                }
                 ProjectScheduler.tickLevel(level, tick);
             }
         });
@@ -132,7 +142,7 @@ public final class GrandArchitectMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal("Grand Architect's Drafting Table");
+                return Component.empty();
             }
 
             @Override
@@ -152,7 +162,7 @@ public final class GrandArchitectMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal("Mason Engineer Status");
+                return Component.empty();
             }
 
             @Override
@@ -160,5 +170,30 @@ public final class GrandArchitectMod implements ModInitializer {
                 return new MasonStatusScreenHandler(syncId, playerInv, payload);
             }
         });
+    }
+
+    public static void syncArchitectPanel(ServerPlayer sp, ServerLevel level, BlockPos tablePos) {
+        ProjectState state = ProjectScheduler.getOrCreate(level, tablePos);
+        ModScreenHandlers.ArchitectOpenPayload payload = ProjectScheduler.snapshot(level, state);
+        if (sp.containerMenu instanceof ArchitectCommandScreenHandler handler && handler.tablePos.equals(tablePos)) {
+            handler.snapshot = payload;
+            ServerPlayNetworking.send(sp, new ModPayloads.ArchitectSyncS2C(payload));
+        }
+    }
+
+    public static void syncMasonPanel(ServerPlayer sp, Villager mason) {
+        ModScreenHandlers.MasonOpenPayload payload = ProjectScheduler.masonSnapshot(mason);
+        if (sp.containerMenu instanceof MasonStatusScreenHandler handler && handler.snapshot.entityId() == mason.getId()) {
+            handler.snapshot = payload;
+            ServerPlayNetworking.send(sp, new ModPayloads.MasonSyncS2C(payload));
+        }
+    }
+
+    public static void syncOpenScreensForTable(ServerLevel level, BlockPos tablePos) {
+        for (ServerPlayer sp : level.players()) {
+            if (sp.containerMenu instanceof ArchitectCommandScreenHandler handler && handler.tablePos.equals(tablePos)) {
+                syncArchitectPanel(sp, level, tablePos);
+            }
+        }
     }
 }

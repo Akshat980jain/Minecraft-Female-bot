@@ -8,7 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class SpecialistWorkstationScreenHandler extends AbstractContainerMenu {
     public final BlockPos pos;
-    public final ModScreenHandlers.WorkstationOpenPayload snapshot;
+    public ModScreenHandlers.WorkstationOpenPayload snapshot;
 
     public SpecialistWorkstationScreenHandler(int syncId, Inventory inv, ModScreenHandlers.WorkstationOpenPayload payload) {
         this(syncId, inv, payload.pos(), payload);

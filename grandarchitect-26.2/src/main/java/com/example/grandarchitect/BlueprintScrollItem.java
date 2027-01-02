@@ -17,9 +17,21 @@ public final class BlueprintScrollItem extends Item {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!level.isClientSide() && player instanceof ServerPlayer sp) {
             int loaded = GrandArchitectMod.ENABLE_CUSTOM_IMPORTER ? CustomBlueprintLoader.reloadAll() : 0;
+            StringBuilder list = new StringBuilder();
+            int count = 0;
+            for (MonumentBlueprint bp : MonumentCatalog.all()) {
+                if (count > 0) list.append(", ");
+                list.append(bp.name);
+                count++;
+                if (count >= 6) {
+                    list.append(" +").append(MonumentCatalog.all().size() - count).append(" more");
+                    break;
+                }
+            }
             sp.sendOverlayMessage(Component.literal(
-                "§bBlueprint Scroll: §e" + MonumentCatalog.all().size() + " §fmonument plans (§a" + loaded + " §fcustom JSON imported)"
+                "§bBlueprint Scroll: §e" + MonumentCatalog.all().size() + " §fplans (§a" + loaded + " §fcustom)"
             ));
+            sp.sendSystemMessage(Component.literal("§b[Grand Architect Plans] §f" + list));
         }
         return InteractionResult.SUCCESS;
     }

@@ -52,11 +52,43 @@ public final class ModPayloads {
         }
     }
 
+    public record WorkstationSyncS2C(ModScreenHandlers.WorkstationOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<WorkstationSyncS2C> ID =
+            new Type<>(VillageWorkforceMod.id("workstation_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WorkstationSyncS2C> CODEC =
+            StreamCodec.composite(
+                ModScreenHandlers.WorkstationOpenPayload.STREAM_CODEC, WorkstationSyncS2C::snapshot,
+                WorkstationSyncS2C::new
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
+    public record WorkerSyncS2C(ModScreenHandlers.WorkerOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<WorkerSyncS2C> ID =
+            new Type<>(VillageWorkforceMod.id("worker_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WorkerSyncS2C> CODEC =
+            StreamCodec.composite(
+                ModScreenHandlers.WorkerOpenPayload.STREAM_CODEC, WorkerSyncS2C::snapshot,
+                WorkerSyncS2C::new
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
     private ModPayloads() {}
 
     public static void registerAll() {
         PayloadTypeRegistry.serverboundPlay().register(WorkstationActionC2S.ID, WorkstationActionC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(WorkerActionC2S.ID, WorkerActionC2S.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(WorkstationSyncS2C.ID, WorkstationSyncS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(WorkerSyncS2C.ID, WorkerSyncS2C.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(WorkstationActionC2S.ID, (payload, context) -> {
             ServerPlayer player = context.player();

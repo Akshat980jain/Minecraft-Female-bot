@@ -193,14 +193,19 @@ java {
     `${resBase}/${modId}.mixins.json`,
     'json',
     'config',
-    'Client mixin config for specialist profession overlays.',
+    'Common and client mixin config for specialist profession overlays and working animations.',
     JSON.stringify(
       {
         required: true,
         minVersion: '0.8',
         package: `${pkg}.mixin`,
         compatibilityLevel: 'JAVA_25',
-        client: ['WorkforceVillagerOverlayMixin'],
+        mixins: ['WorkforceVillagerEntityMixin'],
+        client: [
+          'WorkforceVillagerOverlayMixin',
+          'WorkforceVillagerRenderStateMixin',
+          'WorkforceVillagerRendererMixin',
+        ],
         injectors: { defaultRequire: 1 },
       },
       null,
@@ -322,6 +327,7 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -330,6 +336,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -403,13 +410,90 @@ public final class VillageWorkforceMod implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % TICK_INTERVAL_TICKS != 0) return;
-            for (ServerLevel level : server.getAllLevels()) {
-                WorkforceTaskEngine.tickLevel(level);
+            int ticks = server.getTickCount();
+            if (ticks % 4 == 0) {
+                for (ServerLevel level : server.getAllLevels()) {
+                    WorkforceTaskEngine.tickWorkerActivity(level);
+                }
+            }
+            if (ticks % TICK_INTERVAL_TICKS == 0) {
+                for (ServerLevel level : server.getAllLevels()) {
+                    WorkforceTaskEngine.tickLevel(level);
+                }
             }
         });
 
         LOGGER.info("Loaded {} with {} specialist professions.", MOD_ID, SpecialistCatalog.all().size());
+    }
+
+    public static ModScreenHandlers.WorkstationOpenPayload buildWorkstationPayload(
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        WorkforceState.StationData data = WorkforceState.getOrCreate(pos, def.id());
+        return new ModScreenHandlers.WorkstationOpenPayload(
+            pos,
+            def.id(),
+            data.active,
+            data.cyclesCompleted,
+            data.lastStatus,
+            WorkforceState.serializeParams(data)
+        );
+    }
+
+    public static ModScreenHandlers.WorkerOpenPayload buildWorkerPayload(
+        Villager villager,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        boolean paused = WorkforceState.isWorkerPaused(villager.getUUID());
+        BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
+        String stationLabel = station == null ? "Unlinked" : station.toShortString();
+        String status = paused
+            ? "Paused — click Resume to return to active shift."
+            : (station == null
+                ? "Idle — place " + def.workstationName() + " within 48 blocks."
+                : WorkforceState.getOrCreate(station, def.id()).lastStatus);
+        return new ModScreenHandlers.WorkerOpenPayload(
+            villager.getId(),
+            villager.getName().getString(),
+            def.id(),
+            paused,
+            stationLabel,
+            status
+        );
+    }
+
+    public static void syncWorkstationGui(
+        ServerPlayer player,
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        ServerPlayNetworking.send(player, new ModPayloads.WorkstationSyncS2C(buildWorkstationPayload(pos, def)));
+    }
+
+    public static void syncWorkerGui(
+        ServerPlayer player,
+        Villager villager,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        ServerPlayNetworking.send(player, new ModPayloads.WorkerSyncS2C(buildWorkerPayload(villager, def)));
+    }
+
+    public static void syncOpenScreensForStation(
+        ServerLevel level,
+        BlockPos pos,
+        SpecialistCatalog.SpecialistDef def
+    ) {
+        for (ServerPlayer player : level.players()) {
+            if (player.containerMenu instanceof SpecialistWorkstationScreenHandler h && h.pos.equals(pos)) {
+                syncWorkstationGui(player, pos, def);
+            } else if (player.containerMenu instanceof SpecialistWorkerScreenHandler w) {
+                Entity entity = level.getEntity(w.snapshot.entityId());
+                if (entity instanceof Villager villager) {
+                    syncWorkerGui(player, villager, def);
+                }
+            }
+        }
     }
 
     public static void openWorkstationGui(
@@ -418,15 +502,7 @@ public final class VillageWorkforceMod implements ModInitializer {
         BlockPos pos,
         SpecialistCatalog.SpecialistDef def
     ) {
-        WorkforceState.StationData data = WorkforceState.getOrCreate(pos, def.id());
-        ModScreenHandlers.WorkstationOpenPayload payload = new ModScreenHandlers.WorkstationOpenPayload(
-            pos,
-            def.id(),
-            data.active,
-            data.cyclesCompleted,
-            data.lastStatus,
-            WorkforceState.serializeParams(data)
-        );
+        ModScreenHandlers.WorkstationOpenPayload payload = buildWorkstationPayload(pos, def);
         player.openMenu(new ExtendedMenuProvider<ModScreenHandlers.WorkstationOpenPayload>() {
             @Override
             public ModScreenHandlers.WorkstationOpenPayload getScreenOpeningData(ServerPlayer p) {
@@ -435,7 +511,7 @@ public final class VillageWorkforceMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal(def.workstationName());
+                return Component.empty();
             }
 
             @Override
@@ -451,17 +527,7 @@ public final class VillageWorkforceMod implements ModInitializer {
         Villager villager,
         SpecialistCatalog.SpecialistDef def
     ) {
-        boolean paused = WorkforceState.isWorkerPaused(villager.getUUID());
-        BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
-        String stationLabel = station == null ? "Unlinked" : station.toShortString();
-        ModScreenHandlers.WorkerOpenPayload payload = new ModScreenHandlers.WorkerOpenPayload(
-            villager.getId(),
-            villager.getName().getString(),
-            def.id(),
-            paused,
-            stationLabel,
-            station == null ? "Idle — place " + def.workstationName() : WorkforceState.getOrCreate(station, def.id()).lastStatus
-        );
+        ModScreenHandlers.WorkerOpenPayload payload = buildWorkerPayload(villager, def);
         player.openMenu(new ExtendedMenuProvider<ModScreenHandlers.WorkerOpenPayload>() {
             @Override
             public ModScreenHandlers.WorkerOpenPayload getScreenOpeningData(ServerPlayer p) {
@@ -470,7 +536,7 @@ public final class VillageWorkforceMod implements ModInitializer {
 
             @Override
             public Component getDisplayName() {
-                return Component.literal(def.name());
+                return Component.empty();
             }
 
             @Override
@@ -487,10 +553,11 @@ public final class VillageWorkforceMod implements ModInitializer {
     `${javaBase}/VillageWorkforceClient.java`,
     'java',
     'client',
-    'Client entrypoint registering workstation, worker, and 8-page Codex screens.',
+    'Client entrypoint registering workstation, worker, 13-page Codex screens, and live S2C sync receivers.',
     `package ${pkg};
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.MenuScreens;
 
@@ -500,6 +567,22 @@ public final class VillageWorkforceClient implements ClientModInitializer {
         MenuScreens.register(ModScreenHandlers.WORKSTATION_HANDLER, SpecialistWorkstationScreen::new);
         MenuScreens.register(ModScreenHandlers.WORKER_HANDLER, SpecialistWorkerScreen::new);
         WorkforceCodexItem.clientOpener = () -> Minecraft.getInstance().gui.setScreen(new WorkforceCodexScreen());
+
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkstationSyncS2C.ID, (payload, ctx) ->
+            ctx.client().execute(() -> {
+                if (ctx.client().screen instanceof SpecialistWorkstationScreen screen) {
+                    screen.applySync(payload.snapshot());
+                }
+            })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(ModPayloads.WorkerSyncS2C.ID, (payload, ctx) ->
+            ctx.client().execute(() -> {
+                if (ctx.client().screen instanceof SpecialistWorkerScreen screen) {
+                    screen.applySync(payload.snapshot());
+                }
+            })
+        );
     }
 }
 `,
@@ -790,7 +873,7 @@ public final class ModScreenHandlers {
     `${javaBase}/ModPayloads.java`,
     'java',
     'common',
-    'C2S packet payloads handling workstation controls, action triggers, and worker pause/recall.',
+    'C2S action and S2C in-place GUI sync packet payloads for workstation and worker panels.',
     `package ${pkg};
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -845,11 +928,43 @@ public final class ModPayloads {
         }
     }
 
+    public record WorkstationSyncS2C(ModScreenHandlers.WorkstationOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<WorkstationSyncS2C> ID =
+            new Type<>(VillageWorkforceMod.id("workstation_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WorkstationSyncS2C> CODEC =
+            StreamCodec.composite(
+                ModScreenHandlers.WorkstationOpenPayload.STREAM_CODEC, WorkstationSyncS2C::snapshot,
+                WorkstationSyncS2C::new
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
+    public record WorkerSyncS2C(ModScreenHandlers.WorkerOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<WorkerSyncS2C> ID =
+            new Type<>(VillageWorkforceMod.id("worker_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, WorkerSyncS2C> CODEC =
+            StreamCodec.composite(
+                ModScreenHandlers.WorkerOpenPayload.STREAM_CODEC, WorkerSyncS2C::snapshot,
+                WorkerSyncS2C::new
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return ID;
+        }
+    }
+
     private ModPayloads() {}
 
     public static void registerAll() {
         PayloadTypeRegistry.serverboundPlay().register(WorkstationActionC2S.ID, WorkstationActionC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(WorkerActionC2S.ID, WorkerActionC2S.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(WorkstationSyncS2C.ID, WorkstationSyncS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(WorkerSyncS2C.ID, WorkerSyncS2C.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(WorkstationActionC2S.ID, (payload, context) -> {
             ServerPlayer player = context.player();
@@ -898,10 +1013,13 @@ public final class WorkforceState {
     public static final class StationData {
         public final BlockPos pos;
         public final String specialistId;
+        public String dimension = "minecraft:overworld";
         public boolean active = false;
         public int cyclesCompleted = 0;
         public String lastStatus = "Ready — configure controls and press Start.";
         public final Map<String, String> params = new LinkedHashMap<>();
+        public transient BlockPos currentWorkTarget = null;
+        public transient long manualWorkUntilTick = 0L;
 
         public StationData(BlockPos pos, String specialistId) {
             this.pos = pos.immutable();
@@ -987,12 +1105,19 @@ public final class WorkforceState {
         try {
             JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
             villageTreasuryEmeralds = root.has("treasury") ? root.get("treasury").getAsInt() : 0;
+            JsonArray pausedArr = root.getAsJsonArray("pausedWorkers");
+            if (pausedArr != null) {
+                for (JsonElement el : pausedArr) {
+                    PAUSED_WORKERS.add(UUID.fromString(el.getAsString()));
+                }
+            }
             JsonArray arr = root.getAsJsonArray("stations");
             if (arr != null) {
                 for (JsonElement el : arr) {
                     JsonObject o = el.getAsJsonObject();
                     BlockPos pos = new BlockPos(o.get("x").getAsInt(), o.get("y").getAsInt(), o.get("z").getAsInt());
                     StationData data = new StationData(pos, o.get("specialistId").getAsString());
+                    if (o.has("dim")) data.dimension = o.get("dim").getAsString();
                     data.active = o.has("active") && o.get("active").getAsBoolean();
                     data.cyclesCompleted = o.has("cycles") ? o.get("cycles").getAsInt() : 0;
                     if (o.has("status")) data.lastStatus = o.get("status").getAsString();
@@ -1016,12 +1141,16 @@ public final class WorkforceState {
                 Files.createDirectories(file.getParent());
                 JsonObject root = new JsonObject();
                 root.addProperty("treasury", villageTreasuryEmeralds);
+                JsonArray pausedArr = new JsonArray();
+                for (UUID id : PAUSED_WORKERS) pausedArr.add(id.toString());
+                root.add("pausedWorkers", pausedArr);
                 JsonArray arr = new JsonArray();
                 for (StationData d : STATIONS.values()) {
                     JsonObject o = new JsonObject();
                     o.addProperty("x", d.pos.getX());
                     o.addProperty("y", d.pos.getY());
                     o.addProperty("z", d.pos.getZ());
+                    o.addProperty("dim", d.dimension);
                     o.addProperty("specialistId", d.specialistId);
                     o.addProperty("active", d.active);
                     o.addProperty("cycles", d.cyclesCompleted);
@@ -1049,18 +1178,23 @@ public final class WorkforceState {
     `${javaBase}/WorkforceTaskEngine.java`,
     'java',
     'common',
-    'Executes real server-side world actions for all 18 specialist villager professions.',
+    'Executes real server-side world actions, specialist navigation, tool equipping, swings, and work animations.',
     `package ${pkg};
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -1068,9 +1202,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class WorkforceTaskEngine {
+    private static final Map<UUID, Long> RETURN_ORDERS = new ConcurrentHashMap<>();
+
     private WorkforceTaskEngine() {}
 
     private static Block vanillaBlock(String path) {
@@ -1081,20 +1223,134 @@ public final class WorkforceTaskEngine {
         return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", path));
     }
 
+    private static SoundEvent workSoundForGuild(String guild) {
+        String soundPath = switch (guild) {
+            case "nature" -> "entity.villager.work_farmer";
+            case "defense" -> "entity.villager.work_cleric";
+            case "logistics" -> "entity.villager.work_cartographer";
+            default -> "entity.villager.work_mason";
+        };
+        return BuiltInRegistries.SOUND_EVENT.getValue(Identifier.fromNamespaceAndPath("minecraft", soundPath));
+    }
+
+    private static ItemStack workToolFor(String specialistId) {
+        String itemPath = switch (specialistId) {
+            case "master_miner" -> "iron_pickaxe";
+            case "road_engineer" -> "iron_shovel";
+            case "landscape_architect" -> "iron_shovel";
+            case "redstone_machinist" -> "redstone_torch";
+            case "lumberjack" -> "iron_axe";
+            case "quartermaster" -> "chest";
+            case "shipwright" -> "oak_boat";
+            case "master_baker" -> "bread";
+            case "town_banker" -> "emerald";
+            case "postal_carrier" -> "compass";
+            case "beekeeper" -> "honeycomb";
+            case "fisherman_captain" -> "fishing_rod";
+            case "herbalist" -> "glass_bottle";
+            case "master_gardener" -> "poppy";
+            case "siege_tinker" -> "crossbow";
+            case "scout_guide" -> "spyglass";
+            case "archivist" -> "book";
+            case "alchemist" -> "amethyst_shard";
+            default -> "iron_pickaxe";
+        };
+        return new ItemStack(vanillaItem(itemPath), 1);
+    }
+
+    private static ParticleOptions workParticleForGuild(String guild) {
+        return switch (guild) {
+            case "engineering" -> ParticleTypes.CRIT;
+            case "logistics" -> ParticleTypes.WAX_ON;
+            case "nature" -> ParticleTypes.HAPPY_VILLAGER;
+            default -> ParticleTypes.END_ROD;
+        };
+    }
+
     private static int parseInt(String raw, int fallback) {
         try { return Integer.parseInt(raw.trim()); } catch (Exception e) { return fallback; }
     }
 
     private static Container nearestContainer(ServerLevel level, BlockPos center, int r) {
-        for (int dx = -r; dx <= r; dx += 2) {
+        for (int dx = -r; dx <= r; dx++) {
             for (int dy = -3; dy <= 3; dy++) {
-                for (int dz = -r; dz <= r; dz += 2) {
+                for (int dz = -r; dz <= r; dz++) {
                     BlockEntity be = level.getBlockEntity(center.offset(dx, dy, dz));
                     if (be instanceof Container c) return c;
                 }
             }
         }
         return null;
+    }
+
+    private static BlockPos nearestContainerPos(ServerLevel level, BlockPos center, int r) {
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    BlockPos candidate = center.offset(dx, dy, dz);
+                    if (level.getBlockEntity(candidate) instanceof Container) return candidate;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int countContainers(ServerLevel level, BlockPos center, int r) {
+        int count = 0;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -3; dy <= 3; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    if (level.getBlockEntity(center.offset(dx, dy, dz)) instanceof Container) count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static List<Villager> findMatchingSpecialistsNear(ServerLevel level, BlockPos center, String specialistId, int r) {
+        AABB box = new AABB(center).inflate(r, 10, r);
+        return level.getEntitiesOfClass(Villager.class, box).stream()
+            .filter(v -> {
+                Identifier profId = v.getVillagerData().profession().unwrapKey().map(k -> k.identifier()).orElse(null);
+                return profId != null && VillageWorkforceMod.MOD_ID.equals(profId.getNamespace()) && specialistId.equals(profId.getPath());
+            })
+            .toList();
+    }
+
+    private static int countActiveSpecialistsNear(ServerLevel level, BlockPos center, String specialistId, int r) {
+        int active = 0;
+        for (Villager v : findMatchingSpecialistsNear(level, center, specialistId, r)) {
+            if (!WorkforceState.isWorkerPaused(v.getUUID())) {
+                active++;
+            }
+        }
+        return active;
+    }
+
+    private static boolean consumeAnyBulk(Container c, int needed, String... itemPaths) {
+        if (c == null) return false;
+        for (String itemPath : itemPaths) {
+            Item item = vanillaItem(itemPath);
+            int total = 0;
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                ItemStack s = c.getItem(i);
+                if (!s.isEmpty() && s.is(item)) total += s.getCount();
+            }
+            if (total >= needed) {
+                int left = needed;
+                for (int i = 0; i < c.getContainerSize() && left > 0; i++) {
+                    ItemStack s = c.getItem(i);
+                    if (!s.isEmpty() && s.is(item)) {
+                        int take = Math.min(left, s.getCount());
+                        s.shrink(take);
+                        left -= take;
+                    }
+                }
+                c.setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean depositItem(Container c, String itemPath, int count) {
@@ -1116,6 +1372,49 @@ public final class WorkforceTaskEngine {
         return false;
     }
 
+    private static boolean canPlaceSafely(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) && (level.getBlockState(pos).isAir() || level.getBlockState(pos).canBeReplaced());
+    }
+
+    private static BlockPos resolveWorkTarget(ServerLevel level, WorkforceState.StationData data, int workerIndex) {
+        if (data.currentWorkTarget != null) {
+            return data.currentWorkTarget;
+        }
+        BlockPos p = data.pos;
+        int phase = (data.cyclesCompleted + workerIndex) & 3;
+        return switch (data.specialistId) {
+            case "master_miner" -> p.offset(Math.max(1, (data.cyclesCompleted % 4) + 1), 0, (workerIndex % 2) == 0 ? 1 : -1);
+            case "road_engineer" -> p.offset((data.cyclesCompleted % 8) + 1, 0, 2);
+            case "landscape_architect" -> p.offset(((data.cyclesCompleted + workerIndex) % 5) - 2, 0, ((data.cyclesCompleted / 5) % 5) - 2);
+            case "lumberjack" -> p.offset(2 + phase, 0, 2);
+            case "shipwright" -> p.offset((data.cyclesCompleted % 5) + 1, 0, 3);
+            case "master_gardener" -> p.offset(1, 0, (data.cyclesCompleted % 4) - 1);
+            case "quartermaster" -> {
+                BlockPos chest = nearestContainerPos(level, p, 8);
+                yield (chest != null && phase % 2 == 1) ? chest : p;
+            }
+            case "scout_guide" -> switch (phase) {
+                case 0 -> p.offset(6, 0, 0);
+                case 1 -> p.offset(0, 0, 6);
+                case 2 -> p.offset(-6, 0, 0);
+                default -> p.offset(0, 0, -6);
+            };
+            default -> {
+                BlockPos chest = nearestContainerPos(level, p, 6);
+                yield (chest != null && phase == 3) ? chest : p;
+            }
+        };
+    }
+
+    private static void stopWorker(Villager villager) {
+        if (villager instanceof WorkforceWorkerAccess access && access.vw$isWorking()) {
+            access.vw$setWorking(false);
+        }
+        if (!villager.getMainHandItem().isEmpty()) {
+            villager.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        }
+    }
+
     public static void handleWorkstationAction(
         ServerLevel level,
         ServerPlayer player,
@@ -1123,26 +1422,43 @@ public final class WorkforceTaskEngine {
     ) {
         SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byId(pkt.specialistId());
         WorkforceState.StationData data = WorkforceState.getOrCreate(pkt.pos(), def.id());
+        data.dimension = level.dimension().identifier().toString();
 
         switch (pkt.action()) {
             case "set_param" -> {
                 data.params.put(pkt.key(), pkt.value());
-                data.lastStatus = "Updated " + pkt.key() + " → " + pkt.value();
+                data.lastStatus = "Updated " + pkt.key() + " -> " + pkt.value();
             }
             case "toggle_active" -> {
                 data.active = !data.active;
-                data.lastStatus = data.active ? "Running automated shifts." : "Paused by player.";
+                if (data.active) {
+                    data.manualWorkUntilTick = level.getGameTime() + 100L;
+                    data.currentWorkTarget = resolveWorkTarget(level, data, 0);
+                    data.lastStatus = "Running automated shifts.";
+                    tickWorkerActivity(level);
+                } else {
+                    data.manualWorkUntilTick = 0L;
+                    data.lastStatus = "Paused by player.";
+                    for (Villager v : findMatchingSpecialistsNear(level, data.pos, def.id(), Math.max(VillageWorkforceMod.SCAN_RADIUS, 32))) {
+                        v.getNavigation().stop();
+                        stopWorker(v);
+                    }
+                }
             }
             case "primary" -> {
+                data.manualWorkUntilTick = level.getGameTime() + 100L;
                 runSpecialistCycle(level, data, def);
+                tickWorkerActivity(level);
                 player.sendOverlayMessage(Component.literal("§a[" + def.name() + "] §f" + data.lastStatus));
             }
             case "secondary" -> {
-                data.lastStatus = def.secondaryAction() + " checked (" + data.cyclesCompleted + " cycles done).";
+                int staff = countActiveSpecialistsNear(level, pkt.pos(), def.id(), 24);
+                int chests = countContainers(level, pkt.pos(), 8);
+                data.lastStatus = def.secondaryAction() + ": " + staff + " active worker(s), " + chests + " container(s), " + data.cyclesCompleted + " cycles.";
                 player.sendOverlayMessage(Component.literal("§b[" + def.name() + "] §f" + data.lastStatus));
             }
         }
-        VillageWorkforceMod.openWorkstationGui(player, level, pkt.pos(), def);
+        VillageWorkforceMod.syncWorkstationGui(player, pkt.pos(), def);
     }
 
     public static void handleWorkerAction(
@@ -1158,6 +1474,18 @@ public final class WorkforceTaskEngine {
         switch (pkt.action()) {
             case "toggle_pause" -> {
                 boolean nowPaused = WorkforceState.toggleWorkerPause(villager.getUUID());
+                if (nowPaused) {
+                    RETURN_ORDERS.remove(villager.getUUID());
+                    villager.getNavigation().stop();
+                    stopWorker(villager);
+                } else {
+                    BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
+                    if (station != null) {
+                        WorkforceState.StationData data = WorkforceState.getOrCreate(station, def.id());
+                        data.manualWorkUntilTick = level.getGameTime() + 80L;
+                        tickWorkerActivity(level);
+                    }
+                }
                 player.sendOverlayMessage(Component.literal(
                     (nowPaused ? "§ePaused " : "§aResumed ") + villager.getName().getString()
                 ));
@@ -1165,25 +1493,152 @@ public final class WorkforceTaskEngine {
             case "return_station" -> {
                 BlockPos station = WorkforceState.findNearestStation(def.id(), villager.blockPosition(), 48);
                 if (station != null) {
-                    villager.getNavigation().moveTo(station.getX() + 0.5, station.getY(), station.getZ() + 0.5, 0.7);
+                    RETURN_ORDERS.put(villager.getUUID(), level.getGameTime() + 120L);
+                    villager.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                    villager.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+                    villager.getNavigation().moveTo(station.getX() + 0.5, station.getY(), station.getZ() + 0.5, 0.72);
+                    villager.getLookControl().setLookAt(station.getX() + 0.5, station.getY() + 0.6, station.getZ() + 0.5);
                     player.sendOverlayMessage(Component.literal("§b" + def.name() + " returning to " + def.workstationName()));
                 } else {
                     player.sendOverlayMessage(Component.literal("§eNo " + def.workstationName() + " within 48 blocks."));
                 }
             }
         }
-        VillageWorkforceMod.openWorkerGui(player, level, villager, def);
+        VillageWorkforceMod.syncWorkerGui(player, villager, def);
     }
 
-    public static void tickLevel(ServerLevel level) {
+    public static void tickWorkerActivity(ServerLevel level) {
+        String dim = level.dimension().identifier().toString();
+        long now = level.getGameTime();
+        Set<UUID> workingUuids = new HashSet<>();
+        int scanR = Math.max(VillageWorkforceMod.SCAN_RADIUS, 32);
+
         for (WorkforceState.StationData data : WorkforceState.allStations()) {
-            if (!data.active || !level.isLoaded(data.pos)) continue;
+            if (!dim.equals(data.dimension) || !level.isLoaded(data.pos)) continue;
+            boolean shouldWork = data.active || now <= data.manualWorkUntilTick;
             SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byId(data.specialistId);
             if ("engineering".equals(def.guild()) && !VillageWorkforceMod.ENABLE_ENGINEERING) continue;
             if ("logistics".equals(def.guild()) && !VillageWorkforceMod.ENABLE_LOGISTICS) continue;
             if ("nature".equals(def.guild()) && !VillageWorkforceMod.ENABLE_NATURE) continue;
             if ("defense".equals(def.guild()) && !VillageWorkforceMod.ENABLE_DEFENSE) continue;
+
+            List<Villager> specialists = findMatchingSpecialistsNear(level, data.pos, def.id(), scanR);
+            for (int idx = 0; idx < specialists.size(); idx++) {
+                Villager v = specialists.get(idx);
+                if (!shouldWork || WorkforceState.isWorkerPaused(v.getUUID())) {
+                    if (!workingUuids.contains(v.getUUID())) {
+                        stopWorker(v);
+                    }
+                    continue;
+                }
+
+                workingUuids.add(v.getUUID());
+                v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                v.getBrain().eraseMemory(MemoryModuleType.LOOK_TARGET);
+                v.setItemInHand(InteractionHand.MAIN_HAND, workToolFor(def.id()));
+
+                BlockPos target = resolveWorkTarget(level, data, idx);
+                double tx = target.getX() + 0.5;
+                double ty = target.getY();
+                double tz = target.getZ() + 0.5;
+                double distSq = v.distanceToSqr(tx, ty, tz);
+
+                boolean arrived = distSq <= 6.25 || (distSq <= 12.25 && v.getNavigation().isDone());
+                if (!arrived) {
+                    if (v instanceof WorkforceWorkerAccess access) {
+                        access.vw$setWorking(false);
+                    }
+                    if (v.getNavigation().isDone() || (now + idx * 3L) % 12L == 0L) {
+                        v.getNavigation().moveTo(tx, ty, tz, 0.7);
+                    }
+                    v.getLookControl().setLookAt(tx, ty + 0.6, tz);
+                } else {
+                    v.getNavigation().stop();
+                    v.getLookControl().setLookAt(tx, ty + 0.5, tz);
+                    if (v instanceof WorkforceWorkerAccess access) {
+                        access.vw$setWorking(true);
+                    }
+                    long phaseTick = (now / 4L) + v.getId();
+                    if (phaseTick % 2L == 0L) {
+                        v.swing(InteractionHand.MAIN_HAND);
+                        if (VillageWorkforceMod.ENABLE_PARTICLES) {
+                            double px = (v.getX() + tx) * 0.5;
+                            double py = v.getY() + 1.05;
+                            double pz = (v.getZ() + tz) * 0.5;
+                            level.sendParticles(workParticleForGuild(def.guild()), px, py, pz, 2, 0.18, 0.18, 0.18, 0.02);
+                        }
+                    }
+                    if (phaseTick % 5L == 0L) {
+                        level.playSound(
+                            null,
+                            v.blockPosition(),
+                            workSoundForGuild(def.guild()),
+                            SoundSource.NEUTRAL,
+                            0.25F,
+                            0.95F + level.random.nextFloat() * 0.15F
+                        );
+                    }
+                }
+            }
+        }
+
+        // Handle explicit "Return" navigation commands even when station automation is paused
+        Iterator<Map.Entry<UUID, Long>> retIt = RETURN_ORDERS.entrySet().iterator();
+        while (retIt.hasNext()) {
+            Map.Entry<UUID, Long> entry = retIt.next();
+            if (now > entry.getValue()) {
+                retIt.remove();
+                continue;
+            }
+            Entity e = level.getEntity(entry.getKey());
+            if (!(e instanceof Villager v) || !v.isAlive()) {
+                retIt.remove();
+                continue;
+            }
+            if (workingUuids.contains(v.getUUID())) {
+                continue;
+            }
+            Identifier profId = v.getVillagerData().profession().unwrapKey().map(k -> k.identifier()).orElse(null);
+            if (profId == null || !VillageWorkforceMod.MOD_ID.equals(profId.getNamespace())) {
+                retIt.remove();
+                continue;
+            }
+            BlockPos station = WorkforceState.findNearestStation(profId.getPath(), v.blockPosition(), 48);
+            if (station == null) {
+                retIt.remove();
+                continue;
+            }
+            double distSq = v.distanceToSqr(station.getX() + 0.5, station.getY(), station.getZ() + 0.5);
+            if (distSq <= 4.0) {
+                v.getNavigation().stop();
+                v.getLookControl().setLookAt(station.getX() + 0.5, station.getY() + 0.6, station.getZ() + 0.5);
+                retIt.remove();
+            } else {
+                v.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
+                if (v.getNavigation().isDone() || now % 12L == 0L) {
+                    v.getNavigation().moveTo(station.getX() + 0.5, station.getY(), station.getZ() + 0.5, 0.72);
+                }
+                v.getLookControl().setLookAt(station.getX() + 0.5, station.getY() + 0.6, station.getZ() + 0.5);
+            }
+        }
+    }
+
+    public static void tickLevel(ServerLevel level) {
+        String dim = level.dimension().identifier().toString();
+        for (WorkforceState.StationData data : WorkforceState.allStations()) {
+            if (!data.active || !dim.equals(data.dimension) || !level.isLoaded(data.pos)) continue;
+            SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byId(data.specialistId);
+            if ("engineering".equals(def.guild()) && !VillageWorkforceMod.ENABLE_ENGINEERING) continue;
+            if ("logistics".equals(def.guild()) && !VillageWorkforceMod.ENABLE_LOGISTICS) continue;
+            if ("nature".equals(def.guild()) && !VillageWorkforceMod.ENABLE_NATURE) continue;
+            if ("defense".equals(def.guild()) && !VillageWorkforceMod.ENABLE_DEFENSE) continue;
+            if (countActiveSpecialistsNear(level, data.pos, def.id(), VillageWorkforceMod.SCAN_RADIUS) == 0) {
+                data.lastStatus = "Waiting for an active (unpaused) " + def.name() + " within " + VillageWorkforceMod.SCAN_RADIUS + " blocks.";
+                VillageWorkforceMod.syncOpenScreensForStation(level, data.pos, def);
+                continue;
+            }
             runSpecialistCycle(level, data, def);
+            VillageWorkforceMod.syncOpenScreensForStation(level, data.pos, def);
         }
     }
 
@@ -1195,13 +1650,16 @@ public final class WorkforceTaskEngine {
         data.cyclesCompleted++;
         Container chest = nearestContainer(level, data.pos, 8);
         BlockPos p = data.pos;
+        BlockPos actionTarget = p;
 
         switch (def.id()) {
             case "master_miner" -> {
                 int spacing = Math.max(4, parseInt(data.params.getOrDefault("torch_spacing", "7"), 7));
+                actionTarget = p.offset(Math.max(1, (data.cyclesCompleted % 6) + 1), 0, 0);
                 if (data.cyclesCompleted % spacing == 0) {
                     BlockPos tp = p.offset(data.cyclesCompleted / spacing, 0, 0);
-                    if (level.getBlockState(tp).isAir()) level.setBlock(tp, vanillaBlock("torch").defaultBlockState(), 3);
+                    actionTarget = tp;
+                    if (canPlaceSafely(level, tp)) level.setBlock(tp, vanillaBlock("torch").defaultBlockState(), 3);
                 }
                 depositItem(chest, "cobblestone", 2);
                 data.lastStatus = "Hauled stone + checked shaft (cycle #" + data.cyclesCompleted + ").";
@@ -1210,35 +1668,90 @@ public final class WorkforceTaskEngine {
                 String style = data.params.getOrDefault("style", "Cobble Road");
                 String blockPath = style.contains("Rail") ? "rail" : style.contains("Brick") ? "stone_bricks" : "cobblestone";
                 BlockPos step = p.offset(data.cyclesCompleted % 12, -1, 2);
-                level.setBlock(step, vanillaBlock(blockPath).defaultBlockState(), 3);
-                data.lastStatus = "Laid " + style + " segment #" + data.cyclesCompleted + ".";
+                actionTarget = step.above();
+                if (canPlaceSafely(level, step)) {
+                    level.setBlock(step, vanillaBlock(blockPath).defaultBlockState(), 3);
+                    data.lastStatus = "Laid " + style + " segment #" + data.cyclesCompleted + ".";
+                } else {
+                    data.lastStatus = "Skipped occupied block along " + style + " path.";
+                }
             }
             case "landscape_architect" -> {
                 String palette = data.params.getOrDefault("biome_palette", "Plains Grass");
                 String blockPath = palette.contains("Desert") ? "sand" : palette.contains("Taiga") ? "moss_block" : "grass_block";
                 BlockPos gp = p.offset((data.cyclesCompleted % 5) - 2, -1, ((data.cyclesCompleted / 5) % 5) - 2);
-                level.setBlock(gp, vanillaBlock(blockPath).defaultBlockState(), 3);
-                data.lastStatus = "Graded patch with " + palette + ".";
+                actionTarget = gp.above();
+                if (canPlaceSafely(level, gp)) {
+                    level.setBlock(gp, vanillaBlock(blockPath).defaultBlockState(), 3);
+                    data.lastStatus = "Filled low spot with " + palette + ".";
+                } else {
+                    data.lastStatus = "Patch already solid — skipped overwrite.";
+                }
             }
             case "redstone_machinist" -> {
                 BlockPos lp = p.offset(0, 2, 0);
-                if (level.getBlockState(lp).isAir()) level.setBlock(lp, vanillaBlock("redstone_lamp").defaultBlockState(), 3);
+                actionTarget = p;
+                if (canPlaceSafely(level, lp)) level.setBlock(lp, vanillaBlock("redstone_lamp").defaultBlockState(), 3);
                 data.lastStatus = "Checked " + data.params.getOrDefault("contraption", "module") + " wiring.";
             }
             case "lumberjack" -> {
                 depositItem(chest, "oak_log", 2);
+                BlockPos sp = p.offset(2, 0, 2);
+                actionTarget = sp;
                 if ("true".equals(data.params.getOrDefault("auto_replant", "true"))) {
-                    BlockPos sp = p.offset(2, 0, 2);
-                    if (level.getBlockState(sp).isAir()) level.setBlock(sp, vanillaBlock("oak_sapling").defaultBlockState(), 3);
+                    if (canPlaceSafely(level, sp)) level.setBlock(sp, vanillaBlock("oak_sapling").defaultBlockState(), 3);
                 }
                 data.lastStatus = "Harvested grove logs & checked sapling replant.";
             }
             case "quartermaster" -> {
-                data.lastStatus = "Synced supply routes (" + data.params.getOrDefault("priority", "Depots First") + ").";
+                int moved = 0;
+                BlockPos foundSrc = null;
+                if (chest != null) {
+                    for (int dx = -10; dx <= 10 && moved == 0; dx++) {
+                        for (int dz = -10; dz <= 10 && moved == 0; dz++) {
+                            BlockPos cp = p.offset(dx, 0, dz);
+                            if (cp.equals(p) || !level.isLoaded(cp)) continue;
+                            if (level.getBlockEntity(cp) instanceof Container src && src != chest) {
+                                foundSrc = cp;
+                                for (int i = 0; i < src.getContainerSize(); i++) {
+                                    ItemStack st = src.getItem(i);
+                                    if (st.isEmpty()) continue;
+                                    ItemStack one = st.copyWithCount(1);
+                                    boolean placed = false;
+                                    for (int j = 0; j < chest.getContainerSize(); j++) {
+                                        ItemStack dst = chest.getItem(j);
+                                        if (dst.isEmpty()) {
+                                            chest.setItem(j, one);
+                                            placed = true;
+                                            break;
+                                        }
+                                        if (ItemStack.isSameItemSameComponents(dst, one) && dst.getCount() < dst.getMaxStackSize()) {
+                                            dst.grow(1);
+                                            placed = true;
+                                            break;
+                                        }
+                                    }
+                                    if (placed) {
+                                        st.shrink(1);
+                                        src.setChanged();
+                                        chest.setChanged();
+                                        moved++;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                actionTarget = foundSrc != null ? foundSrc : p;
+                data.lastStatus = moved > 0
+                    ? "Transferred " + moved + " item(s) into supply chest."
+                    : "Supply chests balanced (" + data.params.getOrDefault("priority", "Depots First") + ").";
             }
             case "shipwright" -> {
                 BlockPos dp = p.offset(data.cyclesCompleted % 6, -1, 3);
-                if (level.getBlockState(dp).isAir()) level.setBlock(dp, vanillaBlock("spruce_planks").defaultBlockState(), 3);
+                actionTarget = dp.above();
+                if (canPlaceSafely(level, dp)) level.setBlock(dp, vanillaBlock("spruce_planks").defaultBlockState(), 3);
                 data.lastStatus = "Framed " + data.params.getOrDefault("blueprint", "Timber Pier") + " section.";
             }
             case "master_baker" -> {
@@ -1248,12 +1761,21 @@ public final class WorkforceTaskEngine {
                 data.lastStatus = "Baked 1x " + recipe + " into nearby storage.";
             }
             case "town_banker" -> {
-                WorkforceState.villageTreasuryEmeralds += 1;
-                depositItem(chest, "emerald", 1);
-                data.lastStatus = "Treasury: " + WorkforceState.villageTreasuryEmeralds + " emeralds.";
+                if (consumeAnyBulk(chest, 20, "cobblestone", "wheat", "oak_log", "carrot", "potato")) {
+                    WorkforceState.villageTreasuryEmeralds += 1;
+                    depositItem(chest, "emerald", 1);
+                    data.lastStatus = "Exchanged 20 surplus for 1 emerald (Treasury: " + WorkforceState.villageTreasuryEmeralds + ").";
+                } else {
+                    data.lastStatus = "Need 20 cobble/wheat/logs/crops in chest to mint 1 emerald (Treasury: " + WorkforceState.villageTreasuryEmeralds + ").";
+                }
             }
             case "postal_carrier" -> {
-                data.lastStatus = "Dispatched mail to " + data.params.getOrDefault("destination", "Town Square") + ".";
+                int buffed = 0;
+                for (Player pl : level.getEntitiesOfClass(Player.class, new AABB(p).inflate(14))) {
+                    pl.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 140, 0, true, false));
+                    buffed++;
+                }
+                data.lastStatus = "Dispatched route to " + data.params.getOrDefault("destination", "Town Square") + " (" + buffed + " courier boost).";
             }
             case "beekeeper" -> {
                 depositItem(chest, "honeycomb", 1);
@@ -1274,7 +1796,8 @@ public final class WorkforceTaskEngine {
             }
             case "master_gardener" -> {
                 BlockPos fp = p.offset(1, 0, (data.cyclesCompleted % 4) - 1);
-                if (level.getBlockState(fp).isAir()) level.setBlock(fp, vanillaBlock("poppy").defaultBlockState(), 3);
+                actionTarget = fp;
+                if (canPlaceSafely(level, fp)) level.setBlock(fp, vanillaBlock("poppy").defaultBlockState(), 3);
                 data.lastStatus = "Tended " + data.params.getOrDefault("layout", "Mixed Conservatory") + " beds.";
             }
             case "siege_tinker" -> {
@@ -1282,16 +1805,31 @@ public final class WorkforceTaskEngine {
                 data.lastStatus = "Maintained defenses (" + data.params.getOrDefault("target_filter", "Hostile Mobs") + ").";
             }
             case "scout_guide" -> {
-                data.lastStatus = "Patrol logged (" + data.params.getOrDefault("biome_focus", "Villages & Ruins") + ").";
+                int range = Math.min(48, Math.max(16, parseInt(data.params.getOrDefault("expedition_range", "32"), 32)));
+                int hostiles = 0;
+                for (net.minecraft.world.entity.monster.Monster m : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, new AABB(p).inflate(range))) {
+                    m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 120, 0, true, false));
+                    hostiles++;
+                }
+                data.lastStatus = "Scouted " + range + "m — flagged " + hostiles + " hostile(s).";
             }
             case "archivist" -> {
                 depositItem(chest, "paper", 1);
                 data.lastStatus = "Catalogued archive (" + data.params.getOrDefault("label_rule", "By Guild") + ").";
             }
             case "alchemist" -> {
-                data.lastStatus = "Prepared " + data.params.getOrDefault("enchant_choice", "Unbreaking I") + " station charge.";
+                if (consumeAnyBulk(chest, 1, "lapis_lazuli")) {
+                    for (Player pl : level.getEntitiesOfClass(Player.class, new AABB(p).inflate(14))) {
+                        pl.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, 180, 0, true, false));
+                    }
+                    data.lastStatus = "Infused " + data.params.getOrDefault("enchant_choice", "Unbreaking I") + " ward using 1 lapis.";
+                } else {
+                    data.lastStatus = "Place lapis_lazuli in nearby chest to activate alchemical ward.";
+                }
             }
         }
+
+        data.currentWorkTarget = actionTarget;
 
         if (VillageWorkforceMod.ENABLE_PARTICLES) {
             level.sendParticles(
@@ -1369,7 +1907,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class SpecialistWorkstationScreenHandler extends AbstractContainerMenu {
     public final BlockPos pos;
-    public final ModScreenHandlers.WorkstationOpenPayload snapshot;
+    public ModScreenHandlers.WorkstationOpenPayload snapshot;
 
     public SpecialistWorkstationScreenHandler(int syncId, Inventory inv, ModScreenHandlers.WorkstationOpenPayload payload) {
         this(syncId, inv, payload.pos(), payload);
@@ -1402,12 +1940,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import java.util.List;
 import java.util.Map;
 
 public final class SpecialistWorkstationScreen extends AbstractContainerScreen<SpecialistWorkstationScreenHandler> {
     public SpecialistWorkstationScreen(SpecialistWorkstationScreenHandler handler, Inventory inv, Component title) {
-        super(handler, inv, title, 238, 186);
+        super(handler, inv, Component.empty(), 256, 208);
+    }
+
+    public void applySync(ModScreenHandlers.WorkstationOpenPayload updated) {
+        if (!updated.pos().equals(this.menu.pos)) return;
+        this.menu.snapshot = updated;
+        this.rebuildWidgets();
     }
 
     private void sendAction(String action, String key, String value) {
@@ -1420,13 +1966,16 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
     @Override
     protected void init() {
         super.init();
+        this.titleLabelY = -9999;
+        this.inventoryLabelY = -9999;
+
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.WorkstationOpenPayload s = this.menu.snapshot;
         SpecialistCatalog.SpecialistDef def = SpecialistCatalog.byId(s.specialistId());
         Map<String, String> values = WorkforceState.parseParams(s.paramsPacked());
 
-        int rowY = y + 36;
+        int rowY = y + 30;
         for (SpecialistCatalog.ControlDef ctrl : def.controls()) {
             String current = values.getOrDefault(ctrl.id(), ctrl.defaultValue());
             if ("toggle".equals(ctrl.type())) {
@@ -1434,7 +1983,7 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
                 this.addRenderableWidget(Button.builder(
                     Component.literal(ctrl.label() + ": " + (on ? "ON" : "OFF")),
                     b -> sendAction("set_param", ctrl.id(), String.valueOf(!on))
-                ).bounds(x + 10, rowY, 218, 18).build());
+                ).bounds(x + 10, rowY, 236, 18).build());
             } else if ("select".equals(ctrl.type())) {
                 this.addRenderableWidget(Button.builder(
                     Component.literal(ctrl.label() + ": " + current),
@@ -1443,7 +1992,7 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
                         String next = ctrl.options().get((idx + 1) % ctrl.options().size());
                         sendAction("set_param", ctrl.id(), next);
                     }
-                ).bounds(x + 10, rowY, 218, 18).build());
+                ).bounds(x + 10, rowY, 236, 18).build());
             } else {
                 int val;
                 try { val = Integer.parseInt(current); } catch (Exception e) { val = ctrl.min(); }
@@ -1451,9 +2000,9 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
                 int dec = Math.max(ctrl.min(), val - step);
                 int inc = Math.min(ctrl.max(), val + step);
                 this.addRenderableWidget(Button.builder(Component.literal("-"), b -> sendAction("set_param", ctrl.id(), String.valueOf(dec)))
-                    .bounds(x + 150, rowY, 22, 18).build());
+                    .bounds(x + 162, rowY, 22, 18).build());
                 this.addRenderableWidget(Button.builder(Component.literal("+"), b -> sendAction("set_param", ctrl.id(), String.valueOf(inc)))
-                    .bounds(x + 206, rowY, 22, 18).build());
+                    .bounds(x + 224, rowY, 22, 18).build());
             }
             rowY += 22;
         }
@@ -1461,24 +2010,23 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
         this.addRenderableWidget(Button.builder(
             Component.literal(s.active() ? "Pause" : "Start"),
             b -> sendAction("toggle_active", "", "")
-        ).bounds(x + 10, y + 144, 52, 18).build());
+        ).bounds(x + 10, y + 136, 56, 18).build());
 
         this.addRenderableWidget(Button.builder(
             Component.literal(def.primaryAction()),
             b -> sendAction("primary", "", "")
-        ).bounds(x + 66, y + 144, 108, 18).build());
+        ).bounds(x + 70, y + 136, 120, 18).build());
 
         this.addRenderableWidget(Button.builder(
             Component.literal("Guide"),
             b -> {
                 if (this.minecraft != null) this.minecraft.gui.setScreen(new WorkforceCodexScreen());
             }
-        ).bounds(x + 178, y + 144, 50, 18).build());
+        ).bounds(x + 194, y + 136, 52, 18).build());
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.WorkstationOpenPayload s = this.menu.snapshot;
@@ -1487,25 +2035,38 @@ public final class SpecialistWorkstationScreen extends AbstractContainerScreen<S
 
         graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, def.guildArgb());
         graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
-        graphics.fill(x, y, x + this.imageWidth, y + 20, def.guildArgb());
-        graphics.fill(x, y + 19, x + this.imageWidth, y + 21, 0xFFDFB252);
+        graphics.fill(x, y, x + this.imageWidth, y + 22, def.guildArgb());
+        graphics.fill(x, y + 21, x + this.imageWidth, y + 23, 0xFFDFB252);
 
-        graphics.text(this.font, def.workstationName() + " · " + def.name(), x + 8, y + 6, 0xFFF4F1EA, false);
-        graphics.text(this.font, s.active() ? "ACTIVE" : "PAUSED", x + this.imageWidth - 46, y + 6, 0xFFDFB252, false);
+        String badge = s.active() ? "ACTIVE" : "PAUSED";
+        int badgeW = this.font.width(badge);
+        int maxTitleW = this.imageWidth - badgeW - 24;
+        String titleStr = this.font.plainSubstrByWidth(def.workstationName() + " · " + def.name(), maxTitleW);
+        graphics.text(this.font, titleStr, x + 8, y + 7, 0xFFF4F1EA, false);
+        graphics.text(this.font, badge, x + this.imageWidth - badgeW - 8, y + 7, 0xFFDFB252, false);
 
-        int rowY = y + 36;
+        int rowY = y + 30;
         for (SpecialistCatalog.ControlDef ctrl : def.controls()) {
             if ("slider".equals(ctrl.type())) {
                 String current = values.getOrDefault(ctrl.id(), ctrl.defaultValue());
+                String valText = current + ctrl.unit();
                 graphics.text(this.font, ctrl.label(), x + 12, rowY + 5, 0xFF2C261E, false);
-                graphics.text(this.font, current + ctrl.unit(), x + 175, rowY + 5, def.guildArgb(), false);
+                int centerValX = x + 204 - (this.font.width(valText) / 2);
+                graphics.text(this.font, valText, centerValX, rowY + 5, def.guildArgb(), false);
             }
             rowY += 22;
         }
 
-        graphics.text(this.font, "Cycles: " + s.cyclesCompleted(), x + 10, y + 128, 0xFF5E5649, false);
-        String msg = s.lastStatus().length() > 36 ? s.lastStatus().substring(0, 36) : s.lastStatus();
-        graphics.text(this.font, msg, x + 10, y + 168, 0xFF1F3F5B, false);
+        graphics.text(this.font, "Cycles: " + s.cyclesCompleted(), x + 10, y + 122, 0xFF5E5649, false);
+
+        graphics.fill(x + 10, y + 160, x + this.imageWidth - 10, y + this.imageHeight - 8, 0xFFEAE3D5);
+        graphics.outline(x + 10, y + 160, this.imageWidth - 20, this.imageHeight - 168, 0xFFD4CBB8);
+
+        List<FormattedCharSequence> lines = this.font.split(Component.literal(s.lastStatus()), this.imageWidth - 28);
+        int maxLines = Math.min(3, lines.size());
+        for (int i = 0; i < maxLines; i++) {
+            graphics.text(this.font, lines.get(i), x + 14, y + 165 + i * 10, 0xFF1F3F5B, false);
+        }
     }
 
     @Override
@@ -1530,7 +2091,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 public final class SpecialistWorkerScreenHandler extends AbstractContainerMenu {
-    public final ModScreenHandlers.WorkerOpenPayload snapshot;
+    public ModScreenHandlers.WorkerOpenPayload snapshot;
 
     public SpecialistWorkerScreenHandler(int syncId, Inventory inv, ModScreenHandlers.WorkerOpenPayload payload) {
         super(ModScreenHandlers.WORKER_HANDLER, syncId);
@@ -1558,16 +2119,27 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
+import java.util.List;
 
 public final class SpecialistWorkerScreen extends AbstractContainerScreen<SpecialistWorkerScreenHandler> {
     public SpecialistWorkerScreen(SpecialistWorkerScreenHandler handler, Inventory inv, Component title) {
-        super(handler, inv, title, 210, 142);
+        super(handler, inv, Component.empty(), 244, 168);
+    }
+
+    public void applySync(ModScreenHandlers.WorkerOpenPayload updated) {
+        if (updated.entityId() != this.menu.snapshot.entityId()) return;
+        this.menu.snapshot = updated;
+        this.rebuildWidgets();
     }
 
     @Override
     protected void init() {
         super.init();
+        this.titleLabelY = -9999;
+        this.inventoryLabelY = -9999;
+
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.WorkerOpenPayload s = this.menu.snapshot;
@@ -1575,24 +2147,23 @@ public final class SpecialistWorkerScreen extends AbstractContainerScreen<Specia
         this.addRenderableWidget(Button.builder(
             Component.literal(s.paused() ? "Resume" : "Pause"),
             b -> ClientPlayNetworking.send(new ModPayloads.WorkerActionC2S(s.entityId(), "toggle_pause"))
-        ).bounds(x + 10, y + 106, 62, 18).build());
+        ).bounds(x + 10, y + 132, 72, 20).build());
 
         this.addRenderableWidget(Button.builder(
             Component.literal("Return"),
             b -> ClientPlayNetworking.send(new ModPayloads.WorkerActionC2S(s.entityId(), "return_station"))
-        ).bounds(x + 76, y + 106, 62, 18).build());
+        ).bounds(x + 86, y + 132, 72, 20).build());
 
         this.addRenderableWidget(Button.builder(
             Component.literal("Guide"),
             b -> {
                 if (this.minecraft != null) this.minecraft.gui.setScreen(new WorkforceCodexScreen());
             }
-        ).bounds(x + 142, y + 106, 58, 18).build());
+        ).bounds(x + 162, y + 132, 72, 20).build());
     }
 
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        super.extractBackground(graphics, mouseX, mouseY, delta);
         int x = this.leftPos;
         int y = this.topPos;
         ModScreenHandlers.WorkerOpenPayload s = this.menu.snapshot;
@@ -1600,15 +2171,23 @@ public final class SpecialistWorkerScreen extends AbstractContainerScreen<Specia
 
         graphics.fill(x - 1, y - 1, x + this.imageWidth + 1, y + this.imageHeight + 1, def.guildArgb());
         graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xFFF4F1EA);
-        graphics.fill(x, y, x + this.imageWidth, y + 18, def.guildArgb());
-        graphics.fill(x, y + 17, x + this.imageWidth, y + 19, 0xFFDFB252);
+        graphics.fill(x, y, x + this.imageWidth, y + 20, def.guildArgb());
+        graphics.fill(x, y + 19, x + this.imageWidth, y + 21, 0xFFDFB252);
 
-        graphics.text(this.font, s.workerName() + " (" + def.name() + ")", x + 8, y + 5, 0xFFF4F1EA, false);
-        graphics.text(this.font, "Role: " + def.subtitle(), x + 10, y + 30, 0xFF2C261E, false);
-        graphics.text(this.font, "Station: " + s.stationLabel(), x + 10, y + 46, def.guildArgb(), false);
-        graphics.text(this.font, "State: " + (s.paused() ? "PAUSED" : "ACTIVE"), x + 10, y + 62, s.paused() ? 0xFFB23A2A : 0xFF15803D, false);
-        String msg = s.statusText().length() > 32 ? s.statusText().substring(0, 32) : s.statusText();
-        graphics.text(this.font, msg, x + 10, y + 80, 0xFF5E5649, false);
+        String header = this.font.plainSubstrByWidth(s.workerName() + " (" + def.name() + ")", this.imageWidth - 16);
+        graphics.text(this.font, header, x + 8, y + 6, 0xFFF4F1EA, false);
+        graphics.text(this.font, "Role: " + def.subtitle(), x + 10, y + 28, 0xFF2C261E, false);
+        graphics.text(this.font, "Station: " + s.stationLabel(), x + 10, y + 42, def.guildArgb(), false);
+        graphics.text(this.font, "State: " + (s.paused() ? "PAUSED" : "ACTIVE"), x + 10, y + 56, s.paused() ? 0xFFB23A2A : 0xFF15803D, false);
+
+        graphics.fill(x + 10, y + 72, x + this.imageWidth - 10, y + 120, 0xFFEAE3D5);
+        graphics.outline(x + 10, y + 72, this.imageWidth - 20, 48, 0xFFD4CBB8);
+
+        List<FormattedCharSequence> lines = this.font.split(Component.literal(s.statusText()), this.imageWidth - 28);
+        int maxLines = Math.min(3, lines.size());
+        for (int i = 0; i < maxLines; i++) {
+            graphics.text(this.font, lines.get(i), x + 14, y + 77 + i * 11, 0xFF1F3F5B, false);
+        }
     }
 
     @Override
@@ -1886,6 +2465,179 @@ public final class WorkforceCodexScreen extends Screen {
 `,
   );
 
+  // --- Synced Work Animation Interfaces & Mixins ---
+  add(
+    `${javaBase}/WorkforceWorkerAccess.java`,
+    'java',
+    'common',
+    'Duck interface exposing synced working animation state on Villager entities.',
+    `package ${pkg};
+
+public interface WorkforceWorkerAccess {
+    boolean vw$isWorking();
+    void vw$setWorking(boolean working);
+}
+`,
+  );
+
+  add(
+    `${javaBase}/WorkforceRenderStateAccess.java`,
+    'java',
+    'client',
+    'Duck interface exposing working animation state on VillagerRenderState.',
+    `package ${pkg};
+
+public interface WorkforceRenderStateAccess {
+    boolean vw$isWorking();
+    void vw$setWorking(boolean working);
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/WorkforceVillagerEntityMixin.java`,
+    'java',
+    'mixin',
+    'Common villager mixin defining synced VW_WORKING EntityDataAccessor for live working animations.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.WorkforceWorkerAccess;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.npc.villager.Villager;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Villager.class)
+public abstract class WorkforceVillagerEntityMixin implements WorkforceWorkerAccess {
+    @Unique
+    private static final EntityDataAccessor<Boolean> VW_WORKING =
+        SynchedEntityData.defineId(Villager.class, EntityDataSerializers.BOOLEAN);
+
+    @Inject(method = "defineSynchedData", at = @At("TAIL"))
+    private void villageworkforce$defineWorkData(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(VW_WORKING, false);
+    }
+
+    @Override
+    @Unique
+    public boolean vw$isWorking() {
+        return ((Villager) (Object) this).getEntityData().get(VW_WORKING);
+    }
+
+    @Override
+    @Unique
+    public void vw$setWorking(boolean working) {
+        Villager self = (Villager) (Object) this;
+        if (self.getEntityData().get(VW_WORKING) != working) {
+            self.getEntityData().set(VW_WORKING, working);
+        }
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/WorkforceVillagerRenderStateMixin.java`,
+    'java',
+    'mixin',
+    'Client render-state mixin storing specialist working animation flag.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.WorkforceRenderStateAccess;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+
+@Mixin(VillagerRenderState.class)
+public abstract class WorkforceVillagerRenderStateMixin implements WorkforceRenderStateAccess {
+    @Unique
+    private boolean vw$working = false;
+
+    @Override
+    @Unique
+    public boolean vw$isWorking() {
+        return this.vw$working;
+    }
+
+    @Override
+    @Unique
+    public void vw$setWorking(boolean working) {
+        this.vw$working = working;
+    }
+}
+`,
+  );
+
+  add(
+    `${javaBase}/mixin/WorkforceVillagerRendererMixin.java`,
+    'java',
+    'mixin',
+    'Client renderer mixin animating working specialist villagers with head-nod and forward work lean.',
+    `package ${pkg}.mixin;
+
+import ${pkg}.WorkforceRenderStateAccess;
+import ${pkg}.WorkforceWorkerAccess;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.entity.VillagerRenderer;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import net.minecraft.world.entity.npc.villager.Villager;
+import org.joml.Quaternionf;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(VillagerRenderer.class)
+public abstract class WorkforceVillagerRendererMixin {
+    @Inject(
+        method = "extractRenderState(Lnet/minecraft/world/entity/npc/villager/Villager;Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;F)V",
+        at = @At("TAIL"),
+        require = 0
+    )
+    private void villageworkforce$extractWorkState(
+        Villager villager,
+        VillagerRenderState state,
+        float partialTick,
+        CallbackInfo ci
+    ) {
+        if (!(villager instanceof WorkforceWorkerAccess va) || !(state instanceof WorkforceRenderStateAccess sa)) {
+            return;
+        }
+        boolean working = va.vw$isWorking();
+        sa.vw$setWorking(working);
+        if (working) {
+            state.xRot += (float) Math.sin(state.ageInTicks * 0.52F) * 14.0F;
+        }
+    }
+
+    @Inject(
+        method = "scale(Lnet/minecraft/client/renderer/entity/state/VillagerRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
+        at = @At("TAIL"),
+        require = 0
+    )
+    private void villageworkforce$animateWorkingPose(
+        VillagerRenderState state,
+        PoseStack poseStack,
+        CallbackInfo ci
+    ) {
+        if (!(state instanceof WorkforceRenderStateAccess sa) || !sa.vw$isWorking()) {
+            return;
+        }
+        float wave = (float) Math.sin(state.ageInTicks * 0.52F);
+        float absWave = Math.abs(wave);
+        poseStack.translate(0.0F, -absWave * 0.04F, 0.0F);
+        poseStack.scale(1.0F + absWave * 0.03F, 1.0F - absWave * 0.06F, 1.0F + absWave * 0.03F);
+        poseStack.mulPose(new Quaternionf().rotateX((float) Math.toRadians(5.0F + wave * 9.0F)));
+    }
+}
+`,
+  );
+
   // --- Mixin (MC 26.2 safe erased LivingEntityRenderState descriptor!) ---
   add(
     `${javaBase}/mixin/WorkforceVillagerOverlayMixin.java`,
@@ -1947,6 +2699,13 @@ public abstract class WorkforceVillagerOverlayMixin {
 
   // --- Blockstates, Block Models, Item Definitions & Crafting Recipes ---
   for (const s of SPECIALIST_SPECS) {
+    add(
+      `${assetsBase}/textures/entity/villager/profession/${s.id}.png.mcmeta`,
+      'json',
+      'data',
+      `Villager profession hat metadata for ${s.name}.`,
+      JSON.stringify({ villager: { hat: 'full' } }, null, 2) + '\n',
+    );
     add(
       `${assetsBase}/blockstates/${s.workstationId}.json`,
       'json',

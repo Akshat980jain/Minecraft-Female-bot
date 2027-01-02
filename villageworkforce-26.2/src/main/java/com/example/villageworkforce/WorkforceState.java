@@ -28,6 +28,8 @@ public final class WorkforceState {
         public int cyclesCompleted = 0;
         public String lastStatus = "Ready — configure controls and press Start.";
         public final Map<String, String> params = new LinkedHashMap<>();
+        public transient BlockPos currentWorkTarget = null;
+        public transient long manualWorkUntilTick = 0L;
 
         public StationData(BlockPos pos, String specialistId) {
             this.pos = pos.immutable();

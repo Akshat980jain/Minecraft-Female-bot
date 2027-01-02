@@ -11,6 +11,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class ModScreenHandlers {
     public static MenuType<ArchitectCommandScreenHandler> ARCHITECT_HANDLER;
     public static MenuType<MasonStatusScreenHandler> MASON_HANDLER;
+    public static MenuType<SupplyDepotScreenHandler> SUPPLY_DEPOT_HANDLER;
 
     private ModScreenHandlers() {}
 
@@ -24,6 +25,14 @@ public final class ModScreenHandlers {
             BuiltInRegistries.MENU,
             GrandArchitectMod.id("mason_panel"),
             new ExtendedMenuType<>(MasonStatusScreenHandler::new, MasonOpenPayload.STREAM_CODEC)
+        );
+        SUPPLY_DEPOT_HANDLER = Registry.register(
+            BuiltInRegistries.MENU,
+            GrandArchitectMod.id("supply_depot"),
+            new ExtendedMenuType<>(
+                SupplyDepotScreenHandler::new,
+                StreamCodec.of((buf, pos) -> buf.writeBlockPos(pos), buf -> buf.readBlockPos())
+            )
         );
     }
 
@@ -41,7 +50,8 @@ public final class ModScreenHandlers {
         int linkedDepots,
         int readyPct,
         String status,
-        String missingSummary
+        String missingSummary,
+        String availablePlans
     ) {
         public static final StreamCodec<RegistryFriendlyByteBuf, ArchitectOpenPayload> STREAM_CODEC =
             StreamCodec.of(
@@ -60,6 +70,7 @@ public final class ModScreenHandlers {
                     buf.writeInt(p.readyPct);
                     buf.writeUtf(p.status, 32);
                     buf.writeUtf(p.missingSummary, 256);
+                    buf.writeUtf(p.availablePlans, 16384);
                 },
                 buf -> new ArchitectOpenPayload(
                     buf.readBlockPos(),
@@ -75,7 +86,8 @@ public final class ModScreenHandlers {
                     buf.readInt(),
                     buf.readInt(),
                     buf.readUtf(32),
-                    buf.readUtf(256)
+                    buf.readUtf(256),
+                    buf.readUtf(16384)
                 )
             );
     }

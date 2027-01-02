@@ -67,9 +67,39 @@ public final class ModPayloads {
         }
     }
 
+    public record ArchitectSyncS2C(ModScreenHandlers.ArchitectOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<ArchitectSyncS2C> TYPE = new Type<>(GrandArchitectMod.id("architect_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArchitectSyncS2C> CODEC =
+            StreamCodec.of(
+                (buf, p) -> ModScreenHandlers.ArchitectOpenPayload.STREAM_CODEC.encode(buf, p.snapshot),
+                buf -> new ArchitectSyncS2C(ModScreenHandlers.ArchitectOpenPayload.STREAM_CODEC.decode(buf))
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    public record MasonSyncS2C(ModScreenHandlers.MasonOpenPayload snapshot) implements CustomPacketPayload {
+        public static final Type<MasonSyncS2C> TYPE = new Type<>(GrandArchitectMod.id("mason_sync"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, MasonSyncS2C> CODEC =
+            StreamCodec.of(
+                (buf, p) -> ModScreenHandlers.MasonOpenPayload.STREAM_CODEC.encode(buf, p.snapshot),
+                buf -> new MasonSyncS2C(ModScreenHandlers.MasonOpenPayload.STREAM_CODEC.decode(buf))
+            );
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public static void registerServer() {
         PayloadTypeRegistry.serverboundPlay().register(ArchitectActionC2S.TYPE, ArchitectActionC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(MasonActionC2S.TYPE, MasonActionC2S.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ArchitectSyncS2C.TYPE, ArchitectSyncS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MasonSyncS2C.TYPE, MasonSyncS2C.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ArchitectActionC2S.TYPE, (payload, context) -> {
             ServerPlayer player = context.player();
@@ -82,9 +112,5 @@ public final class ModPayloads {
             if (!(player.level() instanceof ServerLevel serverLevel)) return;
             context.server().execute(() -> ProjectScheduler.handleMasonAction(serverLevel, player, payload));
         });
-    }
-
-    public static void registerClient() {
-        // Reserved for future live telemetry pushes
     }
 }

@@ -13,8 +13,8 @@ export const GRAND_ARCHITECT_TEXTURE_SPECS: ArchitectTextureSpec[] = [
   { id: 'supply_depot_side', label: 'Supply Depot Side', relPath: 'textures/block/supply_depot_side.png', width: 16, height: 16 },
   { id: 'architect_codex', label: "Grand Architect's Codex", relPath: 'textures/item/architect_codex.png', width: 16, height: 16 },
   { id: 'blueprint_scroll', label: 'Blueprint Scroll', relPath: 'textures/item/blueprint_scroll.png', width: 16, height: 16 },
-  { id: 'grand_architect_skin', label: 'Grand Architect Profession Overlay', relPath: 'textures/entity/grand_architect.png', width: 64, height: 64 },
-  { id: 'architect_mason_skin', label: 'Architect Mason Profession Overlay', relPath: 'textures/entity/architect_mason.png', width: 64, height: 64 },
+  { id: 'grand_architect_skin', label: 'Grand Architect Profession Overlay', relPath: 'textures/entity/villager/profession/grand_architect.png', width: 64, height: 64 },
+  { id: 'architect_mason_skin', label: 'Architect Mason Profession Overlay', relPath: 'textures/entity/villager/profession/architect_mason.png', width: 64, height: 64 },
   { id: 'icon', label: 'Mod Icon (128×128)', relPath: 'icon.png', width: 128, height: 128 },
 ];
 
@@ -140,28 +140,90 @@ export function renderArchitectTextureCanvas(id: string): HTMLCanvasElement {
     }
     case 'grand_architect_skin': {
       ctx.clearRect(0, 0, 64, 64);
-      // Slate blue coat + brass trim on villager body UV
-      paintRect(ctx, 16, 20, 24, 18, '#1F3F5B');
-      paintRect(ctx, 20, 20, 8, 16, '#2B5B84');
-      paintRect(ctx, 20, 20, 8, 2, '#DFB252');
-      paintRect(ctx, 20, 31, 8, 2, '#DFB252');
-      // Sash with blueprint scroll
-      paintRect(ctx, 22, 23, 2, 8, '#F4F1EA');
-      // Slate cap brim
-      paintRect(ctx, 32, 0, 32, 8, '#1F3F5B');
-      paintRect(ctx, 32, 7, 32, 2, '#DFB252');
+      // Deep Prussian blueprint inner tunic & outer surveyor's coat across exact Villager 64x64 UVs
+      paintRect(ctx, 16, 20, 28, 18, '#17324A');
+      paintRect(ctx, 0, 38, 28, 20, '#1F3F5B');
+      paintRect(ctx, 6, 44, 8, 14, '#274E70');
+      // Brass & parchment lapels + blueprint sash
+      paintRect(ctx, 6, 44, 2, 7, '#DFB252');
+      paintRect(ctx, 12, 44, 2, 7, '#DFB252');
+      paintRect(ctx, 8, 45, 4, 6, '#F4F1EA');
+      paintRect(ctx, 9, 46, 2, 4, '#2B5B84');
+      // Rolled blueprint scroll tucked at hip
+      paintRect(ctx, 1, 49, 4, 5, '#E8F2FA');
+      paintRect(ctx, 2, 50, 2, 3, '#2B5B84');
+      paintRect(ctx, 1, 49, 4, 1, '#DFB252');
+      // Brass-buckled leather belt (outer + inner)
+      paintRect(ctx, 0, 51, 28, 2, '#4A2F18');
+      paintRect(ctx, 8, 51, 4, 2, '#DFB252');
+      paintRect(ctx, 9, 51, 2, 1, '#FFF3B0');
+      paintRect(ctx, 16, 30, 28, 2, '#4A2F18');
+      paintRect(ctx, 24, 30, 4, 2, '#DFB252');
+      // Legs / Trousers & Boots (0, 22, 16, 16)
+      paintRect(ctx, 0, 22, 16, 10, '#17324A');
+      paintRect(ctx, 0, 32, 16, 1, '#DFB252');
+      paintRect(ctx, 0, 33, 16, 2, '#24180F');
+      paintRect(ctx, 0, 35, 16, 3, '#140D08');
+      // Dark boots
+      paintRect(ctx, 0, 58, 28, 4, '#24180F');
+      paintRect(ctx, 0, 62, 28, 2, '#140D08');
+      paintRect(ctx, 6, 58, 8, 1, '#DFB252');
+      // Folded sleeves & gilded cuffs
+      paintRect(ctx, 44, 22, 16, 12, '#1F3F5B');
+      paintRect(ctx, 44, 32, 16, 2, '#DFB252');
+      paintRect(ctx, 40, 38, 20, 8, '#274E70');
+      paintRect(ctx, 40, 42, 20, 2, '#DFB252');
+      paintRect(ctx, 46, 42, 4, 4, '#F4F1EA');
+      // Grand Architect velvet cap with brass band & compass crest
+      paintRect(ctx, 32, 0, 32, 11, '#1F3F5B');
+      paintRect(ctx, 32, 10, 32, 1, '#DFB252');
+      paintRect(ctx, 32, 9, 32, 1, '#B98520');
+      paintRect(ctx, 42, 8, 4, 3, '#DFB252');
+      paintRect(ctx, 43, 9, 2, 2, '#FFF3B0');
       break;
     }
     case 'architect_mason_skin': {
       ctx.clearRect(0, 0, 64, 64);
-      // Stone-grey leather apron + brass buckle
-      paintRect(ctx, 16, 20, 24, 18, '#5A6168');
-      paintRect(ctx, 20, 22, 8, 14, '#7D5531');
-      paintRect(ctx, 22, 22, 4, 2, '#DFB252');
-      paintRect(ctx, 20, 30, 8, 2, '#4A311B');
-      // Hard leather visor cap
-      paintRect(ctx, 32, 0, 32, 6, '#6E4A2A');
-      paintRect(ctx, 32, 6, 32, 2, '#9FA8B3');
+      // Slate tunic + stitched leather Mason apron across exact Villager 64x64 UVs
+      paintRect(ctx, 16, 20, 28, 18, '#4D5359');
+      paintRect(ctx, 0, 38, 28, 20, '#5A6168');
+      paintRect(ctx, 6, 44, 8, 14, '#7D5531');
+      paintRect(ctx, 7, 45, 6, 12, '#8F633B');
+      // Apron straps & brass studs
+      paintRect(ctx, 7, 44, 1, 8, '#4A311B');
+      paintRect(ctx, 12, 44, 1, 8, '#4A311B');
+      paintRect(ctx, 7, 49, 1, 1, '#DFB252');
+      paintRect(ctx, 12, 49, 1, 1, '#DFB252');
+      // Chisel & trowel tool pocket
+      paintRect(ctx, 8, 46, 4, 3, '#4A311B');
+      paintRect(ctx, 9, 45, 1, 2, '#B9C2CC');
+      paintRect(ctx, 11, 45, 1, 2, '#DFB252');
+      // Heavy tool belt & steel buckle
+      paintRect(ctx, 0, 51, 28, 2, '#3D2714');
+      paintRect(ctx, 8, 51, 4, 2, '#9FA8B3');
+      paintRect(ctx, 9, 51, 2, 1, '#E2E8F0');
+      paintRect(ctx, 16, 30, 28, 2, '#3D2714');
+      paintRect(ctx, 24, 30, 4, 2, '#9FA8B3');
+      // Legs / Work Trousers & Steel-Toed Boots (0, 22, 16, 16)
+      paintRect(ctx, 0, 22, 16, 10, '#4D5359');
+      paintRect(ctx, 0, 32, 16, 1, '#9FA8B3');
+      paintRect(ctx, 0, 33, 16, 2, '#2E2A27');
+      paintRect(ctx, 0, 35, 16, 3, '#1A1715');
+      // Steel-toed work boots
+      paintRect(ctx, 0, 58, 28, 4, '#2E2A27');
+      paintRect(ctx, 0, 62, 28, 2, '#1A1715');
+      paintRect(ctx, 6, 58, 8, 1, '#9FA8B3');
+      // Rolled work sleeves & leather gloves
+      paintRect(ctx, 44, 22, 16, 12, '#5A6168');
+      paintRect(ctx, 44, 32, 16, 2, '#9FA8B3');
+      paintRect(ctx, 40, 38, 20, 8, '#6B727A');
+      paintRect(ctx, 40, 42, 20, 2, '#9FA8B3');
+      paintRect(ctx, 46, 42, 4, 4, '#6E4A2A');
+      // Reinforced leather mason cap with steel band
+      paintRect(ctx, 32, 0, 32, 10, '#6E4A2A');
+      paintRect(ctx, 32, 9, 32, 2, '#9FA8B3');
+      paintRect(ctx, 42, 8, 4, 3, '#9FA8B3');
+      paintRect(ctx, 43, 9, 2, 1, '#DFB252');
       break;
     }
     case 'icon': {

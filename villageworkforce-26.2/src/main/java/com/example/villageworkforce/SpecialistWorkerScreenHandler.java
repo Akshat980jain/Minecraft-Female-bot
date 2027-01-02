@@ -6,7 +6,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 public final class SpecialistWorkerScreenHandler extends AbstractContainerMenu {
-    public final ModScreenHandlers.WorkerOpenPayload snapshot;
+    public ModScreenHandlers.WorkerOpenPayload snapshot;
 
     public SpecialistWorkerScreenHandler(int syncId, Inventory inv, ModScreenHandlers.WorkerOpenPayload payload) {
         super(ModScreenHandlers.WORKER_HANDLER, syncId);

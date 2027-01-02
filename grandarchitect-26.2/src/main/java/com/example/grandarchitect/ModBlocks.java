@@ -2,6 +2,7 @@ package com.example.grandarchitect;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -26,6 +28,7 @@ public final class ModBlocks {
 
     public static Block DRAFTING_TABLE;
     public static Block SUPPLY_DEPOT;
+    public static BlockEntityType<SupplyDepotBlockEntity> SUPPLY_DEPOT_BE;
     public static Item ARCHITECT_CODEX;
     public static Item BLUEPRINT_SCROLL;
 
@@ -48,13 +51,19 @@ public final class ModBlocks {
         SUPPLY_DEPOT = Registry.register(
             BuiltInRegistries.BLOCK,
             SUPPLY_DEPOT_KEY,
-            new Block(BlockBehaviour.Properties.of()
+            new SupplyDepotBlock(BlockBehaviour.Properties.of()
                 .setId(SUPPLY_DEPOT_KEY)
                 .mapColor(MapColor.WOOD)
                 .strength(2.5f)
                 .sound(SoundType.WOOD))
         );
         registerBlockItem("supply_depot", SUPPLY_DEPOT);
+
+        SUPPLY_DEPOT_BE = Registry.register(
+            BuiltInRegistries.BLOCK_ENTITY_TYPE,
+            GrandArchitectMod.id("supply_depot"),
+            FabricBlockEntityTypeBuilder.create(SupplyDepotBlockEntity::new, SUPPLY_DEPOT).build()
+        );
 
         ARCHITECT_CODEX = Registry.register(
             BuiltInRegistries.ITEM,

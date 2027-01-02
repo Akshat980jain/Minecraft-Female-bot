@@ -153,6 +153,38 @@ test('Grand Architect generates MC 26.2 compliant standalone files and matches d
   const codex = byPath.get('src/main/java/com/example/grandarchitect/ArchitectCodexScreen.java') ?? '';
   assert.ok(codex.includes('PAGE_COUNT = 10'));
   assert.ok(fs.existsSync('grandarchitect-26.2/src/main/java/com/example/grandarchitect/GrandArchitectMod.java'));
+
+  // Zero duplicate emitted paths
+  assert.equal(new Set(files.map((f) => f.path)).size, files.length, 'Duplicate emitted file paths in Grand Architect');
+
+  // Supply Depot container, worker animation mixins, S2C in-place sync, clean UI labels, & scrollable Building Selector
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/SupplyDepotBlock.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/SupplyDepotBlockEntity.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/ArchitectWorkerAccess.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/ArchitectRenderStateAccess.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/mixin/ArchitectVillagerEntityMixin.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/mixin/ArchitectVillagerRenderStateMixin.java'));
+  assert.ok(byPath.has('src/main/java/com/example/grandarchitect/mixin/ArchitectVillagerRendererMixin.java'));
+  assert.ok(byPath.has('src/main/resources/data/grandarchitect/loot_table/blocks/drafting_table.json'));
+  assert.ok(byPath.has('src/main/resources/data/grandarchitect/loot_table/blocks/supply_depot.json'));
+  assert.ok(byPath.has('src/main/resources/data/minecraft/tags/point_of_interest_type/acquirable_job_site.json'));
+
+  const payloads = byPath.get('src/main/java/com/example/grandarchitect/ModPayloads.java') ?? '';
+  assert.ok(payloads.includes('ArchitectSyncS2C') && payloads.includes('MasonSyncS2C'));
+
+  const commandScreen = byPath.get('src/main/java/com/example/grandarchitect/ArchitectCommandScreen.java') ?? '';
+  const masonScreen = byPath.get('src/main/java/com/example/grandarchitect/MasonStatusScreen.java') ?? '';
+  assert.ok(commandScreen.includes('titleLabelY = -9999') && commandScreen.includes('inventoryLabelY = -9999'));
+  assert.ok(masonScreen.includes('titleLabelY = -9999') && masonScreen.includes('inventoryLabelY = -9999'));
+  assert.ok(commandScreen.includes('Select Building') && commandScreen.includes('select_plan'));
+
+  const scheduler = byPath.get('src/main/java/com/example/grandarchitect/ProjectScheduler.java') ?? '';
+  assert.ok(scheduler.includes('tickWorkerActivity') && scheduler.includes('select_plan'));
+
+  // Textures & .png.mcmeta in the exact VillagerProfessionLayer path (old wrong paths must be gone)
+  assert.ok(!fs.existsSync('grandarchitect-26.2/src/main/resources/assets/grandarchitect/textures/entity/grand_architect.png'));
+  assert.ok(!fs.existsSync('grandarchitect-26.2/src/main/resources/assets/grandarchitect/textures/entity/architect_mason.png'));
+
   for (const rel of [
     'icon.png',
     'textures/block/drafting_table_top.png',
@@ -161,13 +193,20 @@ test('Grand Architect generates MC 26.2 compliant standalone files and matches d
     'textures/block/supply_depot_side.png',
     'textures/item/architect_codex.png',
     'textures/item/blueprint_scroll.png',
-    'textures/entity/grand_architect.png',
-    'textures/entity/architect_mason.png',
+    'textures/entity/villager/profession/grand_architect.png',
+    'textures/entity/villager/profession/grand_architect.png.mcmeta',
+    'textures/entity/villager/profession/architect_mason.png',
+    'textures/entity/villager/profession/architect_mason.png.mcmeta',
   ]) {
-    assert.ok(fs.existsSync(`grandarchitect-26.2/src/main/resources/assets/grandarchitect/${rel}`), `Missing texture: ${rel}`);
+    assert.ok(fs.existsSync(`grandarchitect-26.2/src/main/resources/assets/grandarchitect/${rel}`), `Missing asset: ${rel}`);
   }
-  const diskModBlocks = fs.readFileSync('grandarchitect-26.2/src/main/java/com/example/grandarchitect/ModBlocks.java', 'utf8');
-  assert.ok(diskModBlocks.includes('CreativeModeTabEvents.modifyOutputEvent'));
+
+  // Full on-disk mirror parity check
+  for (const file of files) {
+    const diskPath = `grandarchitect-26.2/${file.path}`;
+    assert.ok(fs.existsSync(diskPath), `Missing on-disk mirror file: ${diskPath}`);
+    assert.equal(fs.readFileSync(diskPath, 'utf8'), file.content, `On-disk mirror out of sync: ${file.path}`);
+  }
 });
 
 test('Charter, Watch, and World mods include interactive worker GUI panels', () => {

@@ -991,6 +991,11 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
     const shirtPal = [shirtHex, shade(shirtHex, -10), shade(shirtHex, 10)] as const;
     // Inner torso shirt + collar
     fillDither(ctx, rand, shirtPal, 16, 20, 28, 18);
+    // Legs / Trousers & Boots (0, 22, 16, 16) so walking legs match uniform seamlessly
+    fillDither(ctx, rand, coatPal, 0, 22, 16, 10);
+    fillDither(ctx, rand, [bootHex, shade(bootHex, -12), shade(bootHex, 8)], 0, 32, 16, 3);
+    px(ctx, 0, 32, shade(bootHex, 24), 16, 1);
+    px(ctx, 0, 35, shade(bootHex, -26), 16, 3);
     // Full outer robe wrap (0..28, 38..64) so lower tunic & trousers replace vanilla brown cleanly
     fillDither(ctx, rand, coatPal, 0, 38, 28, 21);
     // Boot upper, darker outsole & crisp cuff highlight + shoelace pixels
@@ -1055,6 +1060,21 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
     }
   };
 
+  // Wide hat_rim quad UV (30, 47, 34, 17): top face (31, 48, 16, 16), bottom (48, 48, 16, 16)
+  const paintHatRim = (brimHex: string, edgeHex: string, inset = 0) => {
+    const w = 16 - inset * 2;
+    const h = 16 - inset * 2;
+    const rimPal = [brimHex, shade(brimHex, -12), shade(brimHex, 10)] as const;
+    for (const bx of [31 + inset, 48 + inset]) {
+      const by = 48 + inset;
+      fillDither(ctx, rand, rimPal, bx, by, w, h);
+      px(ctx, bx, by, edgeHex, w, 1);
+      px(ctx, bx, by + h - 1, shade(edgeHex, -18), w, 1);
+      px(ctx, bx, by, edgeHex, 1, h);
+      px(ctx, bx + w - 1, by, shade(edgeHex, -18), 1, h);
+    }
+  };
+
   switch (spec.id) {
     case 'master_miner': {
       // Slate denim mining overalls over charcoal shirt + glowing headlamp yellow hard hat
@@ -1105,8 +1125,9 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       px(ctx, 6, 53, '#9a3412', 3, 4);
       px(ctx, 11, 53, '#9a3412', 3, 4);
       paintBelt('#5c3d1e', '#a3e635', 51);
-      // Earthy green sun-cap w/ blossom badge
+      // Earthy green sun-cap w/ blossom badge & wide brim
       paintCap('#4d7c0f', '#a16207', 3, '#f472b6');
+      paintHatRim('#4d7c0f', '#365314', 1);
       break;
     }
 
@@ -1146,6 +1167,7 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
         }
       };
       drawPlaid(0, 44, 28, 9);
+      drawPlaid(16, 26, 28, 8);
       drawPlaid(44, 26, 16, 7);
       drawPlaid(40, 42, 20, 4);
       // Heavy leather suspenders + brass buckles
@@ -1154,11 +1176,13 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       px(ctx, 7, 50, BRASS_HI, 1, 1);
       px(ctx, 12, 50, BRASS_HI, 1, 1);
       paintBelt('#3c2415', BRASS_HI, 52);
-      // Fur-trimmed crimson trapper cap with ear flaps down sides
+      // Fur-trimmed crimson trapper cap with warm fleece ear flaps down sides
       paintCap('#b91c1c', '#451a03', 3);
       px(ctx, 32, 10, '#d6b48a', 32, 2); // furry brow trim
-      px(ctx, 37, 11, '#7c2d12', 3, 4); // right ear flap
-      px(ctx, 48, 11, '#7c2d12', 3, 4); // left ear flap
+      px(ctx, 36, 11, '#991b1b', 4, 5); // right ear flap
+      px(ctx, 37, 12, '#d6b48a', 2, 3);
+      px(ctx, 48, 11, '#991b1b', 4, 5); // left ear flap
+      px(ctx, 49, 12, '#d6b48a', 2, 3);
       break;
     }
 
@@ -1232,12 +1256,12 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       px(ctx, 9, 51, '#facc15', 2, 1);
       px(ctx, 11, 50, '#fbbf24', 2, 1);
       paintBelt('#18181b', '#fbbf24', 52);
-      // Dark silk hat band w/ emerald ribbon + brass monocle frame over eye!
+      // Dark silk hat band w/ emerald ribbon + brass monocle framing right eye (41..42, 12)!
       paintCap('#18181b', '#10b981', 3, '#fbbf24');
-      // Brass monocle ring around right eye (x=41..42, y=12..13) + drop chain
-      px(ctx, 41, 12, '#fbbf24', 2, 1);
-      px(ctx, 40, 13, '#fbbf24', 1, 3);
-      px(ctx, 43, 13, '#fbbf24', 1, 1);
+      paintHatRim('#18181b', '#10b981', 3);
+      px(ctx, 41, 11, '#fbbf24', 2, 1);
+      px(ctx, 40, 12, '#fbbf24', 1, 4);
+      px(ctx, 43, 12, '#fbbf24', 1, 2);
       px(ctx, 41, 14, '#f59e0b', 2, 1);
       break;
     }
@@ -1266,11 +1290,12 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       px(ctx, 7, 46, '#f59e0b', 6, 3);
       px(ctx, 9, 46, '#fde047', 2, 2);
       paintBelt('#b45309', '#facc15', 51);
-      // Warm straw crown + fine checkerboard protective face veil (keeping eyes visible!)
+      // Warm straw crown + wide straw brim + protective veil mesh keeping eyes clear
       paintCap('#d9ba57', '#b45309', 3);
+      paintHatRim('#d9ba57', '#b45309', 1);
       for (let y = 11; y <= 16; y++) {
         for (let x = 40; x < 48; x++) {
-          if ((x + y) % 2 === 0 && !(y === 13 && (x === 41 || x === 46))) {
+          if ((x + y) % 2 === 0 && !(y === 12 && (x === 41 || x === 42 || x === 45 || x === 46))) {
             px(ctx, x, y, 'rgba(255,250,235,0.58)');
           }
         }
@@ -1287,10 +1312,13 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       for (let y = 47; y <= 57; y += 2) {
         px(ctx, 9, y, '#0f172a', 2, 1);
       }
-      // Tall green sea boots (y=56..63)
+      // Tall green sea boots on both outer robe and legs UV
       fillDither(ctx, rand, ['#14532d', '#166534'], 0, 56, 28, 8);
+      fillDither(ctx, rand, ['#14532d', '#166534'], 0, 29, 16, 6);
+      px(ctx, 0, 35, '#0b2b18', 16, 3);
       paintBelt('#0f172a', '#94a3b8', 51);
       paintCap('#eab308', '#1e3a8a', 4);
+      paintHatRim('#eab308', '#ca8a04', 1);
       break;
     }
 
@@ -1326,8 +1354,9 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       px(ctx, 7, 53, '#9a3412', 6, 4);
       px(ctx, 9, 53, '#fbbf24', 2, 1);
       paintBelt('#78350f', '#f472b6', 51);
-      // Straw hat crown w/ floral pink & yellow blossom dots!
+      // Straw hat crown w/ wide brim & floral pink/yellow blossom dots
       paintCap('#d9ba57', '#65a30d', 3);
+      paintHatRim('#d9ba57', '#65a30d', 1);
       px(ctx, 41, 9, '#f472b6', 2, 2);
       px(ctx, 45, 9, '#fde047', 2, 1);
       break;
@@ -1379,14 +1408,16 @@ function drawVillagerOverlay(ctx: CanvasRenderingContext2D, spec: SpecialistSpec
       // Quill feather tip & ink pouch
       px(ctx, 12, 46, '#f8fafc', 1, 3);
       paintBelt('#7f1d1d', '#fbbf24', 52);
-      // Velvet plum cap + crisp gold spectacles around eyes!
+      // Velvet plum cap + crisp gold spectacles framing eyes (41..42, 12) and (45..46, 12)
       paintCap('#581c87', '#fbbf24', 3);
-      px(ctx, 40, 12, '#fbbf24', 3, 1);
+      px(ctx, 40, 11, '#fbbf24', 3, 1);
       px(ctx, 43, 12, '#d97706', 2, 1);
-      px(ctx, 45, 12, '#fbbf24', 3, 1);
-      px(ctx, 40, 13, '#fbbf24', 1, 2);
-      px(ctx, 43, 13, '#fbbf24', 2, 1);
-      px(ctx, 47, 13, '#fbbf24', 1, 2);
+      px(ctx, 45, 11, '#fbbf24', 3, 1);
+      px(ctx, 40, 12, '#fbbf24', 1, 2);
+      px(ctx, 43, 12, '#fbbf24', 2, 1);
+      px(ctx, 47, 12, '#fbbf24', 1, 2);
+      px(ctx, 41, 13, '#fbbf24', 2, 1);
+      px(ctx, 45, 13, '#fbbf24', 2, 1);
       break;
     }
 
